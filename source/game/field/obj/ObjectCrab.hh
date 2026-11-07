@@ -16,6 +16,8 @@ public:
     void calc() override;
     [[nodiscard]] LoadFlags loadFlags() const override;
 
+    void calcCollisionTransform() override;
+
 private:
     /// @brief Describes the current behavior of the crab
     enum class State {
@@ -43,7 +45,7 @@ private:
     bool calcRail();
     StateResult calcState();
     void calcCurRot(const EGG::Vector3f &rot);
-    void calcTransMat(const EGG::Vector3f &rot);
+    void calcTransMat(const EGG::Vector3f &rot, const EGG::Vector3f &tangent);
 
     const f32 m_vel;         ///< The speed at which the crab moves along the rail
     u32 m_stillDuration;     ///< Frames the crab will remain still at the current rail point
@@ -54,6 +56,14 @@ private:
     State m_state;           ///< The current state of the crab: walking or still
     StatePhase m_statePhase; ///< Phase of the current state
     bool m_introCalc;        ///< Enforces only one calc call during the race intro timer
+
+    /// @brief Whether the crab's transform calculation is pending for collision
+    /// @details OPT: the crab's transform is only read when checking collision against the kart, so
+    /// calcState() defers calcTransMat() to calcCollisionTransform().
+    bool m_transMatPending;
+
+    /// @brief The rail tangent for the deferred calcTransMat()
+    EGG::Vector3f m_pendingTangent;
 
     /// @brief The initial rotation of the crab
     static constexpr EGG::Vector3f INIT_ROT = EGG::Vector3f(0.0f, HALF_PI, 0.0f);
