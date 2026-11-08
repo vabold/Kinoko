@@ -34,8 +34,14 @@
         } \
     } while (0)
 
-/// @brief The default assertion. Currently the same as @ref RUNTIME_ASSERT in all builds
+/// @brief The default assertion, which is only checked in debug builds
+/// @details In debug builds, this is the same as @ref RUNTIME_ASSERT. In release builds, `e` is
+/// still evaluated, but its result is discarded.
+#ifdef BUILD_DEBUG
 #define ASSERT(e) RUNTIME_ASSERT(e)
+#else
+#define ASSERT(e) static_cast<void>(e)
+#endif
 
 /// @brief Logs a formatted message and aborts
 #define PANIC(m, ...) \
