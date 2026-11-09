@@ -13,6 +13,7 @@ enum class EOption {
     Ghost,        ///< `-g`/`--ghost`: the ghost `.rkg` file to use
     KRKG,         ///< `-k`/`--krkg`: the `.krkg` file to test against
     TargetFrame,  ///< `-f`/`--framecount`: the last frame to test
+    Help,         ///< `-h`/`--help`: print the mode's usage
 };
 
 /// @brief Parses command line flags

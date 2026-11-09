@@ -7,6 +7,7 @@
 #include <game/system/RaceConfig.hh>
 
 #include <string>
+#include <string_view>
 
 namespace Kinoko {
 
@@ -18,7 +19,7 @@ public:
     void init() override;
     void calc() override;
     bool run() override;
-    void parseOptions(int argc, char **argv) override;
+    [[nodiscard]] bool parseOptions(int argc, char **argv) override;
 
     /// @beginSingletonFuncs
 
@@ -32,6 +33,21 @@ public:
     }
 
     /// @endSingletonFuncs
+
+    /// @brief The command line usage for replay mode
+    static constexpr std::string_view HELP =
+            "Usage: kinoko replay -g <ghost>\n"
+            "\n"
+            "Replays a ghost file and checks that the race finishes with per-lap and total race\n"
+            "times that match what is stored in the ghost file's header. Failures are written to\n"
+            "results.txt.\n"
+            "\n"
+            "Options:\n"
+            "  -g, --ghost <file>  Ghost (.rkg) to replay\n"
+            "  -h, --help          Show this help message\n"
+            "\n"
+            "Example:\n"
+            "  kinoko replay -g ghost.rkg\n";
 
 private:
     /// @brief The expected and observed values of a desyncing timer, in that order

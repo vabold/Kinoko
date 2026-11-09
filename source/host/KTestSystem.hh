@@ -9,6 +9,7 @@
 #include <game/system/RaceConfig.hh>
 
 #include <queue>
+#include <string_view>
 
 namespace Kinoko {
 
@@ -23,7 +24,7 @@ public:
     void init() override;
     void calc() override;
     bool run() override;
-    void parseOptions(int argc, char **argv) override;
+    [[nodiscard]] bool parseOptions(int argc, char **argv) override;
 
     /// @beginSingletonFuncs
 
@@ -37,6 +38,25 @@ public:
     }
 
     /// @endSingletonFuncs
+
+    /// @brief The command line usage for test mode
+    static constexpr std::string_view HELP =
+            "Usage: kinoko test -s <suite>\n"
+            "       kinoko test -g <ghost> -k <krkg> [-f <frame>]\n"
+            "\n"
+            "Validates ghosts frame-by-frame against reference data captured from the game.\n"
+            "\n"
+            "Options:\n"
+            "  -s, --suite <file>        Run all test cases in a suite (e.g. testCases.bin)\n"
+            "  -g, --ghost <file>        Ghost (.rkg) to test; requires --krkg\n"
+            "  -k, --krkg <file>         Reference data (.krkg) for --ghost\n"
+            "  -f, --framecount <frame>  Frame to validate up to (0-65535); requires --ghost\n"
+            "                            0 or past the end validates the entire ghost\n"
+            "  -h, --help                Show this help message\n"
+            "\n"
+            "Examples:\n"
+            "  kinoko test -s testCases.bin\n"
+            "  kinoko test -g ghost.rkg -k ghost.krkg -f 1000\n";
 
 private:
     /// @brief A single test case

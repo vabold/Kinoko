@@ -6,8 +6,8 @@
 
 #include <algorithm>
 #include <array>
+#include <concepts>
 #include <string_view>
-#include <utility>
 
 /// @file main.cc
 /// @brief The entrypoint of the program
@@ -30,14 +30,45 @@ static void FlushDenormalsToZero() {
 }
 #endif
 
-/// @brief A mode name and the function that creates its system
-using ModeEntry = std::pair<std::string_view, KSystem *(*)()>;
+/// @brief A mode name, its description and usage, and the function that creates its system
+struct ModeEntry {
+    std::string_view name;        ///< The mode argument
+    std::string_view description; ///< The description shown in the help message
+    std::string_view help;        ///< The mode's command line usage
+    KSystem *(*create)();         ///< Creates the mode's system
+};
+
+/// @brief A system that can be listed as a mode
+/// @tparam T The system type
+template <typename T>
+concept Mode = std::derived_from<T, KSystem> && requires {
+    { T::HELP } -> std::convertible_to<std::string_view>;
+    { T::CreateInstance() } -> std::convertible_to<KSystem *>;
+};
+
+/// @brief Creates the entry for a mode
+/// @tparam T The mode's system
+/// @param name The mode argument
+/// @param description The description shown in the help message
+/// @return The mode's entry
+template <Mode T>
+consteval ModeEntry MakeMode(std::string_view name, std::string_view description) {
+    return {name, description, T::HELP, []() -> KSystem * { return T::CreateInstance(); }};
+}
 
 /// @brief The modes that can be passed as the first argument
-static constexpr std::array<ModeEntry, 2> MODE_MAP = {{
-        {"test", []() -> KSystem * { return KTestSystem::CreateInstance(); }},
-        {"replay", []() -> KSystem * { return KReplaySystem::CreateInstance(); }},
-}};
+static constexpr std::array MODE_MAP = {
+        MakeMode<KTestSystem>("test", "Validate ghosts frame-by-frame against reference data"),
+        MakeMode<KReplaySystem>("replay", "Replay a ghost and verify its lap and final race times"),
+};
+
+/// @brief Finds the entry for a mode
+/// @param mode The mode name
+/// @return The mode's entry, or `nullptr` if the mode doesn't exist
+static const ModeEntry *FindMode(std::string_view mode) {
+    auto it = std::ranges::find(MODE_MAP, mode, &ModeEntry::name);
+    return it != MODE_MAP.end() ? &*it : nullptr;
+}
 
 static void *s_memorySpace = nullptr;   ///< The memory block that every heap is allocated from
 static EGG::Heap *s_rootHeap = nullptr; ///< The root heap, which spans `s_memorySpace`
@@ -53,30 +84,101 @@ static void InitMemory() {
     EGG::SceneManager::SetRootHeap(s_rootHeap);
 }
 
+/// @brief Prints the usage of Kinoko and lists its modes
+/// @param stream The stream to print to
+static void PrintHelp(FILE *stream) {
+    fprintf(stream,
+            "Usage: kinoko <mode> [options]\n"
+            "       kinoko help [mode]\n"
+            "\n"
+            "Modes:\n");
+
+    for (const auto &entry : MODE_MAP) {
+        fprintf(stream, "  %-8.*s%.*s\n", static_cast<int>(entry.name.size()), entry.name.data(),
+                static_cast<int>(entry.description.size()), entry.description.data());
+    }
+
+    fprintf(stream,
+            "\n"
+            "Options:\n"
+            "  -h, --help  Show this help message\n"
+            "\n"
+            "Run 'kinoko <mode> --help' for mode-specific options.\n"
+            "\n"
+            "Environment Variables:\n"
+            "  KINOKO_FILESYSTEM_ROOT  Directory containing the game's filesystem's Race folder\n"
+            "                          (defaults to the current working directory)\n");
+}
+
+/// @brief Handles `kinoko help [mode]`
+/// @param argc The number of arguments after "help"
+/// @param argv The arguments after "help"
+/// @return The process exit code
+static int RunHelp(int argc, char **argv) {
+    if (argc < 1) {
+        PrintHelp(stdout);
+        return 0;
+    }
+
+    const ModeEntry *entry = FindMode(argv[0]);
+    if (!entry) {
+        fprintf(stderr, "Error: Invalid mode '%s'!\n\n", argv[0]);
+        PrintHelp(stderr);
+        return 1;
+    }
+
+    fwrite(entry->help.data(), 1, entry->help.size(), stdout);
+    return 0;
+}
+
 /// @brief Runs Kinoko
 /// @param argc The number of arguments
 /// @param argv The arguments: the executable, the mode, and then the mode's options
 /// @return 0 if the run succeeded, or 1 otherwise
 /// @details Creates the system for the mode, then parses its options, initializes it, and runs it.
+/// Prints the help message instead if no mode is given, if the mode is invalid, or if the help
+/// flag is passed as the first argument or immediately after the mode.
 int main(int argc, char **argv) {
     FlushDenormalsToZero();
     InitMemory();
 
     if (argc < 2) {
-        PANIC("Too few arguments!");
+        PrintHelp(stderr);
+        return 1;
     }
 
     // The first argument is the executable, so we ignore it
     // The second argument is the mode
     const std::string_view mode = argv[1];
 
-    auto it = std::ranges::find(MODE_MAP, mode, &ModeEntry::first);
-    if (it == MODE_MAP.end()) {
-        PANIC("Invalid mode!");
+    if (Host::Option::CheckFlag(argv[1]) == Host::EOption::Help) {
+        PrintHelp(stdout);
+        return 0;
     }
 
-    KSystem *sys = it->second();
-    sys->parseOptions(argc - 2, argv + 2);
+    if (mode == "help") {
+        return RunHelp(argc - 2, argv + 2);
+    }
+
+    const ModeEntry *entry = FindMode(mode);
+    if (!entry) {
+        fprintf(stderr, "Error: Invalid mode '%s'!\n\n", argv[1]);
+        PrintHelp(stderr);
+        return 1;
+    }
+
+    if (argc > 2 && Host::Option::CheckFlag(argv[2]) == Host::EOption::Help) {
+        fwrite(entry->help.data(), 1, entry->help.size(), stdout);
+        return 0;
+    }
+
+    KSystem *sys = entry->create();
+
+    if (!sys->parseOptions(argc - 2, argv + 2)) {
+        fwrite(entry->help.data(), 1, entry->help.size(), stderr);
+        return 1;
+    }
+
     sys->init();
     return sys->run() ? 0 : 1;
 }
