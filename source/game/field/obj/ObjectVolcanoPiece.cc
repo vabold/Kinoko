@@ -28,7 +28,7 @@ ObjectVolcanoPiece::ObjectVolcanoPiece(const System::MapdataGeoObj &params)
     snprintf(m_modelName, sizeof(m_modelName), "VolcanoPiece%hd",
             static_cast<s16>(params.setting(0)));
 
-    // The object's rotation never changes, so compute m_rtMat up front
+    // OPT: The object's rotation never changes, so compute m_rtMat up front
     m_rtMat.makeRT(rot(), m_initialPos);
 }
 
@@ -483,7 +483,7 @@ bool ObjectVolcanoPiece::checkCollisionCached(f32 radius, const EGG::Vector3f &p
 /// @details Calls @ref getShakePosY() to find the current vertical position of the volcano piece.
 /// If `vel` is not `nullptr`, then it will be updated with the difference between the current and
 /// previous positions, representing the current moving object velocity of the volcano piece.
-/// Kinoko only updates the translation of @ref m_rtMat, since its rotation never changes.
+/// OPT: Only updates the translation of @ref m_rtMat, since its rotation never changes.
 const EGG::Matrix34f &ObjectVolcanoPiece::calcShakeAndFall(EGG::Vector3f *vel, u32 timeOffset) {
     u32 t = System::RaceManager::Instance()->timer() - timeOffset;
 

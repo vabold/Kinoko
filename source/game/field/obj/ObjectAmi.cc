@@ -254,7 +254,7 @@ template <typename T>
     requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
 bool ObjectAmi::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMask mask, T *info,
         KCLTypeMask *maskOut, u32 timeOffset, bool push) {
-    // We check flags first to avoid unnecessary position posDelta computation.
+    // OPT: We check flags first to avoid unnecessary position posDelta computation.
     if (mask.off(KCLMask::FLOOR)) {
         return false;
     }

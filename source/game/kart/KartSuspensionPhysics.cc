@@ -142,7 +142,7 @@ void KartSuspensionPhysics::init() {
     m_tirePhysics = tire(m_wheelIdx)->wheelPhysics();
     m_bspWheel = &bsp().wheels[m_bspWheelIdx];
 
-    // BSP::Wheel::xRot is constant. For Kinoko, we can compute the local bottom direction once
+    // OPT: BSP::Wheel::xRot is constant. For Kinoko, we can compute the local bottom direction once
     // instead of rebuilding the rotation matrix every frame in calcCollision().
     EGG::Matrix34f xRotMat;
     xRotMat.makeR(EGG::Vector3f(m_bspWheel->xRot * DEG2RAD, 0.0f, 0.0f));

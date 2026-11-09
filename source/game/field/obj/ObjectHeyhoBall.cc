@@ -32,9 +32,9 @@ ObjectHeyhoBall::~ObjectHeyhoBall() = default;
 /// INIT_BLAST_RADIUS. Computes the ratio between the blast radius and the cannonball's radius. With
 /// this ratio, computes @ref m_scaleChangeRate to control the rate at which the blast radius
 /// changes.
-/// @note @ref m_scaleChangeRate is normally computed in 0x806D0D84 which runs when the cannonball
-/// begins exploding, however this value never changes. For Kinoko, we take creative liberty to move
-/// the calculation here to avoid frequent re-computation.
+/// @note OPT: @ref m_scaleChangeRate is normally computed in 0x806D0D84 which runs when the
+/// cannonball begins exploding, however this value never changes. For Kinoko, we take creative
+/// liberty to move the calculation here to avoid frequent re-computation.
 void ObjectHeyhoBall::init() {
     m_nextStateId = 0;
     m_shipPos.setZero();

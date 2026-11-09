@@ -14,7 +14,7 @@ namespace Kinoko::Field {
 
 /// @addr{0x8082A2B4}
 /// @brief Initializes all objects, including those in @ref ObjectDrivableDirector
-/// @details OPT: seagulls (@ref ObjectBird) only affect the simulation through their
+/// @details OPT: Seagulls (@ref ObjectBird) only affect the simulation through their
 /// floor collision checks, which can update the transforms of moving drivable objects. If there
 /// are no drivable objects requiring per-frame calculations, the seagulls are removed from @ref
 /// m_calcObjects. They are still initialized, since initialization consumes random numbers.
