@@ -14,11 +14,12 @@ namespace Kinoko::Field {
 /// @brief Constructor that parses KCL data from the provided file pointer
 /// @param file Pointer to the `.kcl` file in memory
 /// @details Reads the file header to identify the file offsets for the position, normal, prism, and
-/// block data sections. Reads the prism thickness and various octree navigation parameters. Because
-/// Kinoko may be run on systems not sharing the same endianness as the `.kcl` file, Kinoko adds
-/// @ref preloadPrismGeometry() to ensure all data is correctly byte-swapped upfront and not done
-/// on-the-fly for performance reasons. Finally, determines the minimum required bounding box that
-/// contains all KCL tris.
+/// block data sections. Reads the prism thickness and various octree navigation parameters. Fetches
+/// all prism data via @ref preloadPrismGeometry(). Finally, determines the minimum required
+/// bounding box that contains all KCL tris.
+/// @note OPT: Because Kinoko may be run on systems not sharing the same endianness as the `.kcl`
+/// file, Kinoko adds @ref preloadPrismGeometry() to ensure all data is correctly byte-swapped
+/// upfront and not done on-the-fly for performance reasons.
 KColData::KColData(const void *file) {
     auto addOffset = [](const void *file, u32 offset) -> const void * {
         return reinterpret_cast<const void *>(reinterpret_cast<const u8 *>(file) + offset);
@@ -398,8 +399,8 @@ bool KColData::checkPointCollision(u16 prismIdx, f32 *distOut, EGG::Vector3f *fn
     const KCollisionPrismGeometry &geom = m_prismGeometry[prismIdx];
     const EGG::Vector3f relativePos = m_pos - geom.vtx;
 
-    // For Kinoko, we check the plane distance first since this is a more common early return than
-    // the edge normal checks.
+    // OPT: For Kinoko, we check the plane distance first since this is a more common early return
+    // than the edge normal checks.
     const EGG::Vector3f &fnrm = geom.fnrm;
     f32 plane_dist = relativePos.ps_dot(fnrm);
     f32 dist_in_plane = 0.01f - plane_dist;
@@ -551,8 +552,8 @@ bool KColData::checkSphereCollision(u16 prismIdx, f32 *distOut, EGG::Vector3f *f
 
     const EGG::Vector3f relativePos = m_pos - geom.vtx;
 
-    // For Kinoko, we check the plane distance first since this is a more common early return than
-    // the edge normal checks.
+    // OPT: For Kinoko, we check the plane distance first since this is a more common early return
+    // than the edge normal checks.
     const EGG::Vector3f &fnrm = geom.fnrm;
     f32 plane_dist = relativePos.ps_dot(fnrm);
     f32 dist_in_plane = m_radius - plane_dist;

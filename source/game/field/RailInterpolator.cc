@@ -434,7 +434,7 @@ RailInterpolator::Status RailSmoothInterpolator::calc() {
 
     calcCubicBezier(t, m_currPointIdx, m_nextPointIdx, m_curPos, m_curTangentDir);
 
-    // Kinoko-specific: few objects read the speed, so defer computing it until getCurrSpeed()
+    // OPT: Few objects read the speed, so defer computing it until getCurrSpeed()
     m_velocityPending = true;
     m_segmentT += m_currSegmentVel;
 
@@ -475,7 +475,7 @@ void RailSmoothInterpolator::setSpeed(f32 speed) {
 /// @addr{0x806EF93C}
 /// @copybrief RailInterpolator::getCurrSpeed()
 /// @return The current speed of the interpolator, @ref m_velocity
-/// @details Kinoko computes @ref m_velocity here if it was deferred by @ref calc().
+/// @details OPT: Computes @ref m_velocity here if it was deferred by @ref calc().
 f32 RailSmoothInterpolator::getCurrSpeed() {
     if (m_velocityPending) {
         m_velocityPending = false;

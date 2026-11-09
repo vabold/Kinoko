@@ -215,8 +215,8 @@ private:
     EGG::Vector3f m_currVel; ///< Position displacement from the current point to the next point
 
     /// @brief The length of @ref m_currVel
-    /// @details Kinoko-specific optimization. @ref setSpeed() is called every frame when using
-    /// per-point velocities, so we cache the length rather than recomputing it each time.
+    /// @details OPT: @ref setSpeed() is called every frame when using per-point velocities, so we
+    /// cache the length rather than recomputing it each time.
     f32 m_currVelLength;
 
     const std::span<const RailLineTransition> m_transitions; ///< Transitions between rail points
@@ -254,8 +254,8 @@ private:
     f32 m_velocity;          ///< Distance traveled since the previous frame
 
     /// @brief Whether @ref m_velocity needs to be recomputed from @ref m_curPos and @ref m_prevPos
-    /// @details Kinoko-specific optimization. Few objects read @ref getCurrSpeed(), so @ref calc()
-    /// defers computing @ref m_velocity until it is read.
+    /// @details OPT: Few objects read @ref getCurrSpeed(), so @ref calc() defers computing @ref
+    /// m_velocity until it is read.
     bool m_velocityPending;
 
     [[nodiscard]] static EGG::Vector3f CalcCubicBezierPos(f32 t, const RailSplineTransition &trans);

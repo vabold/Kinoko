@@ -267,8 +267,8 @@ void KartSub::calcPass1() {
     f32 speedFactor = 1.0f;
     f32 handlingFactor = 0.0f;
 
-    // Kinoko-specific: the kart's position and rotation don't change within this loop, so compute
-    // the body matrix once instead of once per wheel in KartBody::wheelMatrix().
+    // OPT: The kart's position and rotation don't change within this loop, so compute the body
+    // matrix once instead of once per wheel in KartBody::wheelMatrix().
     EGG::Matrix34f bodyMat;
     bodyMat.makeQT(fullRot(), pos());
 
@@ -320,9 +320,9 @@ void KartSub::calcPass1() {
             }
         }
 
-        // Optimization for Kinoko - KartCollide::applySomeFloorMoment() will re-compute the world
-        // inertia tensor for the kart on each iteration of the suspension loop. Since this value
-        // doesn't change within this loop, we compute it once and cache it.
+        // OPT: KartCollide::applySomeFloorMoment() will re-compute the world inertia tensor for the
+        // kart on each iteration of the suspension loop. Since this value doesn't change within
+        // this loop, we compute it once and cache it.
         collide()->setWorldInertiaTensor(dynamics()->calcWorldInertiaTensor());
 
         for (u16 wheelIdx = 0; wheelIdx < suspCount(); ++wheelIdx) {
