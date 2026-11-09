@@ -50,29 +50,25 @@ bool KReplaySystem::run() {
 /// @brief Parses non-generic command line options
 /// @param argc The number of arguments
 /// @param argv The arguments
+/// @return Whether the options are valid
 /// @details The only accepted option is the ghost flag, followed by the path of a ghost file.
-/// The ghost is loaded and validated here. Panics if the ghost flag is never passed, or if it is
-/// passed more than once.
-void KReplaySystem::parseOptions(int argc, char **argv) {
-    if (argc < 2) {
-        PANIC("Expected ghost argument!");
-    }
-
+/// The ghost is loaded and validated here. The options are invalid if an option is unrecognized,
+/// or if the ghost flag is missing, repeated, or not followed by a filename.
+bool KReplaySystem::parseOptions(int argc, char **argv) {
     for (int i = 0; i < argc; ++i) {
         std::optional<Host::EOption> flag = Host::Option::CheckFlag(argv[i]);
-        if (!flag || *flag == Host::EOption::Invalid) {
-            WARN("Expected a flag! Got: %s", argv[i]);
-            continue;
+        if (!flag) {
+            return OptionError("Expected a flag! Got: %s", argv[i]);
         }
 
         switch (*flag) {
         case Host::EOption::Ghost: {
             if (m_currentGhost) {
-                PANIC("Ghost was already set!");
+                return OptionError("--ghost cannot be repeated!");
             }
 
-            if (argc == i + 1) {
-                PANIC("Expected ghost filename!");
+            if (i + 1 >= argc) {
+                return OptionError("No ghost file specified for mode 'replay'!");
             }
 
             m_currentGhostFileName = argv[++i];
@@ -90,16 +86,21 @@ void KReplaySystem::parseOptions(int argc, char **argv) {
             m_currentGhost = EGG::egg_new<System::GhostFile>(file);
             ASSERT(m_currentGhost);
         } break;
-        case Host::EOption::Invalid:
-        default:
-            PANIC("Invalid flag!");
+        case Host::EOption::Help:
+            // main.cc only handles the help flag immediately after the mode, so ignore it here
             break;
+        case Host::EOption::Invalid:
+            return OptionError("Invalid flag! Got: %s", argv[i]);
+        default:
+            return OptionError("%s is not supported in mode 'replay'!", argv[i]);
         }
     }
 
     if (!m_currentGhost) {
-        PANIC("Expected ghost argument!");
+        return OptionError("No ghost specified for mode 'replay'!");
     }
+
+    return true;
 }
 
 /// @brief Creates the singleton instance of the @ref KReplaySystem

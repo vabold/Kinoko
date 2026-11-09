@@ -153,11 +153,12 @@ bool KTestSystem::run() {
 /// @brief Parses non-generic command line options
 /// @param argc The number of arguments
 /// @param argv The arguments
+/// @return Whether the options are valid
 /// @details Accepts either a suite file, or a ghost and a `.krkg` file with an optional target
 /// frame. A target frame of 0 or above the `.krkg` file's frame count tests every frame.
-void KTestSystem::parseOptions(int argc, char **argv) {
-    if (argc < 2) {
-        PANIC("Expected suite/ghost/krkg argument!");
+bool KTestSystem::parseOptions(int argc, char **argv) {
+    if (argc == 0) {
+        return OptionError("No options specified for mode 'test'!");
     }
 
     std::optional<char *> rkgPath;
@@ -166,20 +167,21 @@ void KTestSystem::parseOptions(int argc, char **argv) {
 
     for (int i = 0; i < argc; ++i) {
         std::optional<Host::EOption> flag = Host::Option::CheckFlag(argv[i]);
-        if (!flag || *flag == Host::EOption::Invalid) {
-            WARN("Expected a flag! Got: %s", argv[i]);
-            continue;
+        if (!flag) {
+            return OptionError("Expected a flag! Got: %s", argv[i]);
         }
 
         switch (*flag) {
         case Host::EOption::Suite: {
             if (m_testMode != Host::EOption::Invalid) {
-                PANIC("Mode was already set!");
+                return OptionError("--suite cannot be repeated or combined with --ghost/--krkg!");
             }
 
             m_testMode = Host::EOption::Suite;
 
-            ASSERT(i + 1 < argc);
+            if (i + 1 >= argc) {
+                return OptionError("No suite file specified for mode 'test'!");
+            }
 
             size_t size;
             u8 *data = Abstract::File::LoadHost(argv[++i], size);
@@ -194,56 +196,82 @@ void KTestSystem::parseOptions(int argc, char **argv) {
         } break;
         case Host::EOption::Ghost:
             if (m_testMode != Host::EOption::Invalid && m_testMode != Host::EOption::Ghost) {
-                PANIC("Mode was already set!");
+                return OptionError("--ghost cannot be combined with --suite!");
+            }
+
+            if (rkgPath) {
+                return OptionError("--ghost cannot be repeated!");
             }
 
             m_testMode = Host::EOption::Ghost;
-            ASSERT(i + 1 < argc);
+
+            if (i + 1 >= argc) {
+                return OptionError("No ghost file specified for mode 'test'!");
+            }
+
             rkgPath = argv[++i];
 
             break;
         case Host::EOption::KRKG:
             if (m_testMode != Host::EOption::Invalid && m_testMode != Host::EOption::Ghost) {
-                PANIC("Mode was already set!");
+                return OptionError("--krkg cannot be combined with --suite!");
+            }
+
+            if (krkgPath) {
+                return OptionError("--krkg cannot be repeated!");
             }
 
             m_testMode = Host::EOption::Ghost;
-            ASSERT(i + 1 < argc);
+
+            if (i + 1 >= argc) {
+                return OptionError("No KRKG file specified for mode 'test'!");
+            }
+
             krkgPath = argv[++i];
 
             break;
-        case Host::EOption::TargetFrame:
-            ASSERT(i + 1 < argc);
-            {
-                if (strlen(argv[++i]) > 5) {
-                    PANIC("Target has too many digits");
-                }
-                s32 value = atoi(argv[i]);
-                if (value < 0 || value > std::numeric_limits<u16>::max()) {
-                    PANIC("Target is out of bounds (expected 0-65535), got %d\n", value);
-                }
-                target = static_cast<u16>(value);
+        case Host::EOption::TargetFrame: {
+            if (target) {
+                return OptionError("--framecount cannot be repeated!");
             }
 
+            if (i + 1 >= argc) {
+                return OptionError("No target frame specified for mode 'test'!");
+            }
+
+            if (strlen(argv[++i]) > 5) {
+                return OptionError("Target frame has too many digits! Got: %s", argv[i]);
+            }
+
+            s32 value = atoi(argv[i]);
+            if (value < 0 || value > std::numeric_limits<u16>::max()) {
+                return OptionError("Target frame is out of bounds (expected 0-65535)! Got: %d",
+                        value);
+            }
+
+            target = static_cast<u16>(value);
+        } break;
+        case Host::EOption::Help:
+            // main.cc only handles the help flag immediately after the mode, so ignore it here
             break;
         case Host::EOption::Invalid:
+            return OptionError("Invalid flag! Got: %s", argv[i]);
         default:
-            PANIC("Invalid flag!");
-            break;
+            return OptionError("%s is not supported in mode 'test'!", argv[i]);
         }
     }
 
     if (target && m_testMode != Host::EOption::Ghost) {
-        PANIC("'--framecount' is only supported in a single ghost test");
+        return OptionError("--framecount is only supported in a single ghost test!");
     }
 
     if (m_testMode == Host::EOption::Ghost) {
         if (!rkgPath) {
-            PANIC("Missing ghost argument!");
+            return OptionError("--krkg requires --ghost!");
         }
 
         if (!krkgPath) {
-            PANIC("Missing KRKG argument!");
+            return OptionError("--ghost requires --krkg!");
         }
 
         if (!target) {
@@ -252,6 +280,8 @@ void KTestSystem::parseOptions(int argc, char **argv) {
 
         m_testCases.emplace(*rkgPath, *rkgPath, *krkgPath, *target);
     }
+
+    return true;
 }
 
 /// @brief Creates the singleton instance of the @ref KTestSystem
