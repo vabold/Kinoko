@@ -57,14 +57,19 @@ public:
     typedef EGG::TBitFlag<u16, eCollisionAttribute> CollisionAttribute;
 
     /// @brief Represents traits of a colliding KCL triangle
-    /// @todo We should be able to get rid of typeMask as it is never accessed directly and can
-    /// instead be identically retrieved via baseType() (it is always in parity)
+    /// @details The base game also stores the base type mask bit in each entry. It is always
+    /// derivable from `attribute`, so Kinoko computes it on demand via @ref typeMask() instead.
     struct CollisionEntry {
-        KCLTypeMask typeMask;         ///< The base type mask
         CollisionAttribute attribute; ///< The full 16-bit attribute field
         f32 dist;                     ///< How far the colliding body penetrates the tri
 
         /// @beginGetters
+
+        /// @brief Gets the type mask bit for the tri's base type
+        /// @return The type mask with only the bit for the tri's base type set
+        [[nodiscard]] KCLTypeMask typeMask() const {
+            return KCLAttributeTypeBit(attribute);
+        }
 
         /// @brief Gets the base type of the tri (bits 0-4)
         /// @return The @ref KColType of the tri as a `u16`

@@ -323,7 +323,7 @@ void JugemUnit::calcCollision() {
     // We ignore the result of the collision check. This check is simply here so that any
     // resulting collisions can cause updates to nearby objects.
     std::ignore = CollisionDirector::Instance()->checkSpherePartialPush(RADIUS, m_pos,
-            EGG::Vector3f::inf, KCL_TYPE_FLOOR, &colInfo, &maskOut, 0);
+            EGG::Vector3f::inf, KCLMask::FLOOR, &colInfo, &maskOut, 0);
 }
 
 } // namespace Kinoko::Field

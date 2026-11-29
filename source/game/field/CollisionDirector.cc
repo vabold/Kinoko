@@ -154,10 +154,9 @@ void CollisionDirector::resetCollisionEntries(KCLTypeMask *maskOut) {
 /// derives it from `attribute`, so Kinoko computes it here instead.
 void CollisionDirector::pushCollisionEntry(f32 dist, KCLTypeMask *typeMask,
         CollisionAttribute attribute) {
-    KCLTypeMask kclTypeBit = KCL_ATTRIBUTE_TYPE_BIT(attribute);
-    *typeMask = *typeMask | kclTypeBit;
+    typeMask->set(KCLAttributeTypeBit(attribute));
     m_collisionEntryCount = std::min(m_collisionEntryCount, m_entries.size() - 1);
-    m_entries[m_collisionEntryCount++] = CollisionEntry(kclTypeBit, attribute, dist);
+    m_entries[m_collisionEntryCount++] = CollisionEntry(attribute, dist);
 }
 
 /// @brief Helper function that pushes a collision entry for a @ref KColType with no additional
@@ -185,8 +184,7 @@ const CollisionDirector::CollisionEntry *CollisionDirector::findClosestCollision
 
     for (size_t i = 0; i < m_collisionEntryCount; ++i) {
         const auto &entry = m_entries[i];
-        u32 typeMask = entry.typeMask & type;
-        if (typeMask != 0 && entry.dist > minDist) {
+        if (entry.typeMask().on(type) && entry.dist > minDist) {
             minDist = entry.dist;
             closest = &entry;
         }
@@ -252,12 +250,12 @@ CollisionDirector::~CollisionDirector() {
 /// @param push Whether to push a collision entry into the @ref CollisionDirector cache
 /// @return Whether a collision was detected
 /// @details Resets `info` to its default state before performing the collision check. If `maskOut`
-/// is provided, then it is reset to `KCL_NONE`; additionally, if `push` was also `true`, the @ref
+/// is provided, then it is cleared; additionally, if `push` was also `true`, the @ref
 /// CollisionDirector cache is reset as well. Resets @ref CourseColMgr::m_noBounceWallInfo to its
 /// default state if it exists.
 ///
 /// Performs a @ref CourseColMgr collision check if this is a cached query or if this is a
-/// non-cached query having `mask` not equal to `KCL_NONE`. Regardless of the return of the course
+/// non-cached query having a non-empty `mask`. Regardless of the return of the course
 /// KCL check, always performs a @ref ObjectDrivableDirector collision check. If at least one of the
 /// two collision checks returned `true`, then `info` and @ref CourseColMgr::m_noBounceWallInfo are
 /// updated appropriately (if they are not `nullptr`). Finally, the @ref
@@ -277,7 +275,7 @@ bool CollisionDirector::checkSphereImpl(f32 radius, const EGG::Vector3f &pos,
         if (push) {
             resetCollisionEntries(maskOut);
         } else {
-            *maskOut = KCL_NONE;
+            maskOut->makeAllZero();
         }
     }
 

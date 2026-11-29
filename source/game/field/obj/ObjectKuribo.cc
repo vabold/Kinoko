@@ -191,7 +191,7 @@ void ObjectKuribo::checkSphereFull() {
     colPos.y += RADIUS;
 
     bool hasCol = CollisionDirector::Instance()->checkSphereFull(RADIUS, colPos, EGG::Vector3f::inf,
-            KCL_TYPE_FLOOR, &colInfo, nullptr, 0);
+            KCLMask::FLOOR, &colInfo, nullptr, 0);
 
     if (hasCol) {
         addPos(colInfo.tangentOff);

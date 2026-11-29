@@ -247,12 +247,12 @@ bool ObjectEscalator::checkCollision(f32 radius, const EGG::Vector3f &pos,
         return false;
     }
 
-    if ((*maskOut & KCL_TYPE_BIT(KColType::MovingRoad)) == 0) {
+    if (maskOut->offBit(KColType::MovingRoad)) {
         return false;
     }
 
     auto *colDir = CollisionDirector::Instance();
-    const auto *entry = colDir->findClosestCollisionEntry(KCL_TYPE_BIT(KColType::MovingRoad));
+    const auto *entry = colDir->findClosestCollisionEntry(KCLTypeMask(KColType::MovingRoad));
     if (!entry) {
         return false;
     }
@@ -288,12 +288,12 @@ bool ObjectEscalator::checkCollisionCached(f32 radius, const EGG::Vector3f &pos,
         return false;
     }
 
-    if ((*maskOut & KCL_TYPE_BIT(KColType::MovingRoad)) == 0) {
+    if (maskOut->offBit(KColType::MovingRoad)) {
         return false;
     }
 
     auto *colDir = CollisionDirector::Instance();
-    const auto *entry = colDir->findClosestCollisionEntry(KCL_TYPE_BIT(KColType::MovingRoad));
+    const auto *entry = colDir->findClosestCollisionEntry(KCLTypeMask(KColType::MovingRoad));
     if (!entry) {
         return false;
     }

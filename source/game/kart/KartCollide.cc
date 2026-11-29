@@ -220,11 +220,11 @@ void KartCollide::calcBodyCollision(f32 totalScale, f32 sinkDepth, const EGG::Qu
     bool bVar1 = false;
 
     for (u16 hitboxIdx = 0; hitboxIdx < hitboxGroup->hitboxCount(); ++hitboxIdx) {
-        Field::KCLTypeMask flags = Field::KCL_TYPE_BODY_COLLIDABLE;
+        Field::KCLTypeMask flags = Field::KCLMask::BODY_COLLIDABLE;
         Hitbox &hitbox = hitboxGroup->hitbox(hitboxIdx);
 
         if (hitbox.bspHitbox()->wallsOnly != 0) {
-            flags = Field::KCL_TYPE_BODY_WALLS_ONLY_COLLIDABLE;
+            flags = Field::KCLMask::BODY_WALLS_ONLY_COLLIDABLE;
             Field::CourseColMgr::Instance()->setNoBounceWallInfo(&noBounceWallInfo);
         }
 
@@ -268,7 +268,7 @@ void KartCollide::calcFloorEffect() {
     m_numFloorOnlyCollisions = 0;
     m_numSoftWallCollisions = 0;
 
-    Field::KCLTypeMask mask = Field::KCL_NONE;
+    Field::KCLTypeMask mask;
     calcTriggers(&mask, pos(), false);
 
     auto *colDir = Field::CollisionDirector::Instance();
@@ -278,17 +278,17 @@ void KartCollide::calcFloorEffect() {
         activateOob(true, &mask, false, false);
     }
 
-    mask = Field::KCL_NONE;
+    mask.makeAllZero();
     calcTriggers(&mask, pos(), true);
 
     m_solidOobTimer =
             m_surfaceFlags.onBit(eSurfaceFlags::SolidOOB) ? std::min(3, m_solidOobTimer + 1) : 0;
 
     if (status().onBit(eStatus::Wall3Collision, eStatus::WallCollision)) {
-        Field::KCLTypeMask maskOut = Field::KCL_NONE;
+        Field::KCLTypeMask maskOut;
 
         if (colDir->checkSphereCachedPartialPush(m_boundingRadius, pos(), EGG::Vector3f::inf,
-                    Field::KCL_TYPE_BIT(Field::KColType::FallBoundary), nullptr, &maskOut, 0)) {
+                    Field::KCLTypeMask(Field::KColType::FallBoundary), nullptr, &maskOut, 0)) {
             calcFallBoundary(&maskOut, true);
         }
     }
@@ -298,11 +298,11 @@ void KartCollide::calcFloorEffect() {
 void KartCollide::calcTriggers(Field::KCLTypeMask *mask, const EGG::Vector3f &pos, bool twoPoint) {
     // Kinoko-specific performance optimization: the non-directional check's result is only used to
     // set the wall and solid OOB surface flags, so we skip checking against all other KCL types.
-    constexpr Field::KCLTypeMask NON_DIRECTIONAL_MASK = Field::KCL_TYPE_NON_DIRECTIONAL &
-            (Field::KCL_TYPE_WALL | Field::KCL_TYPE_BIT(Field::KColType::SolidOOB));
+    constexpr Field::KCLTypeMask NON_DIRECTIONAL_MASK = Field::KCLMask::NON_DIRECTIONAL &
+            Field::KCLMask::WALL.withBit(Field::KColType::SolidOOB);
 
     EGG::Vector3f v1 = twoPoint ? physics()->pos() : EGG::Vector3f::inf;
-    Field::KCLTypeMask typeMask = twoPoint ? Field::KCL_TYPE_DIRECTIONAL : NON_DIRECTIONAL_MASK;
+    Field::KCLTypeMask typeMask = twoPoint ? Field::KCLMask::DIRECTIONAL : NON_DIRECTIONAL_MASK;
     f32 radius = twoPoint ? 80.0f : 100.0f * move()->totalScale();
     f32 scalar = -bsp().initialYPos * move()->totalScale() * 0.3f;
     EGG::Vector3f scaledPos = pos + scalar * componentYAxis();
@@ -323,11 +323,11 @@ void KartCollide::calcTriggers(Field::KCLTypeMask *mask, const EGG::Vector3f &po
     if (twoPoint) {
         handleTriggers(mask);
     } else {
-        if (*mask & Field::KCL_TYPE_WALL) {
+        if (mask->on(Field::KCLMask::WALL)) {
             m_surfaceFlags.setBit(eSurfaceFlags::Wall);
         }
 
-        if (*mask & Field::KCL_TYPE_BIT(Field::KColType::SolidOOB)) {
+        if (mask->onBit(Field::KColType::SolidOOB)) {
             m_surfaceFlags.setBit(eSurfaceFlags::SolidOOB);
         }
     }
@@ -338,10 +338,10 @@ void KartCollide::handleTriggers(Field::KCLTypeMask *mask) {
     calcFallBoundary(mask, false);
     processCannon();
 
-    if (*mask & Field::KCL_TYPE_BIT(Field::KColType::EffectTrigger)) {
+    if (mask->onBit(Field::KColType::EffectTrigger)) {
         auto *colDir = Field::CollisionDirector::Instance();
         const auto *entry = colDir->findClosestCollisionEntry(
-                Field::KCL_TYPE_BIT(Field::KColType::EffectTrigger));
+                Field::KCLTypeMask(Field::KColType::EffectTrigger));
         if (entry && entry->variant() == 4) {
             halfPipe()->end(true);
             status().setBit(eStatus::EndHalfPipe);
@@ -352,14 +352,14 @@ void KartCollide::handleTriggers(Field::KCLTypeMask *mask) {
 
 /// @addr{0x80571D98}
 void KartCollide::calcFallBoundary(Field::KCLTypeMask *mask, bool shortBoundary) {
-    if (!(*mask & Field::KCL_TYPE_BIT(Field::KColType::FallBoundary))) {
+    if (mask->offBit(Field::KColType::FallBoundary)) {
         return;
     }
 
     if (shortBoundary) {
         auto *colDir = Field::CollisionDirector::Instance();
         const auto *entry = colDir->findClosestCollisionEntry(
-                Field::KCL_TYPE_BIT(Field::KColType::FallBoundary));
+                Field::KCLTypeMask(Field::KColType::FallBoundary));
         if (!entry || entry->variant() != 7) {
             return;
         }
@@ -430,7 +430,7 @@ void KartCollide::calcWheelCollision(u16 /*wheelIdx*/, CollisionGroup *hitboxGro
 
     bool collided = Field::CollisionDirector::Instance()->checkSphereCachedFullPush(
             firstHitbox.radius(), firstHitbox.worldPos(), firstHitbox.lastPos(),
-            Field::KCL_TYPE_VEHICLE_COLLIDABLE, &colInfo, &kclOut, 0);
+            Field::KCLMask::VEHICLE_COLLIDABLE, &colInfo, &kclOut, 0);
 
     CollisionData &collisionData = hitboxGroup->collisionData();
 
@@ -448,7 +448,7 @@ void KartCollide::calcWheelCollision(u16 /*wheelIdx*/, CollisionGroup *hitboxGro
         collisionData.bSoftWall = true;
     }
 
-    if (kclOut & Field::KCL_TYPE_FLOOR) {
+    if (kclOut.on(Field::KCLMask::FLOOR)) {
         collisionData.bFloor = true;
         collisionData.floorNrm = colInfo.floorNrm;
     }
@@ -502,7 +502,7 @@ void KartCollide::calcSideCollision(CollisionData &collisionData, Hitbox &hitbox
         Field::CollisionInfoPartial tempColInfo;
 
         if (Field::CollisionDirector::Instance()->checkSphereCachedPartial(hitbox.radius(),
-                    effectivePos, hitbox.lastPos(), Field::KCL_TYPE_DRIVER_WALL, &tempColInfo,
+                    effectivePos, hitbox.lastPos(), Field::KCLMask::DRIVER_WALL, &tempColInfo,
                     nullptr, 0)) {
             tangents[i] = colInfo->tangentOff.squaredLength();
         }
@@ -614,13 +614,13 @@ void KartCollide::processBody(CollisionData &collisionData, Hitbox &hitbox,
 
 /// @addr{0x8056E930}
 void KartCollide::processMovingWater(CollisionData &collisionData, Field::KCLTypeMask *maskOut) {
-    if (!(*maskOut & Field::KCL_TYPE_BIT(Field::KColType::MovingWater))) {
+    if (maskOut->offBit(Field::KColType::MovingWater)) {
         return;
     }
 
     auto *colDir = Field::CollisionDirector::Instance();
     const auto *entry =
-            colDir->findClosestCollisionEntry(Field::KCL_TYPE_BIT(Field::KColType::MovingWater));
+            colDir->findClosestCollisionEntry(Field::KCLTypeMask(Field::KColType::MovingWater));
     if (!entry) {
         return;
     }
@@ -649,18 +649,18 @@ void KartCollide::processMovingWater(CollisionData &collisionData, Field::KCLTyp
 
 /// @addr{0x8056F184}
 bool KartCollide::processWall(CollisionData &collisionData, Field::KCLTypeMask *maskOut) {
-    if (!(*maskOut & Field::KCL_TYPE_DRIVER_WALL_NO_INVISIBLE_WALL2)) {
+    if (maskOut->off(Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL2)) {
         return false;
     }
 
     auto *colDirector = Field::CollisionDirector::Instance();
-    if (!colDirector->findClosestCollisionEntry(Field::KCL_TYPE_DRIVER_WALL_NO_INVISIBLE_WALL2)) {
+    if (!colDirector->findClosestCollisionEntry(Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL2)) {
         return false;
     }
 
-    if (*maskOut & Field::KCL_TYPE_DRIVER_WALL_NO_INVISIBLE_WALL) {
+    if (maskOut->on(Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL)) {
         const auto *entry = colDirector->findClosestCollisionEntry(
-                Field::KCL_TYPE_DRIVER_WALL_NO_INVISIBLE_WALL);
+                Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL);
         if (entry) {
             collisionData.closestWallFlags = static_cast<Field::KColType>(entry->baseType());
             collisionData.closestWallSettings = entry->variant();
@@ -682,20 +682,20 @@ bool KartCollide::processWall(CollisionData &collisionData, Field::KCLTypeMask *
 /// @param wheel Differentiates between body and wheel floor collision (boost panels)
 void KartCollide::processFloor(CollisionData &collisionData, Hitbox &hitbox,
         Field::CollisionInfo * /*colInfo*/, Field::KCLTypeMask *maskOut, bool wheel) {
-    constexpr Field::KCLTypeMask BOOST_RAMP_MASK = Field::KCL_TYPE_BIT(Field::KColType::BoostRamp);
+    constexpr Field::KCLTypeMask BOOST_RAMP_MASK = Field::KCLTypeMask(Field::KColType::BoostRamp);
 
     if (collisionData.bSoftWall) {
         ++m_numSoftWallCollisions;
         m_sumHitboxBottomHeightSoftWall += hitbox.worldPos().y - hitbox.radius();
     }
 
-    if (!(*maskOut & Field::KCL_TYPE_FLOOR)) {
+    if (maskOut->off(Field::KCLMask::FLOOR)) {
         return;
     }
 
     auto *colDirector = Field::CollisionDirector::Instance();
 
-    const auto *closestColEntry = colDirector->findClosestCollisionEntry(Field::KCL_TYPE_FLOOR);
+    const auto *closestColEntry = colDirector->findClosestCollisionEntry(Field::KCLMask::FLOOR);
     if (!closestColEntry) {
         return;
     }
@@ -721,14 +721,14 @@ void KartCollide::processFloor(CollisionData &collisionData, Hitbox &hitbox,
         status.setBit(eStatus::RejectRoad);
     }
 
-    collisionData.closestFloorFlags = closestColEntry->typeMask;
+    collisionData.closestFloorFlags = closestColEntry->typeMask();
     collisionData.closestFloorSettings = closestColEntry->variant();
 
-    if (wheel && !!(*maskOut & Field::KCL_TYPE_BIT(Field::KColType::BoostPad))) {
+    if (wheel && maskOut->onBit(Field::KColType::BoostPad)) {
         move()->padType().setBit(KartMove::ePadType::BoostPanel);
     }
 
-    const auto *boostRampEntry = (*maskOut & BOOST_RAMP_MASK) ?
+    const auto *boostRampEntry = maskOut->on(BOOST_RAMP_MASK) ?
             colDirector->findClosestCollisionEntry(BOOST_RAMP_MASK) :
             nullptr;
     if (boostRampEntry) {
@@ -745,12 +745,12 @@ void KartCollide::processFloor(CollisionData &collisionData, Hitbox &hitbox,
         m_sumHitboxBottomHeightFloorOnly += hitbox.worldPos().y - hitbox.radius();
     }
 
-    if (*maskOut & Field::KCL_TYPE_BIT(Field::KColType::StickyRoad)) {
+    if (maskOut->onBit(Field::KColType::StickyRoad)) {
         status.setBit(eStatus::StickyRoad);
     }
 
-    Field::KCLTypeMask halfPipeRampMask = Field::KCL_TYPE_BIT(Field::KColType::HalfpipeRamp);
-    if (*maskOut & halfPipeRampMask) {
+    Field::KCLTypeMask halfPipeRampMask = Field::KCLTypeMask(Field::KColType::HalfpipeRamp);
+    if (maskOut->on(halfPipeRampMask)) {
         const auto *entry = colDirector->findClosestCollisionEntry(halfPipeRampMask);
         if (entry) {
             status.setBit(eStatus::HalfPipeRamp);
@@ -761,8 +761,8 @@ void KartCollide::processFloor(CollisionData &collisionData, Hitbox &hitbox,
         }
     }
 
-    Field::KCLTypeMask jumpPadMask = Field::KCL_TYPE_BIT(Field::KColType::JumpPad);
-    if (*maskOut & jumpPadMask) {
+    Field::KCLTypeMask jumpPadMask = Field::KCLTypeMask(Field::KColType::JumpPad);
+    if (maskOut->on(jumpPadMask)) {
         const auto *entry = colDirector->findClosestCollisionEntry(jumpPadMask);
         if (entry) {
             if (status.offAnyBit(eStatus::TouchingGround, eStatus::JumpPad) &&
@@ -780,7 +780,7 @@ void KartCollide::processFloor(CollisionData &collisionData, Hitbox &hitbox,
 void KartCollide::processCannon() {
     auto *colDirector = Field::CollisionDirector::Instance();
     const auto *entry = colDirector->findClosestCollisionEntry(
-            Field::KCL_TYPE_BIT(Field::KColType::CannonTrigger));
+            Field::KCLTypeMask(Field::KColType::CannonTrigger));
     if (entry) {
         state()->setCannonPointId(entry->variant());
         status().setBit(eStatus::CannonStart);
@@ -899,8 +899,8 @@ void KartCollide::applySomeFloorMoment(f32 down, f32 rate, CollisionGroup *hitbo
 bool KartCollide::FUN_805B6A9C(CollisionData &collisionData, const Hitbox &hitbox,
         EGG::BoundBox3f &minMax, EGG::Vector3f &relPos, s32 &count,
         const Field::KCLTypeMask &maskOut, const Field::CollisionInfo &colInfo) {
-    if (maskOut & Field::KCL_TYPE_WALL) {
-        if (!(maskOut & Field::KCL_TYPE_FLOOR) && status().onBit(eStatus::HWG) &&
+    if (maskOut.on(Field::KCLMask::WALL)) {
+        if (maskOut.off(Field::KCLMask::FLOOR) && status().onBit(eStatus::HWG) &&
                 state()->softWallSpeed().dot(colInfo.wallNrm) < 0.3f) {
             return true;
         }
@@ -909,20 +909,20 @@ bool KartCollide::FUN_805B6A9C(CollisionData &collisionData, const Hitbox &hitbo
 
         collisionData.wallNrm += colInfo.wallNrm;
 
-        if (maskOut & Field::KCL_TYPE_ANY_INVISIBLE_WALL) {
+        if (maskOut.on(Field::KCLMask::ANY_INVISIBLE_WALL)) {
             collisionData.bInvisibleWall = true;
 
-            if (!(maskOut & Field::KCL_TYPE_VISIBLE_WALL)) {
+            if (maskOut.off(Field::KCLMask::VISIBLE_WALL)) {
                 collisionData.bInvisibleWallOnly = true;
 
-                if (maskOut & Field::KCL_TYPE_BIT(Field::KColType::HalfpipeInvisibleWall)) {
+                if (maskOut.onBit(Field::KColType::HalfpipeInvisibleWall)) {
                     skipWalls = true;
                 }
             }
         }
 
         if (!skipWalls) {
-            if (maskOut & Field::KCL_TYPE_BIT(Field::KColType::Wall2)) {
+            if (maskOut.onBit(Field::KColType::Wall2)) {
                 collisionData.bWall3 = true;
             } else {
                 collisionData.bWall = true;
@@ -930,7 +930,7 @@ bool KartCollide::FUN_805B6A9C(CollisionData &collisionData, const Hitbox &hitbo
         }
     }
 
-    if (maskOut & Field::KCL_TYPE_FLOOR) {
+    if (maskOut.on(Field::KCLMask::FLOOR)) {
         collisionData.floorNrm += colInfo.floorNrm;
         collisionData.bFloor = true;
     }

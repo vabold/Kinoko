@@ -471,7 +471,7 @@ bool CourseColMgr::checkSphereImpl(KColData *data, f32 scale, f32 radius, const 
 ///
 /// Otherwise, if `maskOut` is provided, it sets the @ref KColType bits that were hit; it also
 /// pushes to the @ref CollisionDirector cache if `push` is `true`. If the colliding flags include
-/// @ref KCL_TYPE_SOLID_SURFACE, `info` is updated accordingly.
+/// @ref KCLMask::SOLID_SURFACE, `info` is updated accordingly.
 ///
 /// Finally, clears @ref m_localMtx to ensure it does not affect subsequent collision checks.
 /// Returns `true` if at least one collision occurred.
@@ -499,15 +499,15 @@ bool CourseColMgr::doCheckWithInfo(KColData *data, CollisionCheckFunc collisionC
                 m_noBounceWallInfo->fnrm = fnrm;
             }
         } else {
-            u32 flags = KCL_ATTRIBUTE_TYPE_BIT(attribute);
+            KCLTypeMask flags = KCLAttributeTypeBit(attribute);
             if (maskOut) {
                 if (push) {
                     CollisionDirector::Instance()->pushCollisionEntry(dist, maskOut, attribute);
                 } else {
-                    *maskOut = *maskOut | flags;
+                    maskOut->set(flags);
                 }
             }
-            if (flags & KCL_TYPE_SOLID_SURFACE) {
+            if (flags.on(KCLMask::SOLID_SURFACE)) {
                 if constexpr (std::is_same_v<T, CollisionInfoPartial>) {
                     info->updateBBox(fnrm * dist);
                 } else {
@@ -545,7 +545,7 @@ bool CourseColMgr::doCheckMaskOnly(KColData *data, CollisionCheckFunc collisionC
             if (push) {
                 CollisionDirector::Instance()->pushCollisionEntry(dist, maskOut, attribute);
             } else {
-                *maskOut |= KCL_ATTRIBUTE_TYPE_BIT(attribute);
+                maskOut->set(KCLAttributeTypeBit(attribute));
             }
         }
         hasCol = true;

@@ -172,7 +172,7 @@ void ObjectTruckWagonCart::calcRolling() {
     EGG::Vector3f tangent = m_tangent;
 
     bool hasCol = CollisionDirector::Instance()->checkSphereFull(RADIUS, colPos, EGG::Vector3f::inf,
-            KCL_TYPE_FLOOR, &info, nullptr, 0);
+            KCLMask::FLOOR, &info, nullptr, 0);
 
     if (hasCol) {
         m_vel.y = 0.0f;

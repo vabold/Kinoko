@@ -92,7 +92,7 @@ public:
     void lookupSphere(f32 radius, const EGG::Vector3f &pos, const EGG::Vector3f &prevPos,
             KCLTypeMask typeMask);
     void lookupSphereCached(f32 radius, const EGG::Vector3f &pos, const EGG::Vector3f &prevPos,
-            u32 typeMask);
+            KCLTypeMask typeMask);
 
     /// @endPublicColCheckFuncs
 

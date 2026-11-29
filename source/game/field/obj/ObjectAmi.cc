@@ -229,8 +229,8 @@ bool ObjectAmi::checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &pos,
 }
 
 /// @brief Helper function which contains frequently re-used code. Behavior branches depending
-/// on whether it is a full or partial check (call CollisionInfo::updateFloor) or push (push
-/// entry in the CollisionDirector).
+/// on whether it is a full or partial check (whether to call @ref CollisionInfo::updateFloor()) or
+/// push (whether to push the entry in the @ref CollisionDirector).
 /// @tparam T The collision info object type, either @ref CollisionInfoPartial or @ref
 /// CollisionInfo.
 /// @param radius The radius of the sphere to check
@@ -241,7 +241,7 @@ bool ObjectAmi::checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &pos,
 /// @param timeOffset Optional time offset
 /// @param push Whether to push a collision entry
 /// @return Whether a collision was detected
-/// @details If `mask` does not include `KCL_TYPE_FLOOR`, the function will immediately return
+/// @details If `mask` does not include @ref KCLMask::FLOOR, the function will immediately return
 /// `false` without performing further collision checks. This check normally occurs after
 /// checking the kart's position relative to the net, but we take creative liberty to move this
 /// check earlier as a slight performance improvement. If the kart's X or Z position is outside the
@@ -255,7 +255,7 @@ template <typename T>
 bool ObjectAmi::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMask mask, T *info,
         KCLTypeMask *maskOut, u32 timeOffset, bool push) {
     // We check flags first to avoid unnecessary position posDelta computation.
-    if (!(mask & KCL_TYPE_FLOOR)) {
+    if (mask.off(KCLMask::FLOOR)) {
         return false;
     }
 
@@ -290,7 +290,7 @@ bool ObjectAmi::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMas
             colDirector->setCurrentCollisionVariant(0);
             colDirector->setCurrentCollisionTrickable(true);
         } else {
-            *maskOut |= KCL_TYPE_BIT(KColType::RotatingRoad);
+            maskOut->setBit(KColType::RotatingRoad);
         }
     }
 

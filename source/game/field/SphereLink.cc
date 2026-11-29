@@ -160,7 +160,7 @@ void SphereLink::checkCollision() {
     EGG::Vector3f pos = m_pos + m_smoothedUp * RADIUS;
 
     auto *colDir = CollisionDirector::Instance();
-    m_touchingGround = colDir->checkSphereFullPush(RADIUS, pos, EGG::Vector3f::inf, KCL_TYPE_FLOOR,
+    m_touchingGround = colDir->checkSphereFullPush(RADIUS, pos, EGG::Vector3f::inf, KCLMask::FLOOR,
             &info, &mask, 0);
 
     if (m_touchingGround) {

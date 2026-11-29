@@ -126,7 +126,7 @@ void ObjectHwanwan::checkFloorCollision() {
     EGG::Vector3f pos = m_workPos + EGG::Vector3f(0.0f, -DIAMETER, 0.0f);
 
     bool hasCol = CollisionDirector::Instance()->checkSphereFullPush(RADIUS, pos,
-            EGG::Vector3f::inf, KCL_TYPE_FLOOR, &colInfo, &mask, 0);
+            EGG::Vector3f::inf, KCLMask::FLOOR, &colInfo, &mask, 0);
 
     if (!hasCol || pos.y - m_targetY >= 300.0f) {
         return;

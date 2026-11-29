@@ -87,6 +87,52 @@ struct TBitFlag {
         return *this;
     }
 
+    /// @brief Creates a copy with the corresponding bits for the provided enum values set.
+    /// @details Unlike @ref setBit, this does not modify the original object.
+    /// @tparam ...Es Variadic template for packing.
+    /// @param ...es Enum values representing the bits to set.
+    /// @return A copy of this object with the specified bits set.
+    template <typename... Es>
+        requires(std::is_same_v<Es, E> && ...)
+    [[nodiscard]] constexpr TBitFlag<T, E> withBit(Es... es) const {
+        TBitFlag<T, E> copy = *this;
+        copy.setBit(es...);
+        return copy;
+    }
+
+    /// @brief Creates a copy with the corresponding bits for the provided enum values reset.
+    /// @details Unlike @ref resetBit, this does not modify the original object.
+    /// @tparam ...Es Variadic template for packing.
+    /// @param ...es Enum values representing the bits to reset.
+    /// @return A copy of this object with the specified bits reset.
+    template <typename... Es>
+        requires(std::is_same_v<Es, E> && ...)
+    [[nodiscard]] constexpr TBitFlag<T, E> withoutBit(Es... es) const {
+        TBitFlag<T, E> copy = *this;
+        copy.resetBit(es...);
+        return copy;
+    }
+
+    /// @brief Creates a copy with the bits in the provided mask set.
+    /// @details Unlike @ref set, this does not modify the original object.
+    /// @param mask The bit mask to set.
+    /// @return A copy of this object with the bits in `mask` set.
+    [[nodiscard]] constexpr TBitFlag<T, E> withMask(T mask) const {
+        TBitFlag<T, E> copy = *this;
+        copy.set(mask);
+        return copy;
+    }
+
+    /// @brief Creates a copy with the bits in the provided mask reset.
+    /// @details Unlike @ref reset, this does not modify the original object.
+    /// @param mask The bit mask to reset.
+    /// @return A copy of this object with the bits in `mask` reset.
+    [[nodiscard]] constexpr TBitFlag<T, E> withoutMask(T mask) const {
+        TBitFlag<T, E> copy = *this;
+        copy.reset(mask);
+        return copy;
+    }
+
     /// @brief Changes the state of the corresponding bits for the provided enum values.
     /// @tparam ...Es Variadic template for packing.
     /// @param on Determines whether to set or reset the bits.

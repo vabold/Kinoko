@@ -102,7 +102,7 @@ void ObjectSanbo::checkSphere() {
     EGG::Vector3f norm = m_up;
 
     if (CollisionDirector::Instance()->checkSphereFull(RADIUS, pos() + POS_OFFSET,
-                EGG::Vector3f::inf, KCL_TYPE_FLOOR, &colInfo, nullptr, 0)) {
+                EGG::Vector3f::inf, KCLMask::FLOOR, &colInfo, nullptr, 0)) {
         m_yVel = 0.0f;
         addPos(colInfo.tangentOff);
         norm = colInfo.floorNrm;

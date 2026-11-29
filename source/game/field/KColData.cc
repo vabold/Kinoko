@@ -146,7 +146,7 @@ void KColData::lookupSphere(f32 radius, const EGG::Vector3f &pos, const EGG::Vec
 /// @details The cache is used if the provided sphere (defined by `radius` and `pos`) lies within
 /// the cached query's sphere. Otherwise, a new octree lookup is performed.
 void KColData::lookupSphereCached(f32 radius, const EGG::Vector3f &pos,
-        const EGG::Vector3f &prevPos, u32 typeMask) {
+        const EGG::Vector3f &prevPos, KCLTypeMask typeMask) {
     EGG::Sphere3f sphere1(pos, radius);
     EGG::Sphere3f sphere2(m_cachedPos, m_cachedRadius);
 
@@ -390,8 +390,8 @@ bool KColData::checkPoint(f32 *distOut, EGG::Vector3f *fnrmOut, u16 *attributeOu
 bool KColData::checkPointCollision(u16 prismIdx, f32 *distOut, EGG::Vector3f *fnrmOut,
         u16 *flagsOut, bool movement) {
     const u16 attribute = m_prismAttributes[prismIdx];
-    KCLTypeMask attrMask = KCL_ATTRIBUTE_TYPE_BIT(attribute);
-    if (!(attrMask & m_typeMask)) {
+    KCLTypeMask attrMask = KCLAttributeTypeBit(attribute);
+    if (attrMask.off(m_typeMask)) {
         return false;
     }
 
@@ -429,7 +429,7 @@ bool KColData::checkPointCollision(u16 prismIdx, f32 *distOut, EGG::Vector3f *fn
         return false;
     }
 
-    if (movement && (attrMask & KCL_TYPE_DIRECTIONAL) && m_movement.dot(fnrm) < 0.0f) {
+    if (movement && attrMask.on(KCLMask::DIRECTIONAL) && m_movement.dot(fnrm) < 0.0f) {
         return false;
     }
 
@@ -500,7 +500,7 @@ bool KColData::checkSphereImpl(f32 *distOut, EGG::Vector3f *fnrmOut, u16 *flagsO
 /// returns `false`. If `Type` is `CollisionCheckType::Edge`, then checks to see if the sphere is at
 /// least colliding with the edge of the prism, otherwise checks to see if the sphere is colliding
 /// with the inside of the prism; if these checks fail, returns `false`. If `Type` is
-/// `CollisionCheckType::Movement`, the prism has any @ref KCL_TYPE_DIRECTIONAL flags set, and the
+/// `CollisionCheckType::Movement`, the prism has any @ref KCLMask::DIRECTIONAL flags set, and the
 /// sphere is moving away from the direction of the prism's face normal, then returns `false`.
 ///
 /// After computing the distance between the sphere and each edge of the prism, first checks to see
@@ -544,8 +544,8 @@ bool KColData::checkSphereCollision(u16 prismIdx, f32 *distOut, EGG::Vector3f *f
 
     // The flag check occurs earlier than in the base game here. We don't want to do math if the tri
     // we're checking doesn't have matching flags.
-    u32 attributeMask = KCL_ATTRIBUTE_TYPE_BIT(attribute);
-    if (!(attributeMask & m_typeMask)) {
+    KCLTypeMask attributeMask = KCLAttributeTypeBit(attribute);
+    if (attributeMask.off(m_typeMask)) {
         return false;
     }
 
@@ -589,7 +589,7 @@ bool KColData::checkSphereCollision(u16 prismIdx, f32 *distOut, EGG::Vector3f *f
     }
 
     if constexpr (Type == CollisionCheckType::Movement) {
-        if (attributeMask & KCL_TYPE_DIRECTIONAL && m_movement.dot(fnrm) > 0.0f) {
+        if (attributeMask.on(KCLMask::DIRECTIONAL) && m_movement.dot(fnrm) > 0.0f) {
             return false;
         }
     }

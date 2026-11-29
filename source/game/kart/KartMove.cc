@@ -259,12 +259,12 @@ void KartMove::setInitialPhysicsValues(const EGG::Vector3f &position, const EGG:
     EGG::Quatf quaternion = EGG::Quatf::FromRPY(angles * DEG2RAD);
     EGG::Vector3f newPos = position;
     Field::CollisionInfo info;
-    Field::KCLTypeMask kcl_flags = Field::KCL_NONE;
+    Field::KCLTypeMask kcl_flags;
 
     bool bColliding = Field::CollisionDirector::Instance()->checkSphereFullPush(100.0f, newPos,
-            EGG::Vector3f::inf, Field::KCL_ANY, &info, &kcl_flags, 0);
+            EGG::Vector3f::inf, Field::KCLMask::ANY, &info, &kcl_flags, 0);
 
-    if (bColliding && (kcl_flags & Field::KCL_TYPE_FLOOR)) {
+    if (bColliding && kcl_flags.on(Field::KCLMask::FLOOR)) {
         newPos = newPos + info.tangentOff + (info.floorNrm * -100.0f);
         newPos += info.floorNrm * bsp().initialYPos;
     }
@@ -625,8 +625,8 @@ void KartMove::calcDirs() {
 /// @addr{0x80583B88}
 void KartMove::calcStickyRoad() {
     constexpr f32 STICKY_RADIUS = 200.0f;
-    constexpr Field::KCLTypeMask STICKY_MASK = Field::KCL_TYPE_BIT(Field::KColType::StickyRoad) |
-            Field::KCL_TYPE_BIT(Field::KColType::MovingWater);
+    constexpr Field::KCLTypeMask STICKY_MASK =
+            Field::KCLTypeMask(Field::KColType::StickyRoad, Field::KColType::MovingWater);
 
     auto &status = KartObjectProxy::status();
 
@@ -645,7 +645,7 @@ void KartMove::calcStickyRoad() {
     EGG::Vector3f vel = dynamics()->movingObjVel() + m_speed * m_vel1Dir;
     Field::CollisionInfo colInfo;
     colInfo.bbox.setZero();
-    Field::KCLTypeMask kcl_flags = Field::KCL_NONE;
+    Field::KCLTypeMask kcl_flags;
     bool stickyRoad = false;
 
     for (size_t i = 0; i < 3; ++i) {
