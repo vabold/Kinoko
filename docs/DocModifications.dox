@@ -8,9 +8,6 @@
 /// @def ASSERT
 /// @hiderefby
 
-/// @def KCL_TYPE_BIT
-/// @hiderefby
-
 /// @fn Kinoko::EGG::egg_new(Args &&...args)
 /// @hiderefby
 

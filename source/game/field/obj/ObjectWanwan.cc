@@ -492,7 +492,7 @@ void ObjectWanwan::calcCollision() {
     EGG::Vector3f colPos = pos() + POS_OFFSET;
     auto *colDir = CollisionDirector::Instance();
 
-    bool hasCol = colDir->checkSphereFullPush(30.0f, colPos, EGG::Vector3f::inf, KCL_TYPE_FLOOR,
+    bool hasCol = colDir->checkSphereFullPush(30.0f, colPos, EGG::Vector3f::inf, KCLMask::FLOOR,
             &info, &mask, 0);
 
     if (!hasCol) {

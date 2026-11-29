@@ -341,7 +341,7 @@ bool ObjectObakeManager::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, K
             }
 
             // Bonking on top of block
-            if (mask & KCL_TYPE_BIT(KColType::SpecialWall)) {
+            if (mask.onBit(KColType::SpecialWall)) {
                 t.makeT(block->pos());
                 m_colBox->setBoundingRadius(WALL_BOUNDING_RADIUS);
                 m_colBox->transform(t, WALL_SCALE, EGG::Vector3f::zero);
@@ -358,7 +358,7 @@ bool ObjectObakeManager::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, K
                     } else {
                         if (info) {
                             if constexpr (std::is_same_v<T, CollisionInfo>) {
-                                info->update(dist.length(), dist, distNrm, KCL_TYPE_WALL);
+                                info->update(dist.length(), dist, distNrm, KCLMask::WALL);
                             } else {
                                 info->updateBBox(dist);
                             }
@@ -371,7 +371,7 @@ bool ObjectObakeManager::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, K
                                         KColType::SpecialWall);
                                 colDir->setCurrentCollisionVariant(2);
                             } else {
-                                *maskOut |= KCL_TYPE_BIT(KColType::SpecialWall);
+                                maskOut->setBit(KColType::SpecialWall);
                             }
                         }
                     }
@@ -380,7 +380,7 @@ bool ObjectObakeManager::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, K
                 collision |= collided;
             }
 
-            if (mask & KCL_TYPE_BIT(KColType::Road)) {
+            if (mask.onBit(KColType::Road)) {
                 t.makeT(block->pos());
                 m_colBox->transform(t, ROAD_SCALE, EGG::Vector3f::zero);
 
@@ -396,7 +396,7 @@ bool ObjectObakeManager::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, K
                     } else {
                         if (info) {
                             if constexpr (std::is_same_v<T, CollisionInfo>) {
-                                info->update(dist.length(), dist, distNrm, KCL_TYPE_FLOOR);
+                                info->update(dist.length(), dist, distNrm, KCLMask::FLOOR);
                             } else {
                                 info->updateBBox(dist);
                             }
@@ -407,7 +407,7 @@ bool ObjectObakeManager::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, K
                                 auto *colDir = CollisionDirector::Instance();
                                 colDir->pushCollisionEntry(dist.length(), maskOut, KColType::Road);
                             } else {
-                                *maskOut |= KCL_TYPE_BIT(KColType::Road);
+                                maskOut->setBit(KColType::Road);
                             }
                         }
                     }

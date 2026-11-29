@@ -190,7 +190,7 @@ void ObjectRock::checkSphereFull() {
     EGG::Vector3f colPos = pos() + offset;
 
     if (CollisionDirector::Instance()->checkSphereFull(RADIUS, colPos, EGG::Vector3f::inf,
-                KCL_TYPE_FLOOR, &info, nullptr, 0)) {
+                KCLMask::FLOOR, &info, nullptr, 0)) {
         m_vel.y *= -0.3f;
         m_angSpd = std::max(360.0f * m_railSpeed / ((2.0f * ROCK_RADIUS) * scale().x * F_PI),
                 m_angSpd + 1.0f);

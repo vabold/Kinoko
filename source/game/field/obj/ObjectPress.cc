@@ -54,7 +54,7 @@ void ObjectPress::init() {
         subPos(EGG::Vector3f(0.0f, FLOOR_CHECK_SPEED, 0.0f));
 
         hasCol = colDir->checkSphereFull(HEIGHT, pos() + HITBOX_OFFSET, EGG::Vector3f::inf,
-                KCL_TYPE_FLOOR, &info, nullptr, 0);
+                KCLMask::FLOOR, &info, nullptr, 0);
     }
 
     EGG::Vector3f loweredPos = pos() + info.tangentOff;
@@ -232,7 +232,7 @@ void ObjectPress::checkCollisionLowering() {
     CollisionInfo info;
 
     if (!CollisionDirector::Instance()->checkSphereFull(RADIUS, pos() + HITBOX_OFFSET,
-                EGG::Vector3f::inf, KCL_TYPE_FLOOR, &info, nullptr, 0)) {
+                EGG::Vector3f::inf, KCLMask::FLOOR, &info, nullptr, 0)) {
         return;
     }
 

@@ -18,12 +18,10 @@
 /// - **Wheel Depth** - 0 to 3. A higher value means player's wheel sinks further into the ground.
 /// - **Collision effect** - Bitfield that makes surfaces trickable, reject road, and/or soft wall.
 
+#include <egg/core/BitFlag.hh>
 #include <egg/math/Vector.hh>
 
 namespace Kinoko::Field {
-
-/// @brief A bitmask representing the @ref KColType of collision surfaces
-typedef u32 KCLTypeMask;
 
 /// @brief KCL attribute types
 enum class KColType : u8 {
@@ -61,189 +59,127 @@ enum class KColType : u8 {
     InvisibleWall2 = 0x1f,        ///< Identical to @ref KColType::InvisibleWall
 };
 
-/// @brief Computes the "Base Type" portion of the KCL flags. It's the lower 5 bits of the flag.
-/// @param attribute The full 16-bit KCL flag
-/// @return The @ref KColType portion of the flag
-[[nodiscard]] constexpr KColType KCL_ATTRIBUTE_TYPE(u32 attribute) {
-    return static_cast<KColType>(attribute & 0x1f);
-}
-
-/// @brief Converts a @ref KColType to its bit in a @ref KCLTypeMask. The game uses this to build
-/// masks that represent multiple KCL types.
-/// @param type The @ref KColType to convert
-/// @return The type mask with only the bit for `type` set
-[[nodiscard]] constexpr KCLTypeMask KCL_TYPE_BIT(KColType type) {
-    return 1u << static_cast<u32>(type);
-}
+/// @brief A bitmask representing the @ref KColType of collision surfaces
+typedef EGG::TBitFlag<u32, KColType> KCLTypeMask;
 
 /// @brief Converts the full 16-bit KCL flag for a prism into the type mask bit for its base type
 /// @param attribute The full 16-bit KCL flag
 /// @return The type mask with only the bit for the flag's base type set
-[[nodiscard]] constexpr KCLTypeMask KCL_ATTRIBUTE_TYPE_BIT(u32 attribute) {
-    return KCL_TYPE_BIT(KCL_ATTRIBUTE_TYPE(attribute));
+/// @details The base type is the @ref KColType stored in the lower 5 bits of the flag.
+[[nodiscard]] constexpr KCLTypeMask KCLAttributeTypeBit(u32 attribute) {
+    return 1u << (attribute & 0x1F);
 }
 
 /// @brief Masks the soft wall bit within the "Collision Effect" field
 constexpr u16 KCL_SOFT_WALL_MASK = 0x8000;
 
-constexpr KCLTypeMask KCL_ANY = 0xffffffff;  ///< Represents all KCL type flags being set
-constexpr KCLTypeMask KCL_NONE = 0x00000000; ///< Represents no KCL type flags being set
+/// @brief Named @ref KCLTypeMask values for the groups of @ref KColType that the game checks
+/// collision against
+namespace KCLMask {
 
-/// @brief Represents KCL which is only treated as a collision if the object is moving towards it
-/// @details Value: 0x05070000
-constexpr KCLTypeMask KCL_TYPE_DIRECTIONAL = KCL_TYPE_BIT(KColType::FallBoundary) |
-        KCL_TYPE_BIT(KColType::SoundTrigger) | KCL_TYPE_BIT(KColType::ForceRecalculateRoute) |
-        KCL_TYPE_BIT(KColType::EffectTrigger) | KCL_TYPE_BIT(KColType::CannonTrigger);
-STATIC_ASSERT(KCL_TYPE_DIRECTIONAL == 0x05070000);
+using enum KColType;
 
-/// @brief Represents a tangible surface that the player or items can interact with
-/// @details Value: 0xF0F8FFFF
-constexpr KCLTypeMask KCL_TYPE_SOLID_SURFACE = ~KCL_TYPE_BIT(KColType::FallBoundary) &
-        ~KCL_TYPE_BIT(KColType::CannonTrigger) & ~KCL_TYPE_BIT(KColType::ForceRecalculateRoute) &
-        ~KCL_TYPE_BIT(KColType::SoundTrigger) & ~KCL_TYPE_BIT(KColType::WeakWall) &
-        ~KCL_TYPE_BIT(KColType::EffectTrigger) & ~KCL_TYPE_BIT(KColType::ItemStateModifier);
-STATIC_ASSERT(KCL_TYPE_SOLID_SURFACE == 0xF0F8FFFF);
+constexpr KCLTypeMask ANY = 0xFFFFFFFF; ///< Represents all KCL type flags being set (`0xFFFFFFFF`)
 
-/// @brief Represents surfaces that are drivable by players and/or items
-/// @details Value: 0x20E80FFF
-constexpr KCLTypeMask KCL_TYPE_FLOOR = KCL_TYPE_BIT(KColType::Road) |
-        KCL_TYPE_BIT(KColType::SlipperyRoad) | KCL_TYPE_BIT(KColType::WeakOffRoad) |
-        KCL_TYPE_BIT(KColType::OffRoad) | KCL_TYPE_BIT(KColType::HeavyOffRoad) |
-        KCL_TYPE_BIT(KColType::SlipperyRoad2) | KCL_TYPE_BIT(KColType::BoostPad) |
-        KCL_TYPE_BIT(KColType::BoostRamp) | KCL_TYPE_BIT(KColType::JumpPad) |
-        KCL_TYPE_BIT(KColType::ItemRoad) | KCL_TYPE_BIT(KColType::SolidOOB) |
-        KCL_TYPE_BIT(KColType::MovingWater) | KCL_TYPE_BIT(KColType::HalfpipeRamp) |
-        KCL_TYPE_BIT(KColType::MovingRoad) | KCL_TYPE_BIT(KColType::StickyRoad) |
-        KCL_TYPE_BIT(KColType::Road2) | KCL_TYPE_BIT(KColType::RotatingRoad);
-STATIC_ASSERT(KCL_TYPE_FLOOR == 0x20E80FFF);
+/// @brief KCL that is only treated as a collision if the object is moving towards it (`0x05070000`)
+constexpr KCLTypeMask DIRECTIONAL = KCLTypeMask(FallBoundary, SoundTrigger, ForceRecalculateRoute,
+        EffectTrigger, CannonTrigger);
 
-/// @brief Represents surfaces that are drivable by players but not items
-/// @details Value: 0x20E80DFF
-constexpr KCLTypeMask KCL_TYPE_DRIVER_FLOOR = KCL_TYPE_FLOOR & ~KCL_TYPE_BIT(KColType::ItemRoad);
-STATIC_ASSERT(KCL_TYPE_DRIVER_FLOOR == 0x20E80DFF);
+/// @brief A tangible surface that the player or items can interact with (`0xF0F8FFFF`)
+constexpr KCLTypeMask SOLID_SURFACE =
+        ANY.withoutMask(DIRECTIONAL).withoutBit(WeakWall, ItemStateModifier);
 
-/// @brief Represents surfaces that act like walls for players and/or items
-/// @details Value: 0xD010F000
-constexpr KCLTypeMask KCL_TYPE_WALL = KCL_TYPE_BIT(KColType::Wall) |
-        KCL_TYPE_BIT(KColType::InvisibleWall) | KCL_TYPE_BIT(KColType::ItemWall) |
-        KCL_TYPE_BIT(KColType::Wall2) | KCL_TYPE_BIT(KColType::PlayerWall) |
-        KCL_TYPE_BIT(KColType::HalfpipeInvisibleWall) | KCL_TYPE_BIT(KColType::SpecialWall) |
-        KCL_TYPE_BIT(KColType::InvisibleWall2);
-STATIC_ASSERT(KCL_TYPE_WALL == 0xD010F000);
+/// @brief Surfaces that are drivable by players and/or items (`0x20E80FFF`)
+constexpr KCLTypeMask FLOOR = KCLTypeMask(Road, SlipperyRoad, WeakOffRoad, OffRoad, HeavyOffRoad,
+        SlipperyRoad2, BoostPad, BoostRamp, JumpPad, ItemRoad, SolidOOB, MovingWater, HalfpipeRamp,
+        MovingRoad, StickyRoad, Road2, RotatingRoad);
 
-/// @brief Represents surfaces that act like walls for players
-/// @details Value: 0xC010B000
-constexpr KCLTypeMask KCL_TYPE_DRIVER_WALL = KCL_TYPE_WALL & ~KCL_TYPE_BIT(KColType::ItemWall) &
-        ~KCL_TYPE_BIT(KColType::HalfpipeInvisibleWall);
-STATIC_ASSERT(KCL_TYPE_DRIVER_WALL == 0xC010B000);
+/// @brief Surfaces that are drivable by players but not items (`0x20E80DFF`)
+constexpr KCLTypeMask DRIVER_FLOOR = FLOOR.withoutBit(ItemRoad);
 
-/// @brief Represents @ref KCL_TYPE_DRIVER_WALL but without @ref KColType::InvisibleWall
-/// @details Value: 0xC0109000
-constexpr KCLTypeMask KCL_TYPE_DRIVER_WALL_NO_INVISIBLE_WALL =
-        KCL_TYPE_DRIVER_WALL & ~KCL_TYPE_BIT(KColType::InvisibleWall);
-STATIC_ASSERT(KCL_TYPE_DRIVER_WALL_NO_INVISIBLE_WALL == 0xC0109000);
+/// @brief Surfaces that act like walls for players and/or items (`0xD010F000`)
+constexpr KCLTypeMask WALL = KCLTypeMask(Wall, InvisibleWall, ItemWall, Wall2, PlayerWall,
+        HalfpipeInvisibleWall, SpecialWall, InvisibleWall2);
 
-/// @brief Represents @ref KCL_TYPE_DRIVER_WALL but without @ref KColType::InvisibleWall2
-/// @details Value: 0x4010B000
-constexpr KCLTypeMask KCL_TYPE_DRIVER_WALL_NO_INVISIBLE_WALL2 =
-        KCL_TYPE_DRIVER_WALL & ~KCL_TYPE_BIT(KColType::InvisibleWall2);
-STATIC_ASSERT(KCL_TYPE_DRIVER_WALL_NO_INVISIBLE_WALL2 == 0x4010B000);
+/// @brief Surfaces that act like walls for players (`0xC010B000`)
+constexpr KCLTypeMask DRIVER_WALL = WALL.withoutBit(ItemWall, HalfpipeInvisibleWall);
 
-/// @brief Represents all visible wall KCL types
-/// @details Value: 0x4010D000
-constexpr KCLTypeMask KCL_TYPE_VISIBLE_WALL =
-        (KCL_TYPE_DRIVER_WALL_NO_INVISIBLE_WALL & ~KCL_TYPE_BIT(KColType::InvisibleWall2)) |
-        KCL_TYPE_BIT(KColType::ItemWall);
-STATIC_ASSERT(KCL_TYPE_VISIBLE_WALL == 0x4010D000);
+/// @brief @ref DRIVER_WALL but without @ref KColType::InvisibleWall (`0xC0109000`)
+constexpr KCLTypeMask DRIVER_WALL_NO_INVISIBLE_WALL = DRIVER_WALL.withoutBit(InvisibleWall);
 
-/// @brief Represents surfaces that act like walls when objects collide with them
-/// @details Value: 0x4000D000
-constexpr KCLTypeMask KCL_TYPE_OBJECT_WALL = KCL_TYPE_BIT(KColType::SpecialWall) |
-        KCL_TYPE_BIT(KColType::Wall2) | KCL_TYPE_BIT(KColType::ItemWall) |
-        KCL_TYPE_BIT(KColType::Wall);
-STATIC_ASSERT(KCL_TYPE_OBJECT_WALL == 0x4000D000);
+/// @brief @ref DRIVER_WALL but without @ref KColType::InvisibleWall2 (`0x4010B000`)
+constexpr KCLTypeMask DRIVER_WALL_NO_INVISIBLE_WALL2 = DRIVER_WALL.withoutBit(InvisibleWall2);
 
-/// @brief Represents all surfaces that vehicles can interact with
-/// @details Value: 0xEFFFBDFF
-constexpr KCLTypeMask KCL_TYPE_VEHICLE_INTERACTABLE = ~KCL_TYPE_BIT(KColType::ItemRoad) &
-        ~KCL_TYPE_BIT(KColType::ItemWall) & ~KCL_TYPE_BIT(KColType::HalfpipeInvisibleWall);
-STATIC_ASSERT(KCL_TYPE_VEHICLE_INTERACTABLE == 0xEFFFBDFF);
+/// @brief Both @ref KColType::InvisibleWall and @ref KColType::InvisibleWall2 (`0x80002000`)
+constexpr KCLTypeMask INVISIBLE_WALL = KCLTypeMask(InvisibleWall, InvisibleWall2);
 
-/// @brief Represents @ref KCL_TYPE_VEHICLE_INTERACTABLE but without triggers or fall boundaries
-/// @details Value: 0xEAF8BDFF
-constexpr KCLTypeMask KCL_TYPE_VEHICLE_COLLIDABLE = KCL_TYPE_VEHICLE_INTERACTABLE &
-        ~KCL_TYPE_BIT(KColType::SoundTrigger) & ~KCL_TYPE_BIT(KColType::EffectTrigger) &
-        ~KCL_TYPE_BIT(KColType::FallBoundary) & ~KCL_TYPE_BIT(KColType::CannonTrigger) &
-        ~KCL_TYPE_BIT(KColType::ForceRecalculateRoute);
-STATIC_ASSERT(KCL_TYPE_VEHICLE_COLLIDABLE == 0xEAF8BDFF);
+/// @brief Represents all types of invisible walls (`0x90002000`)
+constexpr KCLTypeMask ANY_INVISIBLE_WALL = INVISIBLE_WALL.withBit(HalfpipeInvisibleWall);
 
-/// @brief Represents the collision types that @ref Render::KartCamera checks for collision with
-/// @details Value: 0x62F8BDFF
-constexpr KCLTypeMask KCL_TYPE_CAMERA_COLLIDABLE = KCL_TYPE_VEHICLE_COLLIDABLE &
-        ~KCL_TYPE_BIT(KColType::InvisibleWall2) & ~KCL_TYPE_BIT(KColType::ItemStateModifier);
-STATIC_ASSERT(KCL_TYPE_CAMERA_COLLIDABLE == 0x62F8BDFF);
+/// @brief All visible wall KCL types (`0x4010D000`)
+constexpr KCLTypeMask VISIBLE_WALL = WALL.withoutMask(ANY_INVISIBLE_WALL);
 
-/// @brief Represents all KCL types whose collision is not conditional on the direction of impact
-/// @details Value: 0xE0F8BDFF
-constexpr KCLTypeMask KCL_TYPE_NON_DIRECTIONAL = KCL_TYPE_VEHICLE_COLLIDABLE &
-        ~KCL_TYPE_BIT(KColType::ItemStateModifier) & ~KCL_TYPE_BIT(KColType::WeakWall);
-STATIC_ASSERT(KCL_TYPE_NON_DIRECTIONAL == 0xE0F8BDFF);
+/// @brief Surfaces that act like walls when objects collide with them (`0x4000D000`)
+constexpr KCLTypeMask OBJECT_WALL = VISIBLE_WALL.withoutBit(PlayerWall);
 
-/// @brief Represents the collision types that the kart's body can collide with
-/// @details Value: 0xEAFABDFF
-constexpr KCLTypeMask KCL_TYPE_BODY_COLLIDABLE =
-        KCL_TYPE_VEHICLE_COLLIDABLE | KCL_TYPE_BIT(KColType::CannonTrigger);
-STATIC_ASSERT(KCL_TYPE_BODY_COLLIDABLE == 0xEAFABDFF);
+/// @brief All surfaces that vehicles can interact with (`0xEFFFBDFF`)
+constexpr KCLTypeMask VEHICLE_INTERACTABLE =
+        ANY.withoutBit(ItemRoad, ItemWall, HalfpipeInvisibleWall);
 
-/// @brief Represents the collision types that a kart body hitbox flagged "walls only" can collide
-/// with
-/// @details Value: 0x4A109000
-constexpr KCLTypeMask KCL_TYPE_BODY_WALLS_ONLY_COLLIDABLE = KCL_TYPE_BIT(KColType::Wall) |
-        KCL_TYPE_BIT(KColType::Wall2) | KCL_TYPE_BIT(KColType::PlayerWall) |
-        KCL_TYPE_BIT(KColType::SpecialWall) | KCL_TYPE_BIT(KColType::WeakWall) |
-        KCL_TYPE_BIT(KColType::ItemStateModifier);
-STATIC_ASSERT(KCL_TYPE_BODY_WALLS_ONLY_COLLIDABLE == 0x4A109000);
+/// @brief @ref VEHICLE_INTERACTABLE but without triggers or fall boundaries (`0xEAF8BDFF`)
+constexpr KCLTypeMask VEHICLE_COLLIDABLE = VEHICLE_INTERACTABLE.withoutMask(DIRECTIONAL);
 
-/// @brief Represents KCL types for which @ref Kart::KartReject can apply a rejection
-/// @details Value: 0xB0E82DFF
-constexpr KCLTypeMask KCL_TYPE_REJECTABLE = KCL_TYPE_DRIVER_FLOOR |
-        KCL_TYPE_BIT(KColType::HalfpipeInvisibleWall) | KCL_TYPE_BIT(KColType::InvisibleWall) |
-        KCL_TYPE_BIT(KColType::InvisibleWall2);
-STATIC_ASSERT(KCL_TYPE_REJECTABLE == 0xB0E82DFF);
+/// @brief Collision types that @ref Render::KartCamera checks for collision with (`0x62F8BDFF`)
+constexpr KCLTypeMask CAMERA_COLLIDABLE =
+        VEHICLE_COLLIDABLE.withoutBit(InvisibleWall2, ItemStateModifier);
 
-/// @brief Represents a tangible surface that objects can interact with
-/// @details Value: 0x60E8DFFF
-constexpr KCLTypeMask KCL_TYPE_OBJECT_SOLID_SURFACE = KCL_TYPE_FLOOR |
-        KCL_TYPE_BIT(KColType::Wall) | KCL_TYPE_BIT(KColType::ItemWall) |
-        KCL_TYPE_BIT(KColType::Wall2) | KCL_TYPE_BIT(KColType::SpecialWall);
-STATIC_ASSERT(KCL_TYPE_OBJECT_SOLID_SURFACE == 0x60E8DFFF);
+/// @brief KCL types whose collision is not conditional on the direction of impact (`0xE0F8BDFF`)
+constexpr KCLTypeMask NON_DIRECTIONAL = VEHICLE_COLLIDABLE.withoutBit(ItemStateModifier, WeakWall);
 
-/// @brief Represents all KCL types that objects can collide with
-/// @details Value: 0x64EBDFFF
-constexpr KCLTypeMask KCL_TYPE_OBJECT_COLLIDABLE = KCL_TYPE_OBJECT_SOLID_SURFACE |
-        KCL_TYPE_BIT(KColType::EffectTrigger) | KCL_TYPE_BIT(KColType::CannonTrigger) |
-        KCL_TYPE_BIT(KColType::FallBoundary);
-STATIC_ASSERT(KCL_TYPE_OBJECT_COLLIDABLE == 0x64EBDFFF);
+/// @brief Collision types that the kart's body can collide with (`0xEAFABDFF`)
+constexpr KCLTypeMask BODY_COLLIDABLE = VEHICLE_COLLIDABLE.withBit(CannonTrigger);
 
-/// @brief Represents all KCL types that objects can collide with, as well as
-/// @ref KColType::ItemStateModifier
-/// @details Value: 0x6CEBDFFF
-constexpr KCLTypeMask KCL_TYPE_OBJECT_COLLIDABLE_MODIFIABLE =
-        KCL_TYPE_OBJECT_COLLIDABLE | KCL_TYPE_BIT(KColType::ItemStateModifier);
-STATIC_ASSERT(KCL_TYPE_OBJECT_COLLIDABLE_MODIFIABLE == 0x6CEBDFFF);
+/// @brief Types that a kart body hitbox flagged "walls only" can collide with (`0x4A109000`)
+constexpr KCLTypeMask BODY_WALLS_ONLY_COLLIDABLE =
+        KCLTypeMask(Wall, Wall2, PlayerWall, SpecialWall, WeakWall, ItemStateModifier);
 
-/// @brief Represents both @ref KColType::InvisibleWall and @ref KColType::InvisibleWall2
-/// @details Value: 0x80002000
-constexpr KCLTypeMask KCL_TYPE_INVISIBLE_WALL =
-        KCL_TYPE_BIT(KColType::InvisibleWall) | KCL_TYPE_BIT(KColType::InvisibleWall2);
-STATIC_ASSERT(KCL_TYPE_INVISIBLE_WALL == 0x80002000);
+/// @brief KCL types for which @ref Kart::KartReject can apply a rejection (`0xB0E82DFF`)
+constexpr KCLTypeMask REJECTABLE = DRIVER_FLOOR.withMask(ANY_INVISIBLE_WALL);
 
-/// @brief Represents all types of invisible walls (@ref KColType::InvisibleWall,
-/// @ref KColType::InvisibleWall2, and @ref KColType::HalfpipeInvisibleWall)
-/// @details Value: 0x90002000
-constexpr KCLTypeMask KCL_TYPE_ANY_INVISIBLE_WALL =
-        KCL_TYPE_INVISIBLE_WALL | KCL_TYPE_BIT(KColType::HalfpipeInvisibleWall);
-STATIC_ASSERT(KCL_TYPE_ANY_INVISIBLE_WALL == 0x90002000);
+/// @brief A tangible surface that objects can interact with (`0x60E8DFFF`)
+constexpr KCLTypeMask OBJECT_SOLID_SURFACE = FLOOR.withBit(Wall, ItemWall, Wall2, SpecialWall);
+
+/// @brief All KCL types that objects can collide with (`0x64EBDFFF`)
+constexpr KCLTypeMask OBJECT_COLLIDABLE =
+        OBJECT_SOLID_SURFACE.withBit(EffectTrigger, CannonTrigger, FallBoundary);
+
+/// @brief Types that objects can collide with, plus @ref KColType::ItemStateModifier (`0x6CEBDFFF`)
+constexpr KCLTypeMask OBJECT_COLLIDABLE_MODIFIABLE = OBJECT_COLLIDABLE.withBit(ItemStateModifier);
+
+STATIC_ASSERT(DIRECTIONAL == 0x05070000);
+STATIC_ASSERT(SOLID_SURFACE == 0xF0F8FFFF);
+STATIC_ASSERT(FLOOR == 0x20E80FFF);
+STATIC_ASSERT(DRIVER_FLOOR == 0x20E80DFF);
+STATIC_ASSERT(WALL == 0xD010F000);
+STATIC_ASSERT(DRIVER_WALL == 0xC010B000);
+STATIC_ASSERT(DRIVER_WALL_NO_INVISIBLE_WALL == 0xC0109000);
+STATIC_ASSERT(DRIVER_WALL_NO_INVISIBLE_WALL2 == 0x4010B000);
+STATIC_ASSERT(INVISIBLE_WALL == 0x80002000);
+STATIC_ASSERT(ANY_INVISIBLE_WALL == 0x90002000);
+STATIC_ASSERT(VISIBLE_WALL == 0x4010D000);
+STATIC_ASSERT(OBJECT_WALL == 0x4000D000);
+STATIC_ASSERT(VEHICLE_INTERACTABLE == 0xEFFFBDFF);
+STATIC_ASSERT(VEHICLE_COLLIDABLE == 0xEAF8BDFF);
+STATIC_ASSERT(CAMERA_COLLIDABLE == 0x62F8BDFF);
+STATIC_ASSERT(NON_DIRECTIONAL == 0xE0F8BDFF);
+STATIC_ASSERT(BODY_COLLIDABLE == 0xEAFABDFF);
+STATIC_ASSERT(BODY_WALLS_ONLY_COLLIDABLE == 0x4A109000);
+STATIC_ASSERT(REJECTABLE == 0xB0E82DFF);
+STATIC_ASSERT(OBJECT_SOLID_SURFACE == 0x60E8DFFF);
+STATIC_ASSERT(OBJECT_COLLIDABLE == 0x64EBDFFF);
+STATIC_ASSERT(OBJECT_COLLIDABLE_MODIFIABLE == 0x6CEBDFFF);
+
+} // namespace KCLMask
 
 /// @brief The header of the KCL file format. It is 0x3C bytes long (for Mario Kart Wii).
 struct KColHeader {

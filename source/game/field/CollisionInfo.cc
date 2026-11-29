@@ -79,9 +79,9 @@ void CollisionInfo::update(f32 dist, const EGG::Vector3f &offset, const EGG::Vec
     bbox.min = bbox.min.minimize(offset);
     bbox.max = bbox.max.maximize(offset);
 
-    if (mask & KCL_TYPE_FLOOR) {
+    if (mask.on(KCLMask::FLOOR)) {
         updateFloor(dist, fnrm);
-    } else if (mask & KCL_TYPE_WALL) {
+    } else if (mask.on(KCLMask::WALL)) {
         if (wallDist > -std::numeric_limits<f32>::min()) {
             f32 dot = 1.0f - wallNrm.ps_dot(fnrm);
             if (dot > perpendicularity) {

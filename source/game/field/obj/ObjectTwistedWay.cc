@@ -252,11 +252,11 @@ bool ObjectTwistedWay::checkSphereImpl(f32 radius, const EGG::Vector3f &pos,
     f32 angle = isInRace ? CalcWaveAngle(-relPos.z / HALF_DEPTH, t) : 0.0f;
 
     bool hasCol = false;
-    if (mask & KCL_TYPE_BIT(KColType::Wall)) {
+    if (mask.onBit(KColType::Wall)) {
         hasCol |= checkWallCollision(angle, radius, t, relPos, info, maskOut, push);
     }
 
-    if (mask & KCL_TYPE_BIT(KColType::Road)) {
+    if (mask.onBit(KColType::Road)) {
         hasCol |= checkFloorCollision(angle, radius, relPos, info, maskOut, push);
     }
 
@@ -319,7 +319,7 @@ bool ObjectTwistedWay::checkWallCollision(f32 angle, f32 radius, u32 t, const EG
             if (push) {
                 CollisionDirector::Instance()->pushCollisionEntry(dist, maskOut, KColType::Wall);
             } else {
-                *maskOut |= KCL_TYPE_BIT(KColType::Wall);
+                maskOut->setBit(KColType::Wall);
             }
         }
 
@@ -346,7 +346,7 @@ bool ObjectTwistedWay::checkWallCollision(f32 angle, f32 radius, u32 t, const EG
         if (push) {
             CollisionDirector::Instance()->pushCollisionEntry(dist, maskOut, KColType::Wall);
         } else {
-            *maskOut |= KCL_TYPE_BIT(KColType::Wall);
+            maskOut->setBit(KColType::Wall);
         }
     }
 
@@ -402,7 +402,7 @@ bool ObjectTwistedWay::checkFloorCollision(f32 angle, f32 radius, const EGG::Vec
                 colDir->setCurrentCollisionTrickable(true);
             }
         } else {
-            *maskOut |= KCL_TYPE_BIT(KColType::Road);
+            maskOut->setBit(KColType::Road);
         }
     }
 

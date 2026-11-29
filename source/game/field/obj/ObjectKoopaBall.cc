@@ -274,7 +274,7 @@ void ObjectKoopaBall::checkSphereFull() {
     EGG::Vector3f colPos = pos() + POS_OFFSET;
 
     if (CollisionDirector::Instance()->checkSphereFull(RADIUS, colPos, EGG::Vector3f::inf,
-                KCL_TYPE_FLOOR, &info, nullptr, 0)) {
+                KCLMask::FLOOR, &info, nullptr, 0)) {
         m_vel.y *= BOUNCE_FACTOR;
         m_angSpeed = std::max(MIN_ANG_SPEED, m_angSpeed);
         addPos(info.tangentOff);

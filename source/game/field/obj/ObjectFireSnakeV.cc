@@ -141,7 +141,7 @@ void ObjectFireSnakeV::calcFalling() {
         CollisionInfo colInfo;
 
         bool hasCol = CollisionDirector::Instance()->checkSphereFull(RADIUS, m_trajectoryPos,
-                EGG::Vector3f::inf, KCL_TYPE_FLOOR, &colInfo, nullptr, 0);
+                EGG::Vector3f::inf, KCLMask::FLOOR, &colInfo, nullptr, 0);
 
         if (hasCol) {
             m_trajectoryPos += colInfo.tangentOff;
@@ -170,7 +170,7 @@ void ObjectFireSnakeV::calcHighBounce() {
         CollisionInfo colInfo;
 
         bool hasCol = CollisionDirector::Instance()->checkSphereFull(RADIUS, m_trajectoryPos,
-                EGG::Vector3f::inf, KCL_TYPE_FLOOR, &colInfo, nullptr, 0);
+                EGG::Vector3f::inf, KCLMask::FLOOR, &colInfo, nullptr, 0);
 
         if (hasCol) {
             m_trajectoryPos += colInfo.tangentOff;

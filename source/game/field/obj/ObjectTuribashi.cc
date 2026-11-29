@@ -240,7 +240,7 @@ bool ObjectTuribashi::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLT
 
     // This check normally happens after the stage check,
     // but there's no difference in behavior if we check earlier.
-    if ((mask & KCL_TYPE_BIT(KColType::Road)) == 0) {
+    if (mask.offBit(KColType::Road)) {
         return false;
     }
 
@@ -298,7 +298,7 @@ bool ObjectTuribashi::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLT
             colDirector->setCurrentCollisionVariant(4);
             colDirector->setCurrentCollisionTrickable(false);
         } else {
-            *maskOut |= KCL_TYPE_BIT(KColType::Road);
+            maskOut->setBit(KColType::Road);
         }
     }
 

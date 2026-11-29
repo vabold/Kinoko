@@ -104,13 +104,13 @@ void ObjectDokan::calcFloor() {
     KCLTypeMask typeMask;
 
     if (!CollisionDirector::Instance()->checkSphereFull(PIPE_RADIUS, colPos, EGG::Vector3f::inf,
-                KCL_TYPE_OBJECT_COLLIDABLE, &colInfo, &typeMask, 0)) {
+                KCLMask::OBJECT_COLLIDABLE, &colInfo, &typeMask, 0)) {
         return;
     }
 
     addPos(EGG::Vector3f(0.0f, colInfo.tangentOff.y, 0.0f));
 
-    if (typeMask & KCL_TYPE_FLOOR) {
+    if (typeMask.on(KCLMask::FLOOR)) {
         m_velocity.y *= -DAMPEN_FACTOR;
         if (m_velocity.length() < DAMPEN_FACTOR * PIPE_SQRT_RADIUS) {
             m_isAirborne = false;

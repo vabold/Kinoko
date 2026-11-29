@@ -63,7 +63,7 @@ void ObjectDossun::init() {
         info.reset();
         EGG::Vector3f colPos = pos() + STOMP_POS_OFFSET;
 
-        hasCol = colDir->checkSphereFull(STOMP_RADIUS, colPos, EGG::Vector3f::inf, KCL_TYPE_FLOOR,
+        hasCol = colDir->checkSphereFull(STOMP_RADIUS, colPos, EGG::Vector3f::inf, KCLMask::FLOOR,
                 &info, nullptr, 0);
     } while (!hasCol);
 
@@ -260,7 +260,7 @@ void ObjectDossun::checkFloorCollision() {
     EGG::Vector3f colPos = pos() + STOMP_POS_OFFSET;
 
     if (!CollisionDirector::Instance()->checkSphereFull(STOMP_RADIUS, colPos, EGG::Vector3f::inf,
-                KCL_TYPE_FLOOR, &info, nullptr, 0)) {
+                KCLMask::FLOOR, &info, nullptr, 0)) {
         return;
     }
 

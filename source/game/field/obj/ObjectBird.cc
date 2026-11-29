@@ -212,7 +212,7 @@ void ObjectBirdFollower::calc() {
     CollisionInfo info;
 
     if (CollisionDirector::Instance()->checkSphereFull(100.0f, pos(), EGG::Vector3f::inf,
-                KCL_TYPE_FLOOR, &info, nullptr, 0)) {
+                KCLMask::FLOOR, &info, nullptr, 0)) {
         addPos(info.tangentOff);
     }
 }

@@ -52,12 +52,12 @@ void ObjectPylon::init() {
     EGG::Vector3f prevPos = pos() + EGG::Vector3f::ey * (RADIUS + FALL_VEL);
 
     bool hasCol = CollisionDirector::Instance()->checkSphereFull(RADIUS, colPos, prevPos,
-            KCL_TYPE_OBJECT_COLLIDABLE_MODIFIABLE, &info, &mask, 0);
+            KCLMask::OBJECT_COLLIDABLE_MODIFIABLE, &info, &mask, 0);
 
     if (hasCol) {
         addPos(info.tangentOff);
 
-        if (mask & KCL_TYPE_FLOOR) {
+        if (mask.on(KCLMask::FLOOR)) {
             setMatrixTangentTo(info.floorNrm, EGG::Vector3f::ez);
         }
     }
@@ -239,7 +239,7 @@ void ObjectPylon::checkIntraCollision(const EGG::Vector3f &hitDepth) {
     EGG::Vector3f colPos = pos() + EGG::Vector3f::ey * RADIUS;
 
     bool hasCol = CollisionDirector::Instance()->checkSphereFullPush(RADIUS, colPos, pos(),
-            KCL_TYPE_OBJECT_SOLID_SURFACE, &info, &mask, 0);
+            KCLMask::OBJECT_SOLID_SURFACE, &info, &mask, 0);
     if (hasCol) {
         addPos(info.tangentOff);
 
@@ -278,7 +278,7 @@ void ObjectPylon::startHit(f32 velFactor, EGG::Vector3f &hitDepth) {
 /// pylon's velocity is less than `0.5f`, the pylon's y-axis position is negative, or 300 frames
 /// have elapsed while in the Hit state, then the pylon will transition to the @ref State::Hiding
 /// state and the function returns early. For the first 5 frames of the Hit state, this function
-/// only performs collision checks against @ref KCL_TYPE_OBJECT_WALL. On subsequent frames it checks
+/// only performs collision checks against @ref KCLMask::OBJECT_WALL. On subsequent frames it checks
 /// both walls and floors. When a collision occurs, the cone is redirected away from the direction
 /// of impact. If the collision was with the floor, then a velocity dampener reduces the pylon's
 /// flying speed by 25%. If 5 collisions have occurred, then the pylon transitions to the @ref
@@ -310,20 +310,20 @@ void ObjectPylon::calcHit() {
     KCLTypeMask maskOut;
     EGG::Vector3f colPos = pos() + m_vel;
 
-    KCLTypeMask mask = KCL_TYPE_OBJECT_WALL;
+    KCLTypeMask mask = KCLMask::OBJECT_WALL;
     if (stateFrames >= STATE_COOLDOWN_FRAMES) {
-        mask |= KCL_TYPE_FLOOR;
+        mask.set(KCLMask::FLOOR);
     }
 
     bool hasCol = CollisionDirector::Instance()->checkSphereFullPush(
             (RADIUS + FALL_VEL) * scale().x, colPos, pos(), mask, &info, &maskOut, 0);
 
     if (hasCol) {
-        if ((maskOut & KCL_TYPE_FLOOR) && stateFrames > STATE_COOLDOWN_FRAMES) {
+        if (maskOut.on(KCLMask::FLOOR) && stateFrames > STATE_COOLDOWN_FRAMES) {
             m_vel = AdjustVecForward(SIDEWAYS_SCALAR, FORWARD_SCALAR, MIN_SPEED, m_vel,
                     info.floorNrm);
             m_vel.y = VEL_DAMPENER * -m_vel.y;
-        } else if (maskOut & KCL_TYPE_WALL) {
+        } else if (maskOut.on(KCLMask::WALL)) {
             m_vel = AdjustVecForward(SIDEWAYS_SCALAR, FORWARD_SCALAR, MIN_SPEED, m_vel,
                     info.wallNrm);
         }
@@ -431,12 +431,12 @@ void ObjectPylon::calcComeBack() {
         EGG::Vector3f prevPos = pos() + EGG::Vector3f::ey * (RADIUS + COME_BACK_VEL) * scale().x;
 
         bool hasCol = CollisionDirector::Instance()->checkSphereFullPush(RADIUS * scale().x, colPos,
-                prevPos, KCL_TYPE_OBJECT_SOLID_SURFACE, &info, &mask, 0);
+                prevPos, KCLMask::OBJECT_SOLID_SURFACE, &info, &mask, 0);
 
         if (hasCol) {
             addPos(info.tangentOff);
 
-            if (mask & KCL_TYPE_FLOOR) {
+            if (mask.on(KCLMask::FLOOR)) {
                 setMatrixTangentTo(info.floorNrm, EGG::Vector3f::ez);
             }
         }
@@ -455,7 +455,7 @@ void ObjectPylon::calcComeBack() {
         EGG::Vector3f prevPos = pos() + EGG::Vector3f::ey * (RADIUS + COME_BACK_VEL) * scale().x;
 
         bool hasCol = CollisionDirector::Instance()->checkSphereFull(RADIUS * scale().x, colPos,
-                prevPos, KCL_TYPE_OBJECT_SOLID_SURFACE, &info, nullptr, 0);
+                prevPos, KCLMask::OBJECT_SOLID_SURFACE, &info, nullptr, 0);
 
         if (hasCol) {
             addPos(info.tangentOff);

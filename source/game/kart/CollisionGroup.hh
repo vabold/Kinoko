@@ -34,8 +34,8 @@ struct CollisionData {
     s32 intensity;                        ///< The KCL flag's "wheel depth"
     f32 colPerpendicularity;
 
-    bool bFloor; ///< Set if colliding with KCL which satisfies @ref Field::KCL_TYPE_FLOOR
-    bool bWall;  ///< Set if colliding with KCL which satisfies @ref Field::KCL_TYPE_WALL
+    bool bFloor; ///< Set if colliding with KCL which satisfies @ref Field::KCLMask::FLOOR
+    bool bWall;  ///< Set if colliding with KCL which satisfies @ref Field::KCLMask::WALL
     bool bInvisibleWall;
     bool bTrickable;
     bool bMovingWaterMomentum; ///< Player will maintain speed for a bit after leaving KCL
