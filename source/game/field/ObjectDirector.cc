@@ -1,18 +1,23 @@
 #include "ObjectDirector.hh"
 
 #include "game/field/BoxColManager.hh"
+#include "game/field/ObjectCollisionConvexHull.hh"
 #include "game/field/ObjectDrivableDirector.hh"
 #include "game/field/obj/ObjectRegistry.hh"
-
-#include "game/kart/KartObject.hh"
-#include "game/kart/Reaction.hh"
 
 #include "game/system/CourseMap.hh"
 #include "game/system/RaceConfig.hh"
 
+#include <algorithm>
+
 namespace Kinoko::Field {
 
 /// @addr{0x8082A2B4}
+/// @brief Initializes all objects, including those in @ref ObjectDrivableDirector
+/// @details OPT: seagulls (@ref ObjectBird) only affect the simulation through their
+/// floor collision checks, which can update the transforms of moving drivable objects. If there
+/// are no drivable objects requiring per-frame calculations, the seagulls are removed from @ref
+/// m_calcObjects. They are still initialized, since initialization consumes random numbers.
 void ObjectDirector::init() {
     for (auto *&obj : m_objects) {
         obj->init();
@@ -21,9 +26,6 @@ void ObjectDirector::init() {
 
     ObjectDrivableDirector::Instance()->init();
 
-    // As a Kinoko performance optimization, we can skip updating seagull objects if there are no
-    // ObjectDrivable or ObjectKCL objects registered to ObjectDrivableDirector, since seagulls are
-    // only implemented in order to properly update drivable object transformation matrices.
     if (!m_calcObjects.empty() && !ObjectDrivableDirector::Instance()->hasCalcObjects()) {
         auto *newEnd = std::remove_if(m_calcObjects.begin(), m_calcObjects.end(),
                 [](const ObjectBase *obj) { return obj->id() == ObjectId::Seagull; });
@@ -35,6 +37,8 @@ void ObjectDirector::init() {
 }
 
 /// @addr{0x8082A8F4}
+/// @brief Runs per-frame calculations for all objects, including those in @ref
+/// ObjectDrivableDirector
 void ObjectDirector::calc() {
     for (auto *&obj : m_calcObjects) {
         obj->calc();
@@ -48,15 +52,22 @@ void ObjectDirector::calc() {
 }
 
 /// @addr{0x8082B0E8}
+/// @brief Registers an object to the director, and adds it to the appropriate lists based on its
+/// load flags and collision mode
+/// @param obj The @ref ObjectCollidable to add to the director
+/// @details If the object's load flags have @ref ObjectBase::eLoadFlags::Calc set, then adds `obj`
+/// to @ref m_calcObjects. If the object has a valid collision mode, then adds `obj` to @ref
+/// m_collisionObjects. Finally, adds `obj` to @ref m_objects.
+/// @bug In the base game, @ref ObjectHighwayManager will erroneously access slot -1 in the flow
+/// table; the arbitrary read in the base game produces a `mode` of zero, so the object is not added
+/// to @ref m_collisionObjects. To match the base game behavior here, we add a `nullptr` check
+/// instead.
 void ObjectDirector::addObject(ObjectCollidable *obj) {
     if (obj->loadFlags().onBit(ObjectBase::eLoadFlags::Calc)) {
         m_calcObjects.push_back(obj);
     }
 
     const auto *set = m_flowTable.set(m_flowTable.slot(obj->id()));
-
-    // In the base game, it's possible an object here will access slot -1 (e.g. Moonview Highway
-    // cars). We add a nullptr check here to prevent this.
     if (set && set->mode != 0) {
         if (obj->collision()) {
             m_collisionObjects.push_back(obj);
@@ -66,16 +77,36 @@ void ObjectDirector::addObject(ObjectCollidable *obj) {
     m_objects.push_back(obj);
 }
 
+/// @brief Adds an object to the director without adding it to the list of objects that require
+/// per-frame calculations or collision checks
+/// @param obj The object to add to the director without adding it to @ref m_calcObjects
 void ObjectDirector::addObjectNoImpl(ObjectBase *obj) {
     m_objects.push_back(obj);
 }
 
 /// @addr{0x806C4ED4}
+/// @brief Adds an object to the list of objects that are meant to be accessed directly by other
+/// objects
+/// @param obj The @ref ObjectCollidable to add to the list of managed objects
 void ObjectDirector::addManagedObject(ObjectCollidable *obj) {
     m_managedObjects.push_back(obj);
 }
 
 /// @addr{0x8082AB04}
+/// @brief Performs collision checks between a kart and all objects having a tangible @ref
+/// BoxColUnit
+/// @param kartObj The kart to check for collisions against
+/// @param convexHull The convex hull representing the kart's collision shape
+/// @return The number of collisions detected
+/// @pre Requires that @ref BoxColManager::search() has been called prior to invoking this function.
+/// @details Iterates the list of nearby objects via @ref BoxColManager::getNextObject(). Skips
+/// objects which do not have a GJK collision object (@ref ObjectCollisionBase). Updates the
+/// object's GJK collision transform and dispatches to @ref ObjectCollidable::checkCollision() to
+/// perform the GJK collision check.
+///
+/// When a collision occurs, fetches the reaction to apply on the kart and processes it. Depending
+/// on the behavior of the colliding object, the reaction may be modified. Caches the modified
+/// reaction so it can be fetched later.
 size_t ObjectDirector::checkKartObjectCollision(Kart::KartObject *kartObj,
         ObjectCollisionConvexHull *convexHull) {
     size_t count = 0;
@@ -119,40 +150,57 @@ size_t ObjectDirector::checkKartObjectCollision(Kart::KartObject *kartObj,
 }
 
 /// @addr{0x8082B3EC}
-f32 ObjectDirector::distAboveRisingWater(f32 offset) const {
+/// @brief Gets the vertical distance between the provided height and the rising water object
+/// @param posY The vertical position to compare against the rising water object
+/// @return The vertical distance between the provided height and the @ref ObjectPsea
+/// @pre Requires that @ref m_psea was previously set via @ref setPsea().
+f32 ObjectDirector::distAboveRisingWater(f32 posY) const {
     ASSERT(m_psea);
-    return offset - m_psea->pos().y;
+    return posY - m_psea->pos().y;
 }
 
 /// @addr{0x8082B400}
+/// @brief Returns the height of the kill plane for the rising water object
+/// @return The height of the kill plane for @ref ObjectPsea
+/// @pre Requires that @ref m_psea was previously set via @ref setPsea().
+/// @details The kill plane height is a fixed `260.0f` units below the height of the @ref
+/// ObjectPsea object.
 f32 ObjectDirector::risingWaterKillPlaneHeight() const {
     ASSERT(m_psea);
     return m_psea->pos().y - 260.0f;
 }
 
 /// @addr{0x8082A784}
+/// @brief Creates the singleton instances of @ref ObjectDirector and @ref
+/// ObjectDrivableDirector. Also creates all objects in the course.
+/// @return A pointer to the newly created singleton instance of @ref ObjectDirector
 ObjectDirector *ObjectDirector::CreateInstance() {
     ASSERT(!s_instance);
     s_instance = EGG::egg_new<ObjectDirector>();
-
     ObjectDrivableDirector::CreateInstance();
-
     s_instance->createObjects();
-
     return s_instance;
 }
 
 /// @addr{0x8082A824}
+/// @brief Destroys the singleton instances of @ref ObjectDirector and @ref
+/// ObjectDrivableDirector
 void ObjectDirector::DestroyInstance() {
     ASSERT(s_instance);
     auto *instance = s_instance;
     s_instance = nullptr;
     EGG::egg_delete(instance);
-
     ObjectDrivableDirector::DestroyInstance();
 }
 
 /// @addr{0x8082A38C}
+/// @brief Private constructor
+/// @details Constructs @ref m_flowTable from `ObjFlow.bin`, @ref m_hitTableKart from
+/// `GeoHitTableKart.bin`, and @ref m_hitTableKartObject from `GeoHitTableKartObj.bin`. Initializes
+/// other member variables to their default states. Initializes @ref m_objects, @ref m_calcObjects,
+/// and @ref m_collisionObjects to have a maximum size of @ref MAX_UNIT_COUNT. Initializes @ref
+/// m_managedObjects to have a maximum size of @ref MAX_MANAGED_OBJECTS. Finally, initializes @ref
+/// m_psea to `nullptr`.
 ObjectDirector::ObjectDirector()
     : m_flowTable("ObjFlow.bin"),
       m_hitTableKart("GeoHitTableKart.bin"),
@@ -164,6 +212,7 @@ ObjectDirector::ObjectDirector()
       m_managedObjects(MAX_MANAGED_OBJECTS) {}
 
 /// @addr{0x8082A694}
+/// @brief Private virtual destructor that deletes all objects in the director
 ObjectDirector::~ObjectDirector() {
     if (s_instance) {
         s_instance = nullptr;
@@ -176,6 +225,10 @@ ObjectDirector::~ObjectDirector() {
 }
 
 /// @addr{0x80826E8C}
+/// @brief Constructs all objects defined in `course.kmp`
+/// @details After construction, calls @ref ObjectBase::load() on each object, which will load
+/// resources, create collision, and register the object to the appropriate director. Also
+/// constructs special manager classes depending on what course and objects are present.
 void ObjectDirector::createObjects() {
     const auto *courseMap = System::CourseMap::Instance();
     size_t objectCount = courseMap->getGeoObjCount();
@@ -247,6 +300,11 @@ void ObjectDirector::createObjects() {
 }
 
 /// @addr{0x80821E14}
+/// @brief Factory function that constructs an object based on its ID
+/// @param params The parameters used to initialize the object
+/// @return A pointer to the newly constructed object
+/// @details Some objects are primitive types that do not require a subclass, and some are not
+/// implemented as they do not affect time trial physics.
 ObjectBase *ObjectDirector::createObject(const System::MapdataGeoObj &params) {
     ObjectId id = static_cast<ObjectId>(params.id());
     switch (id) {
@@ -413,8 +471,8 @@ ObjectBase *ObjectDirector::createObject(const System::MapdataGeoObj &params) {
     }
 }
 
-f32 ObjectDirector::s_wanwanMaxPitch; ///< @addr{0x808C70E8}
+f32 ObjectDirector::s_wanwanMaxPitch;
 
-ObjectDirector *ObjectDirector::s_instance = nullptr; ///< @addr{0x809C4330}
+ObjectDirector *ObjectDirector::s_instance = nullptr;
 
 } // namespace Kinoko::Field
