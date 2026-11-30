@@ -22,9 +22,9 @@ namespace Kinoko::Field {
 /// @note If for any reason there are two registered @ref ObjectHeyhoShip objects, only the last one
 /// encountered will be cached to @ref m_launcher.
 ObjectHeyhoShipManager::ObjectHeyhoShipManager() {
-    auto &managedObjs = ObjectDirector::Instance()->managedObjects();
+    auto managedObjs = ObjectDirector::Instance()->managedObjects();
     size_t count = 0;
-    for (auto *&obj : managedObjs) {
+    for (auto *const &obj : managedObjs) {
         if (strcmp(obj->getName(), "HeyhoBallGBA") == 0) {
             ++count;
         }
@@ -32,7 +32,7 @@ ObjectHeyhoShipManager::ObjectHeyhoShipManager() {
 
     m_projectiles = owning_span<ObjectProjectile *>(count);
     size_t curIdx = 0;
-    for (auto *&obj : managedObjs) {
+    for (auto *const &obj : managedObjs) {
         if (strcmp(obj->getName(), "HeyhoBallGBA") == 0) {
             m_projectiles[curIdx++] = reinterpret_cast<ObjectProjectile *>(obj);
         } else if (strcmp(obj->getName(), "HeyhoShipGBA") == 0) {

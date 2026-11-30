@@ -9,6 +9,7 @@
 #include "game/field/CourseColMgr.hh"
 #include "game/field/ObjectCollisionKart.hh"
 #include "game/field/ObjectDirector.hh"
+#include "game/field/obj/ObjectCollidable.hh"
 
 #include <egg/math/BoundBox.hh>
 #include <egg/math/Math.hh>
