@@ -4,7 +4,8 @@
 
 namespace Kinoko::Field {
 
-class ObjectCollisionSphere : public ObjectCollisionBase {
+/// @brief Defines the collision for a spherical object
+class ObjectCollisionSphere final : public ObjectCollisionBase {
 public:
     ObjectCollisionSphere(f32 radius, const EGG::Vector3f &center);
     ~ObjectCollisionSphere() override;
@@ -12,26 +13,27 @@ public:
     void transform(const EGG::Matrix34f &mat, const EGG::Vector3f &scale) override;
     void transform(const EGG::Matrix34f &mat, const EGG::Vector3f &scale,
             const EGG::Vector3f &speed) override;
-    const EGG::Vector3f &getSupport(const EGG::Vector3f &v) const override;
+    [[nodiscard]] const EGG::Vector3f &getSupport(const EGG::Vector3f &v) const override;
+    [[nodiscard]] f32 getBoundingRadius() const override;
 
-    /// @addr{0x80836B54}
-    f32 getBoundingRadius() const override {
-        return m_scaledRadius;
-    }
+    /// @beginGetters
 
-    /// @brief The world-space center of the sphere.
+    /// @brief Gets the center position of the sphere in world space
+    /// @return The center position of the sphere in world space, @ref m_center
     [[nodiscard]] const EGG::Vector3f &center() const {
-        return m_worldPos;
+        return m_center;
     }
+
+    /// @endGetters
 
 private:
-    bool m_hasTranslation;
-    f32 m_radius;
-    EGG::Vector3f m_pos;
-    f32 m_scaledRadius;
-    EGG::Vector3f m_scaledPos;
-    EGG::Vector3f m_worldPos;
-    EGG::Vector3f m_center;
+    bool m_hasTranslation;      ///< Whether the last transform included a velocity
+    const f32 m_radius;         ///< The radius of the sphere
+    const EGG::Vector3f m_pos;  ///< The position of the sphere in local space
+    f32 m_scaledRadius;         ///< The scaled radius of the sphere
+    EGG::Vector3f m_scaledPos;  ///< The scaled position of the sphere in local space
+    EGG::Vector3f m_center;     ///< The position of the sphere in world space
+    EGG::Vector3f m_prevCenter; ///< The sphere's world position offset back by the velocity
 };
 
 } // namespace Kinoko::Field
