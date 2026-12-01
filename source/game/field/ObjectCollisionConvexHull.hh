@@ -15,12 +15,7 @@ public:
     void transform(const EGG::Matrix34f &mat, const EGG::Vector3f &scale,
             const EGG::Vector3f &speed) override;
     [[nodiscard]] const EGG::Vector3f &getSupport(const EGG::Vector3f &v) const override;
-
-    /// @addr{0x807F957C}
-    /// @copydetails ObjectCollisionBase::getBoundingRadius()
-    [[nodiscard]] f32 getBoundingRadius() const override {
-        return m_scaledRadius;
-    }
+    [[nodiscard]] f32 getBoundingRadius() const override;
 
     /// @beginGetters
 

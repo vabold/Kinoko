@@ -96,8 +96,8 @@ public:
     /// @return The support point of the collision object in the given direction
     [[nodiscard]] virtual const EGG::Vector3f &getSupport(const EGG::Vector3f &v) const = 0;
 
-    /// @brief Gets the radius of the sphere bounding the collision object in world space
-    /// @return The radius of the bounding sphere in world space
+    /// @brief Gets the radius of the sphere bounding the collision object
+    /// @return The radius of the bounding sphere
     [[nodiscard]] virtual f32 getBoundingRadius() const = 0;
 
     [[nodiscard]] bool check(const ObjectCollisionBase &rhs, EGG::Vector3f &distance) const;
