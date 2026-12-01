@@ -1,10 +1,10 @@
 #pragma once
 
+#include <Types.hh>
+
 #include "game/system/ResourceManager.hh"
 
 #include <abstract/g3d/ResFile.hh>
-
-#include <egg/core/Allocator.hh>
 
 namespace Kinoko::Render {
 
@@ -57,7 +57,7 @@ public:
 
 private:
     [[maybe_unused]] DrawMdl *m_parent;
-    std::list<AnmNodeChr, EGG::Allocator<AnmNodeChr>> m_anmList;
+    alloc_list<AnmNodeChr> m_anmList;
     std::array<AnmNodeChr *, static_cast<size_t>(AnmType::Max) - 1> m_activeAnims;
 };
 

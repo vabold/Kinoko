@@ -1,9 +1,10 @@
 #pragma once
 
+#include <Types.hh>
+
 #include "host/KSystem.hh"
 #include "host/Option.hh"
 
-#include <egg/core/Allocator.hh>
 #include <egg/core/SceneManager.hh>
 #include <egg/math/Quat.hh>
 
@@ -147,7 +148,7 @@ private:
 
     EGG::SceneManager *m_sceneMgr;
     EGG::RamStream m_stream;
-    std::queue<TestCase, std::deque<TestCase, EGG::Allocator<TestCase>>> m_testCases;
+    std::queue<TestCase, alloc_deque<TestCase>> m_testCases;
     Host::EOption m_testMode; ///< Differentiates between test suite and ghost+krkg
 
     u16 m_versionMajor;
