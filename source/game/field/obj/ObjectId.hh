@@ -14,7 +14,7 @@ enum class ObjectId {
     DummyPole = 0x66,        ///< Used for some finish line poles, like on Mario Circuit
     Woodbox = 0x70,          ///< The DS Delfino Square breakable wooden boxes
     SunDS = 0x72,            ///< DS Desert Hills sun that shoots @ref ObjectFireSnake projectiles
-    WLWallGC = 0xcb,         ///< The GCN Waluigi Stadium giant pipes (not including the piranhas)
+    WLWallGC = 0xcb,         ///< The GCN Waluigi Stadium giant piranhas (not including the pipe)
     CarA1 = 0xcc,            ///< The last car before the last turn of Coconut Mall
     Basabasa = 0xcd,         ///< The Wario's Gold Mine and Dry Dry Ruins bat spawners
     HeyhoShipGBA = 0xce,     ///< GBA Shy Guy Beach ship shooting @ref ObjectHeyhoBall projectiles
@@ -42,7 +42,7 @@ enum class ObjectId {
     MarioTreeGCc = 0x134,    ///< The GCN Mario Circuit trees
     PeachTreeGCc = 0x138,    ///< The GCN Peach Beach trees
     ObakeBlockSFCc = 0x13c,  ///< A subset of the wall blocks on SNES Ghost Valley 2
-    WLDokanGC = 0x13f,       ///< The GCN Waluigi Stadium giant piranhas (not including the pipes)
+    WLDokanGC = 0x13f,       ///< The GCN Waluigi Stadium giant pipes (not including the piranhas)
     MarioGo64c = 0x140,      ///< The N64 Mario Raceway rotating signs
     KinokoT1 = 0x142,        ///< The super tall mushrooms on Mushroom Gorge
     Pylon = 0x144,           ///< The Daisy Circuit traffic cones
