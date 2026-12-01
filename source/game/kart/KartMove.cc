@@ -129,7 +129,7 @@ void KartMove::setTurnParams() {
     }};
 
     init(false, false);
-    m_dir = bodyFront();
+    m_dir = bodyForward();
     m_lastDir = m_dir;
     m_vel1Dir = m_dir;
     m_landingDir = m_dir;
@@ -277,9 +277,9 @@ void KartMove::setInitialPhysicsValues(const EGG::Vector3f &position, const EGG:
     physics()->setPos(pos());
     physics()->setVelocity(dynamics()->velocity());
 
-    m_landingDir = bodyFront();
-    m_dir = bodyFront();
-    m_smoothedForward = bodyFront();
+    m_landingDir = bodyForward();
+    m_dir = bodyForward();
+    m_smoothedForward = bodyForward();
     m_up = bodyUp();
     dynamics()->setTop(m_up);
 
@@ -471,7 +471,7 @@ void KartMove::calcTop() {
             m_smoothedUp += (inputTop - m_smoothedUp) * scalar;
             m_smoothedUp.normalise();
 
-            f32 bodyDotFront = bodyFront().dot(m_smoothedUp);
+            f32 bodyDotFront = bodyForward().dot(m_smoothedUp);
 
             if (bodyDotFront < -0.1f) {
                 stabilizationFactor += std::min(0.2f, EGG::Mathf::abs(bodyDotFront) * 0.5f);
@@ -1388,7 +1388,7 @@ void KartMove::calcDeceleration() {
     if (EGG::Mathf::abs(m_speed) < 30.0f && m_smoothedUp.y > 0.0f && initialVel > 0.0f) {
         initialVel = std::min(initialVel * 2.0f, 2.0f);
         vel += initialVel;
-        vel *= std::clamp(-bodyFront().y, -0.5f, 0.5f);
+        vel *= std::clamp(-bodyForward().y, -0.5f, 0.5f);
     }
     m_speed += vel;
 }
@@ -1626,7 +1626,7 @@ void KartMove::calcWallCollisionStart(f32 param_2) {
 
     m_outsideDriftAngle = 0.0f;
     if (status.offBit(eStatus::InAction)) {
-        m_dir = bodyFront();
+        m_dir = bodyForward();
         m_vel1Dir = m_dir;
         m_landingDir = m_dir;
         m_smoothedForward = m_dir;
@@ -1655,7 +1655,7 @@ void KartMove::calcWallCollisionStart(f32 param_2) {
                 rej = EGG::Vector3f::zero;
             }
 
-            if (bodyFront().dot(colData.wallNrm) > 0.0f) {
+            if (bodyForward().dot(colData.wallNrm) > 0.0f) {
                 proj = EGG::Vector3f::zero;
             }
             rej *= 0.9f;
@@ -2439,7 +2439,7 @@ void KartMove::calcCannon() {
 void KartMove::calcRotCannon(const EGG::Vector3f &forward) {
     EGG::Vector3f local48 = forward;
     local48.normalise();
-    EGG::Vector3f local54 = bodyFront();
+    EGG::Vector3f local54 = bodyForward();
     EGG::Vector3f local60 = local54 + ((local48 - local54) * 0.3f);
     local54.normalise();
     local60.normalise();

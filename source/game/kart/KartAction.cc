@@ -113,7 +113,7 @@ void KartAction::startRotation(size_t idx) {
         dir = -dir;
     }
 
-    m_rotationDirection = dir.cross(bodyFront()).dot(bodyUp()) > 0.0f ? 1.0f : -1.0f;
+    m_rotationDirection = dir.cross(bodyForward()).dot(bodyUp()) > 0.0f ? 1.0f : -1.0f;
     setRotation(idx);
     m_flags.setBit(eFlags::Rotating);
 }
