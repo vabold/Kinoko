@@ -80,7 +80,7 @@ void WheelPhysics::updateCollision(const EGG::Vector3f &bottom, const EGG::Vecto
 
         EGG::Vector3f center = m_pos + scalar * bottom;
         scalar = 0.3f * (nextRadius * move()->leanRot()) * move()->totalScale();
-        center += scalar * bodyForward();
+        center += scalar * bodyRight();
 
         if (status.onBit(eStatus::HalfpipeMidair, eStatus::InCannon)) {
             m_hitboxGroup->collisionData().reset();
@@ -224,7 +224,7 @@ void KartSuspensionPhysics::calcSuspension(const EGG::Vector3f &forward,
 
     EGG::Vector3f fRot = m_bottomDir * springDamp;
 
-    if (isInRespawn()) {
+    if (isPostRespawn()) {
         fRot.y = std::clamp(fRot.y, -1.0f, 1.0f);
     }
 

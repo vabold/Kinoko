@@ -94,7 +94,7 @@ void KartCollide::FUN_80572F4C() {
 
     auto &status = KartObjectProxy::status();
 
-    if (isInRespawn() ||
+    if (isPostRespawn() ||
             status.onBit(eStatus::Boost, eStatus::OverZipper, eStatus::ZipperInvisibleWall,
                     eStatus::NoSparkInvisibleWall, eStatus::HalfPipeRamp)) {
         fVar1 = 0.0f;
