@@ -8,9 +8,10 @@
 
 namespace Kinoko::Item {
 
-/// @brief State management for item usage
-/// @nosubgrouping
-class KartItem : Kart::KartObjectProxy {
+/// @brief State management for a kart's item usage
+/// @details Checks controller inputs to see if the user is attempting to use an item. Checks
+/// whether the user is able to use an item (countdown, burnout, in cannon, etc).
+class KartItem final : Kart::KartObjectProxy {
 public:
     KartItem();
     ~KartItem();
@@ -18,15 +19,19 @@ public:
     void init(size_t playerIdx);
     void calc();
     void clear();
-
-    void activateMushroom();
     void useMushroom();
+    void activateMushroom();
 
     /// @beginGetters
+
+    /// @brief Fetches the current item inventory for the kart
+    /// @return A reference to the current item inventory for the kart, @ref m_inventory
     [[nodiscard]] ItemInventory &inventory() {
         return m_inventory;
     }
 
+    /// @brief Fetches the current item inventory for the kart
+    /// @return A const reference to the current item inventory for the kart, @ref m_inventory
     [[nodiscard]] const ItemInventory &inventory() const {
         return m_inventory;
     }
@@ -34,15 +39,18 @@ public:
     /// @endGetters
 
 private:
+    /// @brief Flags pertaining to the ability to use an item and the controller input state
     enum class eFlags {
-        Lockout = 10,
-        ItemButtonHold = 12,
-        ItemButtonActivation = 14,
+        Lockout = 10,              ///< The player cannot currently use an item
+        ItemButtonHold = 12,       ///< The item button is currently being held down
+        ItemButtonActivation = 14, ///< The item button was pressed this frame
     };
+
+    /// @brief A bitfield of @ref eFlags that represents the state of item usage
     typedef EGG::TBitFlag<u16, eFlags> Flags;
 
-    Flags m_flags;
-    ItemInventory m_inventory;
+    Flags m_flags;             ///< Bit flags for item usage state
+    ItemInventory m_inventory; ///< The current item inventory for the kart
 };
 
 } // namespace Kinoko::Item
