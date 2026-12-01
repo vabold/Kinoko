@@ -28,6 +28,7 @@
 #include <game/system/KPadDirector.hh>
 #include <game/system/RaceConfig.hh>
 #include <game/system/RaceManager.hh>
+#include <game/system/ResourceManager.hh>
 
 namespace Kinoko::Host {
 

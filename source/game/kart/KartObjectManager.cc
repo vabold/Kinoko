@@ -3,6 +3,7 @@
 #include "game/kart/KartCollide.hh"
 #include "game/kart/KartParamFileManager.hh"
 #include "game/system/RaceConfig.hh"
+#include "game/system/ResourceManager.hh"
 
 #include <abstract/g3d/ResFile.hh>
 
