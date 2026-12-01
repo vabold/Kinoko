@@ -87,6 +87,13 @@ const EGG::Vector3f &ObjectCollisionConvexHull::getSupport(const EGG::Vector3f &
     return *result;
 }
 
+/// @addr{0x807F957C}
+/// @copybrief ObjectCollisionBase::getBoundingRadius()
+/// @return The radius of the bounding sphere, @ref m_scaledRadius
+f32 ObjectCollisionConvexHull::getBoundingRadius() const {
+    return m_scaledRadius;
+}
+
 /// @addr{0x808364E0}
 /// @brief Protected constructor that allocates space for a convex hull with `count` vertices
 /// @param count Number of points to allocate space for the convex hull
