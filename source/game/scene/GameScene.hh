@@ -1,12 +1,11 @@
 #pragma once
 
+#include <Types.hh>
+
 #include "game/system/MultiDvdArchive.hh"
 
-#include <egg/core/Allocator.hh>
 #include <egg/core/ExpHeap.hh>
 #include <egg/core/Scene.hh>
-
-#include <list>
 
 /// @brief Pertains to scene handling.
 namespace Kinoko::Scene {
@@ -59,8 +58,7 @@ private:
 #endif // BUILD_DEBUG
 
     EGG::ExpHeap::GroupSizeRecord m_groupSizeRecord;
-    std::list<Resource *, EGG::Allocator<Resource *>>
-            m_resources; ///< List of all active resources in the scene.
+    alloc_list<Resource *> m_resources; ///< List of all active resources in the scene.
     int m_nextSceneId;
 
     [[maybe_unused]] size_t m_totalMemoryUsed;
