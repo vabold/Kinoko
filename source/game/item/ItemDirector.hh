@@ -1,8 +1,8 @@
 #pragma once
 
-#include "game/item/KartItem.hh"
+#include <Types.hh>
 
-#include <span>
+#include <egg/core/Heap.hh>
 
 namespace Kinoko {
 
@@ -12,10 +12,14 @@ class Context;
 
 } // namespace Host
 
-/// @brief Pertains to item handling.
+/// @brief Pertains to item handling
 namespace Item {
 
-/// @addr{0x809C3618}
+class ItemInventory;
+class KartItem;
+
+/// @brief Singleton class that manages item state for all karts in the game
+/// @details Maintains an array of @ref KartItem objects, indexed based on player id.
 class ItemDirector : EGG::Disposer {
     friend class Host::Context;
 
@@ -23,21 +27,25 @@ public:
     void init();
     void calc();
 
-    [[nodiscard]] KartItem &kartItem(size_t idx) {
-        ASSERT(idx < m_karts.size());
-        return m_karts[idx];
-    }
+    /// @beginGetters
+
+    [[nodiscard]] KartItem &kartItem(size_t idx);
+    [[nodiscard]] const ItemInventory &itemInventory(size_t idx) const;
+
+    /// @endGetters
+
+    /// @beginSingletonFuncs
 
     static ItemDirector *CreateInstance();
     static void DestroyInstance();
 
-    [[nodiscard]] const ItemInventory &itemInventory(s16 idx) const {
-        return m_karts[idx].inventory();
-    }
-
+    /// @brief Returns the singleton instance of the @ref ItemDirector
+    /// @return A pointer to the singleton instance of the @ref ItemDirector
     [[nodiscard]] static ItemDirector *Instance() {
         return s_instance;
     }
+
+    /// @endSingletonFuncs
 
 private:
     EGG_NEW_DELETE_FRIEND
@@ -45,9 +53,11 @@ private:
     ItemDirector();
     ~ItemDirector() override;
 
-    owning_span<KartItem> m_karts;
+    owning_span<KartItem> m_karts; ///< Array of @ref KartItem objects, indexed by player id
 
-    static ItemDirector *s_instance; ///< @addr{0x809C3618}
+    /// @addr{0x809C3618}
+    /// @brief Singleton instance of the @ref ItemDirector
+    static ItemDirector *s_instance;
 };
 
 } // namespace Item
