@@ -9,6 +9,15 @@
 namespace Kinoko::Field {
 
 /// @addr{0x807F9278}
+/// @brief Constructor that obtains a pointer to the provided filename (either
+/// `GeoHitTableKart.bin` or `GeoHitTableKartObj.bin`), parses the count, parses the reactions,
+/// and obtains a pointer to the second data section
+/// @param filename The name of the file to parse (either `GeoHitTableKart.bin` or
+/// `GeoHitTableKartObj.bin`)
+/// @details Reads the number of entries in the first data section to @ref m_count and the number of
+/// 2-byte fields in each entry to @ref m_fieldCount. Initializes @ref m_reactions to a size of @ref
+/// m_count and reads in all the reactions for interactions without any power-up. Finally, sets up
+/// the pointer to the second data section.
 ObjectHitTable::ObjectHitTable(const char *filename) {
     size_t size;
     void *file =
@@ -30,14 +39,23 @@ ObjectHitTable::ObjectHitTable(const char *filename) {
 }
 
 /// @addr{0x807F9348}
+/// @brief Default destructor
 ObjectHitTable::~ObjectHitTable() = default;
 
+/// @brief Gets the reaction for the specified entry in the first data section
+/// @param i The index of the entry to get the reaction for
+/// @return The @ref Kart::Reaction for the specified entry in @ref m_reactions
 Kart::Reaction ObjectHitTable::reaction(s16 i) const {
     ASSERT(i != -1);
     ASSERT(i < m_count);
     return static_cast<Kart::Reaction>(m_reactions[i]);
 }
 
+/// @brief Uses the lookup table in the second data section to find the index in the first data
+/// section corresponding to the provided @ref ObjectId
+/// @param id The @ref ObjectId to get the index for
+/// @return The index in the first data section corresponding to the provided @ref ObjectId, or
+/// -1 if not found
 s16 ObjectHitTable::slot(ObjectId id) const {
     constexpr size_t SLOT_COUNT = 0x2f4;
 
