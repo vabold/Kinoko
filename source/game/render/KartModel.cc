@@ -30,12 +30,12 @@ void KartModel::vf_1c() {
     if (status.onBit(Kart::eStatus::Burnout)) {
         _54 = 1.0f;
 
-        f32 pitch = move()->burnout().pitch();
-        f32 fVar2 = pitch + 75.0f * (pitch - _2e8);
+        f32 yaw = move()->burnout().yaw();
+        f32 fVar2 = yaw + 75.0f * (yaw - _2e8);
         f32 fVar4 = std::min(0.2f, 0.04f * EGG::Mathf::abs(fVar2));
         fVar4 = fVar2 > 0.0f ? fVar4 : -fVar4;
 
-        _2e8 = pitch;
+        _2e8 = yaw;
         _58 += fVar4;
     } else {
         _2e8 = 0.0f;
