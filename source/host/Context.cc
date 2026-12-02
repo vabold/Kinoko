@@ -1,12 +1,13 @@
 #include "Context.hh"
 
-#include "game/field/BoxColManager.hh"
+#include <abstract/g3d/AnmObj.hh>
 
 #include <egg/core/ExpHeap.hh>
 #include <egg/core/FrmHeap.hh>
 
 #include <egg/core/SceneManager.hh>
 
+#include <game/field/BoxColManager.hh>
 #include <game/field/CollisionDirector.hh>
 #include <game/field/CourseColMgr.hh>
 #include <game/field/ObjectCollisionBase.hh>
@@ -29,6 +30,8 @@
 #include <game/system/RaceConfig.hh>
 #include <game/system/RaceManager.hh>
 #include <game/system/ResourceManager.hh>
+
+#include <cstring>
 
 namespace Kinoko::Host {
 
