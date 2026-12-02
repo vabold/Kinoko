@@ -70,14 +70,14 @@ void KartSub::initAABB(KartAccessor &accessor, KartObject *object) {
 /// @addr{0x80597934}
 void KartSub::initPhysicsValues() {
     physics()->updatePose();
-    collide()->resetHitboxes();
+    collide()->setHitboxLastPos();
 }
 
 /// @addr{0x8059617C}
 void KartSub::resetPhysics() {
     physics()->reset();
     physics()->updatePose();
-    collide()->resetHitboxes();
+    collide()->setHitboxLastPos();
 
     for (u16 wheelIdx = 0; wheelIdx < suspCount(); ++wheelIdx) {
         suspensionPhysics(wheelIdx)->reset();
@@ -252,7 +252,7 @@ void KartSub::calcPass1() {
         }
 
         collide()->calcFloorEffect();
-        collide()->calcFloorMomentRate();
+        collide()->calcFloorMomentScalar();
 
         if (colData.bFloor) {
             // Update floor count
@@ -313,10 +313,10 @@ void KartSub::calcPass1() {
                 f32 scalar = (1.0f / static_cast<f32>(count));
                 floorNrm.normalise();
 
-                collide()->setFloorColInfo(collisionData(), relPos * scalar, vel * scalar,
+                KartCollide::SetFloorColInfo(collisionData(), relPos * scalar, vel * scalar,
                         floorNrm);
 
-                collide()->FUN_80572F4C();
+                collide()->calcRebound();
             }
         }
 
@@ -348,7 +348,7 @@ void KartSub::calcPass1() {
 
     physics()->updatePose();
 
-    collide()->resetHitboxes();
+    collide()->setHitboxLastPos();
 
     // calcRotation() is only ever used for gfx rendering, so skip
 }
