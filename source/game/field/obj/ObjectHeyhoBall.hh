@@ -32,7 +32,7 @@ private:
     /// @brief Describes the intensity of the explosion when a kart collides with the explosion
     enum class ExplosionIntensity {
         ExplosionLoseItem = 0, ///< The kart loses its items and is knocked upwards
-        SpinSomeSpeed = 1,     ///< The kart spins out but keeps its items
+        SpinTwice = 1,         ///< The kart spins out but keeps its items
     };
 
     void enterFalling();

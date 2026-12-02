@@ -81,22 +81,22 @@ public:
 
     /// Object collision functions
     Action handleReactNone(size_t idx);
-    Action handleReactWallAllSpeed(size_t idx);
-    Action handleReactSpinAllSpeed(size_t idx);
-    Action handleReactSpinSomeSpeed(size_t idx);
+    Action handleReactWall(size_t idx);
+    Action handleReactSpinOnce(size_t idx);
+    Action handleReactSpinTwice(size_t idx);
     Action handleReactFireSpin(size_t idx);
     Action handleReactSmallLaunch(size_t idx);
-    Action handleReactKnockbackSomeSpeedLoseItem(size_t idx);
+    Action handleReactLaunchAwayFlipOnce(size_t idx);
     Action handleReactLaunchSpinLoseItem(size_t idx);
-    Action handleReactKnockbackBumpLoseItem(size_t idx);
+    Action handleReactLaunchAwayFlipTwice(size_t idx);
     Action handleReactLongCrushLoseItem(size_t idx);
     Action handleReactSmallBump(size_t idx);
     Action handleReactSpinShrink(size_t idx);
     Action handleReactHighLaunchLoseItem(size_t idx);
     Action handleReactWeakWall(size_t idx);
     Action handleReactOffroad(size_t idx);
-    Action handleReactLaunchSpin(size_t idx);
-    Action handleReactWallSpark(size_t idx);
+    Action handleReactSideways(size_t idx);
+    Action handleReactWall3(size_t idx);
     Action handleReactRubberWall(size_t idx);
     Action handleReactUntrickableJumpPad(size_t idx);
     Action handleReactShortCrushLoseItem(size_t idx);

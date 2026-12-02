@@ -121,7 +121,7 @@ ObjectBase::LoadFlags ObjectDossun::loadFlags() const {
 /// @param reactionOnObj The reaction that should be applied to the object upon collision (unused)
 /// @param hitDepth The depth of the collision between the kart and the object
 /// @return @ref Kart::Reaction::LongCrushLoseItem if the player should be crushed, otherwise @ref
-/// Kart::Reaction::WallAllSpeed.
+/// Kart::Reaction::Wall.
 /// @details Squishes the player if they are within a certain distance of a falling Thwomp. A squish
 /// can still technically occur when the Thwomp is touching the ground, but this is not possible in
 /// practice because the player will be pushed away by the Thwomp's collision before it gets within

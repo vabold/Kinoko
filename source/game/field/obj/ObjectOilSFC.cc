@@ -19,7 +19,7 @@ ObjectOilSFC::~ObjectOilSFC() = default;
 /// @param kartObj The kart object involved in the collision
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
 /// @param hitDepth The depth of the collision along each axis
-/// @return @ref Kart::Reaction::SpinSomeSpeed if the player is on the ground, otherwise @ref
+/// @return @ref Kart::Reaction::SpinTwice if the player is on the ground, otherwise @ref
 /// Kart::Reaction::None
 /// @details Sets `hitDepth` to zero. Only applies the spinout if the kart is touching the ground,
 /// indicated via @ref Kart::eStatus::TouchingGround in the kart's @ref Kart::Status.

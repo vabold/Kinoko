@@ -67,7 +67,7 @@ ObjectBase::LoadFlags ObjectDokan::loadFlags() const {
 /// @copybrief ObjectCollidable::onCollision()
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
 /// @param reactionOnObj The reaction that should be applied to the object upon collision
-/// @return For time trials, always returns @ref Kart::Reaction::WallSpark.
+/// @return For time trials, always returns @ref Kart::Reaction::Wall3.
 Kart::Reaction ObjectDokan::onCollision(Kart::KartObject * /*kartObj*/,
         Kart::Reaction reactionOnKart, Kart::Reaction reactionOnObj, EGG::Vector3f & /*hitDepth*/) {
     if (reactionOnObj == Kart::Reaction::UNK_3 || reactionOnObj == Kart::Reaction::UNK_5) {

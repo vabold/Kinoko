@@ -74,13 +74,13 @@ ObjectId ObjectPillarC::id() const {
 /// @addr{0x807FED5C}
 /// @copybrief ObjectCollidable::onCollision()
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
-/// @return @ref Kart::Reaction::WallAllSpeed if the pillar has not started falling, otherwise @ref
-/// Kart::Reaction::LaunchSpin
+/// @return @ref Kart::Reaction::Wall if the pillar has not started falling, otherwise @ref
+/// Kart::Reaction::Sideways
 Kart::Reaction ObjectPillarC::onCollision(Kart::KartObject * /*kartObj*/,
         Kart::Reaction reactionOnKart, Kart::Reaction /*reactionOnObj*/,
         EGG::Vector3f & /*hitDepth*/) {
     auto *raceMgr = System::RaceManager::Instance();
-    return raceMgr->timer() < m_fallStart ? Kart::Reaction::WallAllSpeed : reactionOnKart;
+    return raceMgr->timer() < m_fallStart ? Kart::Reaction::Wall : reactionOnKart;
 }
 
 /// @addr{0x807FED80}

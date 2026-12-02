@@ -147,7 +147,7 @@ f32 ObjectPress::getCollisionRadius() const {
 /// @param kartObj The kart object involved in the collision
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
 /// @return @ref Kart::Reaction::LongCrushLoseItem if the kart should be crushed, otherwise @ref
-/// Kart::Reaction::WallAllSpeed.
+/// Kart::Reaction::Wall.
 /// @details Checks if the kart is within `430.0f` units of the press's position. If so, and the
 /// press is lowering, then the kart will be squished and items will be lost.
 Kart::Reaction ObjectPress::onCollision(Kart::KartObject *kartObj, Kart::Reaction reactionOnKart,
@@ -158,7 +158,7 @@ Kart::Reaction ObjectPress::onCollision(Kart::KartObject *kartObj, Kart::Reactio
     bool close =
             EGG::Mathf::abs(diff.x) < CRUSH_THRESHOLD && EGG::Mathf::abs(diff.z) < CRUSH_THRESHOLD;
 
-    // ObjectId::Press corresponds to a WallAllSpeed reaction, so when the stomper is coming down,
+    // ObjectId::Press corresponds to a Wall reaction, so when the stomper is coming down,
     // the base game instead uses ObjectId::PressSoko to induce LongCrushLoseItem.
     if (close && (m_state == State::Lowering || m_startedLowered)) {
         const auto &hitTable = ObjectDirector::Instance()->hitTableKart();

@@ -52,11 +52,11 @@ void ObjectCow::init() {
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
 /// @param reactionOnObj The reaction that should be applied to the object upon collision
 /// @param hitDepth The depth of the collision between the kart and the object
-/// @return @ref Kart::Reaction::WallAllSpeed if the kart's speed is below 50%, otherwise @ref
-/// Kart::Reaction::KnockbackSomeSpeedLoseItem.
+/// @return @ref Kart::Reaction::Wall if the kart's speed is below 50%, otherwise @ref
+/// Kart::Reaction::LaunchAwayFlipOnce.
 Kart::Reaction ObjectCow::onCollision(Kart::KartObject *kartObj, Kart::Reaction reactionOnKart,
         Kart::Reaction /*reactionOnObj*/, EGG::Vector3f & /*hitDepth*/) {
-    return kartObj->speedRatioCapped() < 0.5f ? Kart::Reaction::WallAllSpeed : reactionOnKart;
+    return kartObj->speedRatioCapped() < 0.5f ? Kart::Reaction::Wall : reactionOnKart;
 }
 
 /// @addr{0x806BC87C}

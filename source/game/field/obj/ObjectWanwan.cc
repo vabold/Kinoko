@@ -186,9 +186,9 @@ ObjectBase::LoadFlags ObjectWanwan::loadFlags() const {
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
 /// @param reactionOnObj The reaction that should be applied to the object upon collision
 /// @param hitDepth The depth of the collision between the kart and the object
-/// @return @ref Kart::Reaction::WallAllSpeed if the kart is travelling below 50% of its base speed
+/// @return @ref Kart::Reaction::Wall if the kart is travelling below 50% of its base speed
 /// and the Chain Chomp is not lurching forward, otherwise @ref
-/// Kart::Reaction::KnockbackBumpLoseItem
+/// Kart::Reaction::LaunchAwayFlipTwice
 /// @details Chain Chomp collisions are treated as wall collisions if the kart is moving below 50%
 /// its base speed and if the Chain Chomp is not lurching forward.
 Kart::Reaction ObjectWanwan::onCollision(Kart::KartObject *kartObj, Kart::Reaction reactionOnKart,
@@ -197,7 +197,7 @@ Kart::Reaction ObjectWanwan::onCollision(Kart::KartObject *kartObj, Kart::Reacti
         return reactionOnKart;
     }
 
-    return kartObj->speedRatioCapped() < 0.5f ? Kart::Reaction::WallAllSpeed : reactionOnKart;
+    return kartObj->speedRatioCapped() < 0.5f ? Kart::Reaction::Wall : reactionOnKart;
 }
 
 /// @brief Helper function that handles the case when the param's wander duration is zero
