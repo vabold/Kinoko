@@ -56,7 +56,7 @@ void KartPhysics::calc(f32 maxSpeed, const EGG::Vector3f &scale, bool air) {
     m_specialRot = m_instantaneousStuntRot * m_decayingStuntRot;
     m_extraRot = m_instantaneousExtraRot * m_decayingExtraRot;
 
-    m_dynamics->setSpecialRot(m_specialRot);
+    m_dynamics->setStuntRot(m_specialRot);
     m_dynamics->setExtraRot(m_extraRot);
     m_dynamics->setScale(scale);
 

@@ -140,7 +140,7 @@ void KartSub::calcPass0() {
 
     tryEndHWG();
 
-    dynamics()->setTop(move()->up());
+    dynamics()->setUp(move()->up());
 
     // Pertains to startslides / leaning in stage 0 and 1
     const auto *raceManager = System::RaceManager::Instance();
@@ -320,10 +320,10 @@ void KartSub::calcPass1() {
             }
         }
 
-        // OPT: KartCollide::applySomeFloorMoment() will re-compute the world inertia tensor for the
-        // kart on each iteration of the suspension loop. Since this value doesn't change within
-        // this loop, we compute it once and cache it.
-        collide()->setWorldInertiaTensor(dynamics()->calcWorldInertiaTensor());
+        // OPT: KartCollide::applySomeFloorMoment() will re-compute the world inverse inertia tensor
+        // for the kart on each iteration of the suspension loop. Since this value doesn't change
+        // within this loop, we compute it once and cache it.
+        collide()->setWorldInvInertiaTensor(dynamics()->calcWorldInvInertiaTensor());
 
         for (u16 wheelIdx = 0; wheelIdx < suspCount(); ++wheelIdx) {
             suspensionPhysics(wheelIdx)->calcSuspension(forward, vehicleCompensation);

@@ -15,8 +15,6 @@
 #include "game/field/ObjectDirector.hh"
 #include "game/field/obj/ObjectCollidable.hh"
 
-#include <egg/math/Math.hh>
-
 namespace Kinoko::Kart {
 
 /// @addr{0x8056E56C}
@@ -447,7 +445,7 @@ void KartCollide::applySomeFloorMoment(f32 down, f32 rate, CollisionGroup *hitbo
     }
 
     EGG::Vector3f crossVec = colData.relPos.cross(colData.floorNrm);
-    crossVec = m_worldInertiaTensor.multVector(crossVec);
+    crossVec = m_worldInvInertiaTensor.multVector(crossVec);
     crossVec = crossVec.cross(colData.relPos);
 
     f32 scalar = -velDotFloorNrm / (1.0f + colData.floorNrm.dot(crossVec));
@@ -517,7 +515,7 @@ void KartCollide::applySomeFloorMoment(f32 down, f32 rate, CollisionGroup *hitbo
     if (shouldApplyAngVel) {
         EGG::Vector3f rotation = colData.relPos.cross(projRejSumOrig);
         EGG::Vector3f rotation2 =
-                mainRot().rotateVectorInv(m_worldInertiaTensor.multVector(rotation));
+                mainRot().rotateVectorInv(m_worldInvInertiaTensor.multVector(rotation));
 
         EGG::Vector3f angVel = rotation2;
         angVel.y = 0.0f;
