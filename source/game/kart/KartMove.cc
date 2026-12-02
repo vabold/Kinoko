@@ -181,7 +181,7 @@ void KartMove::init(bool b1, bool b2) {
     m_smtCharge = 0;
     m_mtCharge = 0;
     m_outsideDriftBonus = 0.0f;
-    m_boost.reset();
+    m_boost.init();
     m_zipperBoostTimer = 0;
     m_zipperBoostMax = 0;
     m_reject.reset();
@@ -396,7 +396,7 @@ void KartMove::calcRespawnBoost() {
         if (status.onBit(eStatus::TouchingGround)) {
             if (m_respawnPreLandTimer > 0) {
                 if (status.offBit(eStatus::BeforeRespawn, eStatus::InAction)) {
-                    activateBoost(KartBoost::Type::AllMt, RESPAWN_BOOST_DURATION);
+                    activateBoost(KartBoost::Type::MiniTurbo, RESPAWN_BOOST_DURATION);
                     m_respawnTimer = RESPAWN_BOOST_DURATION;
                 }
             } else {
@@ -417,7 +417,7 @@ void KartMove::calcRespawnBoost() {
         if (m_respawnPostLandTimer > 0) {
             if (status.onBit(eStatus::AccelerateStart)) {
                 if (status.offBit(eStatus::BeforeRespawn, eStatus::InAction)) {
-                    activateBoost(KartBoost::Type::AllMt, RESPAWN_BOOST_DURATION);
+                    activateBoost(KartBoost::Type::MiniTurbo, RESPAWN_BOOST_DURATION);
                     m_respawnTimer = RESPAWN_BOOST_DURATION;
                 }
 
@@ -819,14 +819,14 @@ void KartMove::calcSsmt() {
             status.setBit(eStatus::DisableBackwardsAccel);
         } else {
             if (status.offBit(eStatus::Accelerate, eStatus::Brake)) {
-                activateBoost(KartBoost::Type::AllMt, SSMT_BOOST_FRAMES);
+                activateBoost(KartBoost::Type::MiniTurbo, SSMT_BOOST_FRAMES);
                 m_ssmtLeewayTimer = 0;
                 m_flags.resetBit(eFlags::SsmtCharged, eFlags::SsmtLeeway);
             }
         }
     } else {
         if (status.onBit(eStatus::Accelerate) && status.offBit(eStatus::Brake)) {
-            activateBoost(KartBoost::Type::AllMt, SSMT_BOOST_FRAMES);
+            activateBoost(KartBoost::Type::MiniTurbo, SSMT_BOOST_FRAMES);
             m_ssmtLeewayTimer = 0;
             m_flags.resetBit(eFlags::SsmtCharged, eFlags::SsmtLeeway);
         } else {
@@ -1152,7 +1152,7 @@ void KartMove::releaseMt() {
     }
 
     if (status.offBit(eStatus::BeforeRespawn, eStatus::InAction)) {
-        activateBoost(KartBoost::Type::AllMt, mtLength);
+        activateBoost(KartBoost::Type::MiniTurbo, mtLength);
     }
 
     m_driftState = DriftState::NotDrifting;
@@ -2124,7 +2124,7 @@ void KartMove::activateBoost(KartBoost::Type type, s16 frames) {
 
 /// @addr{0x8058212C}
 void KartMove::applyStartBoost(s16 frames) {
-    activateBoost(KartBoost::Type::AllMt, frames);
+    activateBoost(KartBoost::Type::MiniTurbo, frames);
 }
 
 /// @addr{0x8057F3D8}
