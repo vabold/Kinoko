@@ -2,6 +2,8 @@
 
 #include "game/kart/KartObjectManager.hh"
 
+#include <abstract/g3d/ResAnmChr.hh>
+
 namespace Kinoko::Kart {
 
 /// @addr{0x8056AD44}

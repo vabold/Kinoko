@@ -5,6 +5,7 @@
 #include "game/kart/KartCollide.hh"
 #include "game/kart/KartMove.hh"
 #include "game/kart/KartObject.hh"
+#include "game/kart/KartPhysics.hh"
 #include "game/kart/KartPullPath.hh"
 #include "game/kart/KartState.hh"
 #include "game/kart/KartSuspensionPhysics.hh"

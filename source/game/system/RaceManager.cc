@@ -6,6 +6,7 @@
 #include "game/system/map/MapdataCheckPath.hh"
 #include "game/system/map/MapdataStartPoint.hh"
 
+#include "game/kart/KartObject.hh"
 #include "game/kart/KartObjectManager.hh"
 #include "game/kart/KartState.hh"
 

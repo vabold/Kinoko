@@ -4,10 +4,13 @@
 
 #include <egg/core/Heap.hh>
 
+#include <game/kart/KartObject.hh>
 #include <game/kart/KartObjectManager.hh>
 #include <game/system/RaceManager.hh>
 
 #include <abstract/File.hh>
+
+#include <cstring>
 
 namespace Kinoko {
 
