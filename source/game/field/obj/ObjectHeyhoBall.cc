@@ -70,8 +70,8 @@ ObjectBase::LoadFlags ObjectHeyhoBall::loadFlags() const {
 /// @copybrief ObjectCollidable::onCollision()
 /// @param hitDepth The depth of the collision between the kart and the object
 /// @return @ref Kart::Reaction::ExplosionLoseItem if the explosion recently occurred, @ref
-/// Kart::Reaction::SpinSomeSpeed if the explosion has dissipated a bit, otherwise @ref
-/// Kart::Reaction::WallAllSpeed if the explosion has not yet occurred.
+/// Kart::Reaction::SpinTwice if the explosion has dissipated a bit, otherwise @ref
+/// Kart::Reaction::Wall if the explosion has not yet occurred.
 /// @details References the explosion intensity to determine what reaction to apply. If the
 /// explosion dissipated a bit, then this function also resets the hit depth.
 Kart::Reaction ObjectHeyhoBall::onCollision(Kart::KartObject * /*kartObj*/,
@@ -83,10 +83,10 @@ Kart::Reaction ObjectHeyhoBall::onCollision(Kart::KartObject * /*kartObj*/,
         }
 
         hitDepth.setZero();
-        return Kart::Reaction::SpinSomeSpeed;
+        return Kart::Reaction::SpinTwice;
     }
 
-    return Kart::Reaction::WallAllSpeed;
+    return Kart::Reaction::Wall;
 }
 
 /// @addr{0x806D10A4}
@@ -199,7 +199,7 @@ void ObjectHeyhoBall::calcExploding() {
         m_intensity = ExplosionIntensity::ExplosionLoseItem;
     } else {
         calcExplodingScale();
-        m_intensity = m_currentFrame >= SPIN_FRAME ? ExplosionIntensity::SpinSomeSpeed :
+        m_intensity = m_currentFrame >= SPIN_FRAME ? ExplosionIntensity::SpinTwice :
                                                      ExplosionIntensity::ExplosionLoseItem;
     }
 }

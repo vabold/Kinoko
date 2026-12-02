@@ -278,7 +278,7 @@ const EGG::Vector3f &ObjectCarTGE::collisionCenter() const {
 /// Kart::Reaction::UntrickableJumpPad). Otherwise, if the @ref ObjectHighwayManager indicates that
 /// the player is still within the squash invulnerability period, returns @ref Kart::Reaction::None
 /// as a result of fetching the reaction for @ref m_dummyId. Otherwise, sets the @ref m_squashed
-/// flag and returns either @ref Kart::Reaction::LaunchSpin or @ref
+/// flag and returns either @ref Kart::Reaction::Sideways or @ref
 /// Kart::Reaction::ShortCrushLoseItem depending on the direction of the collision relative to the
 /// car's orientation.
 Kart::Reaction ObjectCarTGE::onCollision(Kart::KartObject *kartObj, Kart::Reaction reactionOnKart,
@@ -300,7 +300,7 @@ Kart::Reaction ObjectCarTGE::onCollision(Kart::KartObject *kartObj, Kart::Reacti
     }
 
     // In the base game, behavior branches on reactionOnObj, but for time trials it's always 0.
-    if (reactionOnKart != Kart::Reaction::None && reactionOnKart != Kart::Reaction::WallAllSpeed) {
+    if (reactionOnKart != Kart::Reaction::None && reactionOnKart != Kart::Reaction::Wall) {
         m_squashed = true;
         calcTransform();
         EGG::Vector3f v2 = transform().base(2);
@@ -311,7 +311,7 @@ Kart::Reaction ObjectCarTGE::onCollision(Kart::KartObject *kartObj, Kart::Reacti
         posDelta.normalise2();
 
         if (v2.dot(posDelta) < EGG::Mathf::CosFIdx(0.7111111f * m_hitAngle) && !m_hasAuxCollision) {
-            reactionOnKart = Kart::Reaction::LaunchSpin;
+            reactionOnKart = Kart::Reaction::Sideways;
         }
 
         hitDepth.setZero();

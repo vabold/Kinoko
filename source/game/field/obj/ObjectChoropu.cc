@@ -414,7 +414,7 @@ ObjectBase::LoadFlags ObjectChoropuGround::loadFlags() const {
 /// @param reactionOnObj The reaction that should be applied to the ground segment upon collision
 /// (unused)
 /// @param hitDepth The depth of the collision between the kart and the object
-/// @return @ref Kart::Reaction::Wall
+/// @return @ref Kart::Reaction::Offroad
 /// @details Also sets the hit depth to zero.
 Kart::Reaction ObjectChoropuGround::onCollision(Kart::KartObject * /*kartObj*/,
         Kart::Reaction reactionOnKart, Kart::Reaction /*reactionOnObj*/, EGG::Vector3f &hitDepth) {
@@ -491,13 +491,13 @@ const char *ObjectChoropuHoll::getKclName() const {
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision (unused)
 /// @param reactionOnObj The reaction that should be applied to the hole upon collision (unused)
 /// @param hitDepth The depth of the collision between the kart and the object
-/// @return @ref Kart::Reaction::Wall
+/// @return @ref Kart::Reaction::Offroad
 /// @details Also sets the hit depth to zero.
 Kart::Reaction ObjectChoropuHoll::onCollision(Kart::KartObject * /*kartObj*/,
         Kart::Reaction /*reactionOnKart*/, Kart::Reaction /*reactionOnObj*/,
         EGG::Vector3f &hitDepth) {
     hitDepth.setZero();
-    return Kart::Reaction::Wall;
+    return Kart::Reaction::Offroad;
 }
 
 } // namespace Kinoko::Field

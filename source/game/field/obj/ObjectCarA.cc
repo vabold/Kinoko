@@ -113,11 +113,11 @@ void ObjectCarA::calcCollisionTransform() {
 /// @param reactionOnKart The reaction that should be applied to the kart
 /// @param reactionOnObj The reaction that should be applied to the car itself (unused)
 /// @param hitDepth The depth of the collision (unused)
-/// @return @ref Kart::Reaction::WallAllSpeed if the kart's speed is below 50%, otherwise returns
-/// @ref Kart::Reaction::KnockbackSomeSpeedLoseItem.
+/// @return @ref Kart::Reaction::Wall if the kart's speed is below 50%, otherwise returns
+/// @ref Kart::Reaction::LaunchAwayFlipOnce.
 Kart::Reaction ObjectCarA::onCollision(Kart::KartObject *kartObj, Kart::Reaction reactionOnKart,
         Kart::Reaction /*reactionOnObj*/, EGG::Vector3f & /*hitDepth*/) {
-    return kartObj->speedRatioCapped() < 0.5f ? Kart::Reaction::WallAllSpeed : reactionOnKart;
+    return kartObj->speedRatioCapped() < 0.5f ? Kart::Reaction::Wall : reactionOnKart;
 }
 
 /// @addr{0x806B8CCC}

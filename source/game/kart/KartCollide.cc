@@ -1001,7 +1001,7 @@ Action KartCollide::handleReactNone(size_t /*idx*/) {
 }
 
 /// @addr{0x8057363C}
-Action KartCollide::handleReactWallAllSpeed(size_t idx) {
+Action KartCollide::handleReactWall(size_t idx) {
     m_totalReactionWallNrm += Field::ObjectCollisionKart::GetHitDirection(idx);
     m_surfaceFlags.setBit(eSurfaceFlags::ObjectWall);
 
@@ -1009,12 +1009,12 @@ Action KartCollide::handleReactWallAllSpeed(size_t idx) {
 }
 
 /// @addr{0x805733CC}
-Action KartCollide::handleReactSpinAllSpeed(size_t /*idx*/) {
+Action KartCollide::handleReactSpinOnce(size_t /*idx*/) {
     return Action::SpinOnce;
 }
 
 /// @addr{0x805733D4}
-Action KartCollide::handleReactSpinSomeSpeed(size_t /*idx*/) {
+Action KartCollide::handleReactSpinTwice(size_t /*idx*/) {
     return Action::SpinTwice;
 }
 
@@ -1029,7 +1029,7 @@ Action KartCollide::handleReactSmallLaunch(size_t /*idx*/) {
 }
 
 /// @addr{0x805733DC}
-Action KartCollide::handleReactKnockbackSomeSpeedLoseItem(size_t /*idx*/) {
+Action KartCollide::handleReactLaunchAwayFlipOnce(size_t /*idx*/) {
     return Action::AwayFlipOnce;
 }
 
@@ -1039,7 +1039,7 @@ Action KartCollide::handleReactLaunchSpinLoseItem(size_t /*idx*/) {
 }
 
 /// @addr{0x805733EC}
-Action KartCollide::handleReactKnockbackBumpLoseItem(size_t /*idx*/) {
+Action KartCollide::handleReactLaunchAwayFlipTwice(size_t /*idx*/) {
     return Action::AwayFlipTwice;
 }
 
@@ -1078,13 +1078,13 @@ Action KartCollide::handleReactOffroad(size_t /*idx*/) {
 }
 
 /// @addr{0x805733F4}
-Action KartCollide::handleReactLaunchSpin(size_t idx) {
+Action KartCollide::handleReactSideways(size_t idx) {
     action()->setVelocity(objectCollisionKart()->translation(idx));
     return Action::Sideways;
 }
 
 /// @addr{0x805736C8}
-Action KartCollide::handleReactWallSpark(size_t idx) {
+Action KartCollide::handleReactWall3(size_t idx) {
     m_totalReactionWallNrm += Field::ObjectCollisionKart::GetHitDirection(idx);
     m_surfaceFlags.setBit(eSurfaceFlags::ObjectWall3);
 
@@ -1138,15 +1138,15 @@ std::array<KartCollide::ObjectCollisionHandler, 33> KartCollide::s_objectCollisi
         &KartCollide::handleReactNone,
         &KartCollide::handleReactNone,
         &KartCollide::handleReactNone,
-        &KartCollide::handleReactWallAllSpeed,
-        &KartCollide::handleReactSpinAllSpeed,
-        &KartCollide::handleReactSpinSomeSpeed,
+        &KartCollide::handleReactWall,
+        &KartCollide::handleReactSpinOnce,
+        &KartCollide::handleReactSpinTwice,
         &KartCollide::handleReactFireSpin,
         &KartCollide::handleReactNone,
         &KartCollide::handleReactSmallLaunch,
-        &KartCollide::handleReactKnockbackSomeSpeedLoseItem,
+        &KartCollide::handleReactLaunchAwayFlipOnce,
         &KartCollide::handleReactLaunchSpinLoseItem,
-        &KartCollide::handleReactKnockbackBumpLoseItem,
+        &KartCollide::handleReactLaunchAwayFlipTwice,
         &KartCollide::handleReactLongCrushLoseItem,
         &KartCollide::handleReactSmallBump,
         &KartCollide::handleReactNone,
@@ -1155,8 +1155,8 @@ std::array<KartCollide::ObjectCollisionHandler, 33> KartCollide::s_objectCollisi
         &KartCollide::handleReactNone,
         &KartCollide::handleReactWeakWall,
         &KartCollide::handleReactOffroad,
-        &KartCollide::handleReactLaunchSpin,
-        &KartCollide::handleReactWallSpark,
+        &KartCollide::handleReactSideways,
+        &KartCollide::handleReactWall3,
         &KartCollide::handleReactRubberWall,
         &KartCollide::handleReactNone,
         &KartCollide::handleReactUntrickableJumpPad,

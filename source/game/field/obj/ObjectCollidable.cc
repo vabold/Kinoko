@@ -101,22 +101,22 @@ void ObjectCollidable::loadAABB(f32 radius, f32 maxSpeed) {
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
 /// @param reactionOnObj The reaction that should be applied to the object upon collision
 /// @details If the kart is driving under 50% of its base speed, then it changes @ref
-/// Kart::Reaction::SpinSomeSpeed to @ref Kart::Reaction::WallAllSpeed and @ref
+/// Kart::Reaction::SpinTwice to @ref Kart::Reaction::Wall and @ref
 /// Kart::Reaction::SpinHitSomeSpeed to @ref Kart::Reaction::None. Otherwise, if the kart is driving
 /// at 50% or more of its base speed, it changes @ref Kart::Reaction::SpinHitSomeSpeed to @ref
-/// Kart::Reaction::SpinSomeSpeed.
+/// Kart::Reaction::SpinTwice.
 void ObjectCollidable::processKartReactions(Kart::KartObject *kartObj,
         Kart::Reaction &reactionOnKart, Kart::Reaction &reactionOnObj) {
     // Process the reaction on kart
     if (kartObj->speedRatioCapped() < 0.5f) {
-        if (reactionOnKart == Kart::Reaction::SpinSomeSpeed) {
-            reactionOnKart = Kart::Reaction::WallAllSpeed;
+        if (reactionOnKart == Kart::Reaction::SpinTwice) {
+            reactionOnKart = Kart::Reaction::Wall;
         } else if (reactionOnKart == Kart::Reaction::SpinHitSomeSpeed) {
             reactionOnKart = Kart::Reaction::None;
         }
     } else {
         if (reactionOnKart == Kart::Reaction::SpinHitSomeSpeed) {
-            reactionOnKart = Kart::Reaction::SpinSomeSpeed;
+            reactionOnKart = Kart::Reaction::SpinTwice;
         }
     }
 
