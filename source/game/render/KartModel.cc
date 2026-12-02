@@ -120,7 +120,7 @@ void KartModel::vf_1c() {
         _5c = std::min(_5c, dVar12);
     }
 
-    body()->setAngle(_5c);
+    body()->setLeanAngle(_5c);
 }
 
 /// @addr{0x807C8758}
