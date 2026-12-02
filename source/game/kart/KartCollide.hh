@@ -78,10 +78,10 @@ public:
         m_movement = v;
     }
 
-    /// @brief Sets the world-space inertia tensor of the kart
-    /// @param worldInertiaTensor The world-space inertia tensor to set for the kart
-    void setWorldInertiaTensor(const EGG::Matrix34f &worldInertiaTensor) {
-        m_worldInertiaTensor = worldInertiaTensor;
+    /// @brief Sets the world-space inverse inertia tensor of the kart
+    /// @param worldInvInertiaTensor The world-space inverse inertia tensor to set for the kart
+    void setWorldInvInertiaTensor(const EGG::Matrix34f &worldInvInertiaTensor) {
+        m_worldInvInertiaTensor = worldInvInertiaTensor;
     }
 
     /// @endSetters
@@ -242,10 +242,10 @@ private:
     f32 m_poleYaw;             ///< Yaw induced by hitting @ref Field::ObjectId::DummyPole
     f32 m_colPerpendicularity; ///< Dot product between floor and colliding wall normals
 
-    /// @brief The world-space inertia tensor of the kart
+    /// @brief The world-space inverse inertia tensor of the kart
     /// @details We cache this value in Kinoko to avoid unnecessary recomputation in @ref
     /// applySomeFloorMoment().
-    EGG::Matrix34f m_worldInertiaTensor;
+    EGG::Matrix34f m_worldInvInertiaTensor;
 
     /// @brief The maximum number of reactions, used for array sizing
     static constexpr size_t MAX_REACTION = static_cast<size_t>(Reaction::Max);

@@ -282,7 +282,7 @@ void KartMove::setInitialPhysicsValues(const EGG::Vector3f &position, const EGG:
     m_dir = bodyForward();
     m_smoothedForward = bodyForward();
     m_up = bodyUp();
-    dynamics()->setTop(m_up);
+    dynamics()->setUp(m_up);
 
     for (u16 tireIdx = 0; tireIdx < suspCount(); ++tireIdx) {
         suspension(tireIdx)->setInitialState();
@@ -1297,12 +1297,12 @@ void KartMove::calcVehicleSpeed() {
     auto &status = KartObjectProxy::status();
 
     if (raceMgr->isStageReached(System::RaceManager::Stage::Race)) {
-        f32 speedFix = dynamics()->speedFix();
+        f32 forwardExtVel = dynamics()->headingExtVel();
         if (status.onBit(eStatus::InAction) ||
                 ((status.onBit(eStatus::WallCollisionStart) || state()->wallBonkTimer() == 0 ||
-                         EGG::Mathf::abs(speedFix) >= 3.0f) &&
+                         EGG::Mathf::abs(forwardExtVel) >= 3.0f) &&
                         status.offBit(eStatus::DriftManual))) {
-            m_speed += speedFix;
+            m_speed += forwardExtVel;
         }
     }
 
@@ -2616,7 +2616,7 @@ void KartMoveBike::calcVehicleRotation(f32 turn) {
         }
     }
 
-    dynamics()->setTop_(top);
+    dynamics()->setStabilizeUp(top);
 }
 
 /// @brief On init, sets the bike's lean rotation cap and increment.
