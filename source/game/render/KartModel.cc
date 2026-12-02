@@ -5,6 +5,7 @@
 #include "game/kart/KartParam.hh"
 #include "game/kart/KartState.hh"
 
+#include "game/system/KPadController.hh"
 #include "game/system/RaceConfig.hh"
 
 #include <egg/math/Math.hh>
