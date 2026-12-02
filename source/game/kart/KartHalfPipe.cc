@@ -43,7 +43,7 @@ void KartHalfPipe::calc() {
     calcTrick();
 
     if (status.offBit(eStatus::InAction) &&
-            collide()->surfaceFlags().offBit(KartCollide::eSurfaceFlags::StopHalfPipeState)) {
+            collide()->surfaceFlags().offBit(KartCollide::eSurfaceFlags::EndHalfPipe)) {
         if (m_touchingZipper && status.onBit(eStatus::AirStart)) {
             dynamics()->setExtVel(EGG::Vector3f::zero);
             status.setBit(eStatus::OverZipper);

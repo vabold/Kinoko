@@ -1,5 +1,6 @@
 #include "KartMove.hh"
 
+#include "game/kart/KartAction.hh"
 #include "game/kart/KartCollide.hh"
 #include "game/kart/KartDynamics.hh"
 #include "game/kart/KartJump.hh"
@@ -1669,12 +1670,12 @@ void KartMove::calcWallCollisionStart(f32 param_2) {
             dynamics()->applyWrenchScaled(newPos, projRejSum, bumpDeviation);
         } else if (wallKclType() == Field::KColType::SpecialWall && wallKclVariant() == 2) {
             dynamics()->addForce(colData.wallNrm * 15.0f);
-            collide()->startFloorMomentRate();
+            collide()->applyWeakFloorMomentScalar();
         }
 
         if (wallKclType() == Field::KColType::SpecialWall && wallKclVariant() == 0) {
             dynamics()->addForce(colData.wallNrm * 15.0f);
-            collide()->startFloorMomentRate();
+            collide()->applyWeakFloorMomentScalar();
         }
     }
 }
@@ -1839,7 +1840,7 @@ void KartMove::applyForce(f32 force, const EGG::Vector3f &hitDir, bool stop) {
     }
 
     dynamics()->addForce(force * hitDir.perpInPlane(m_up, true));
-    collide()->startFloorMomentRate();
+    collide()->applyWeakFloorMomentScalar();
 
     m_bumpTimer = BUMP_COOLDOWN;
 

@@ -1,6 +1,7 @@
 #include "KartState.hh"
 
 #include "game/kart/CollisionGroup.hh"
+#include "game/kart/KartAction.hh"
 #include "game/kart/KartCollide.hh"
 #include "game/kart/KartDynamics.hh"
 #include "game/kart/KartJump.hh"
@@ -115,7 +116,7 @@ void KartState::calcInput() {
 void KartState::calc() {
     resetFlags();
 
-    collide()->calcBeforeRespawn();
+    collide()->calcBeforeRespawnAndShrink();
 
     calcCollisions();
     collide()->calcBoundingRadius();
@@ -271,7 +272,7 @@ void KartState::calcCollisions() {
     }
 
     if (colData.bInvisibleWall && m_status.onBit(eStatus::HalfPipeRamp) &&
-            collide()->surfaceFlags().offBit(KartCollide::eSurfaceFlags::StopHalfPipeState)) {
+            collide()->surfaceFlags().offBit(KartCollide::eSurfaceFlags::EndHalfPipe)) {
         m_status.setBit(eStatus::ZipperInvisibleWall);
     }
 
