@@ -158,7 +158,7 @@ void KartSuspensionPhysics::reset() {
 
 /// @addr{0x8059A02C}
 void KartSuspensionPhysics::setInitialState() {
-    EGG::Vector3f relPos = m_bspWheel->relPosition;
+    EGG::Vector3f relPos = m_bspWheel->springTop;
     if (m_tireType == TireType::KartReflected) {
         relPos.x = -relPos.x;
     }
@@ -180,7 +180,7 @@ void KartSuspensionPhysics::setInitialState() {
 void KartSuspensionPhysics::calcCollision(const EGG::Vector3f &gravity, const EGG::Matrix34f &mat) {
     m_maxTravelScaled = m_bspWheel->maxTravel * sub()->someScale();
 
-    EGG::Vector3f scaledRelPos = m_bspWheel->relPosition * scale();
+    EGG::Vector3f scaledRelPos = m_bspWheel->springTop * scale();
     if (m_tireType == TireType::KartReflected) {
         scaledRelPos.x = -scaledRelPos.x;
     }
@@ -234,7 +234,7 @@ void KartSuspensionPhysics::calcSuspension(const EGG::Vector3f &forward,
 
     rotProj = rotProj.proj(collisionData.floorNrm);
     fLinear.y += rotProj.y;
-    fLinear.y = std::min(fLinear.y, param()->stats().maxNormalAcceleration);
+    fLinear.y = std::min(fLinear.y, param()->stats().maxNormalForce);
 
     auto &status = KartObjectProxy::status();
 

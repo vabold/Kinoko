@@ -1082,7 +1082,7 @@ void KartCollide::calcLeanCollision(Field::KCLTypeMask *maskOut, const EGG::Vect
     EGG::Vector3f v1 = checkDir ? physics()->pos() : EGG::Vector3f::inf;
     Field::KCLTypeMask typeMask = checkDir ? Field::KCLMask::DIRECTIONAL : NON_DIRECTIONAL_MASK;
     f32 radius = checkDir ? 80.0f : 100.0f * move()->totalScale();
-    f32 scalar = -bsp().initialYPos * move()->totalScale() * 0.3f;
+    f32 scalar = -bsp().offsetY * move()->totalScale() * 0.3f;
     EGG::Vector3f scaledPos = pos + scalar * componentYAxis();
     EGG::Vector3f back = mainRot().rotateVector(EGG::Vector3f::ez);
 

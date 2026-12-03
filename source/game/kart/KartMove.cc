@@ -267,7 +267,7 @@ void KartMove::setInitialPhysicsValues(const EGG::Vector3f &position, const EGG:
 
     if (bColliding && kcl_flags.on(Field::KCLMask::FLOOR)) {
         newPos = newPos + info.tangentOff + (info.floorNrm * -100.0f);
-        newPos += info.floorNrm * bsp().initialYPos;
+        newPos += info.floorNrm * bsp().offsetY;
     }
 
     setPos(newPos);
@@ -1146,7 +1146,7 @@ void KartMove::releaseMt() {
         return;
     }
 
-    u16 mtLength = param()->stats().miniTurbo;
+    u16 mtLength = param()->stats().miniTurboDuration;
 
     if (m_driftState == DriftState::ChargedSmt) {
         mtLength *= SMT_LENGTH_FACTOR;

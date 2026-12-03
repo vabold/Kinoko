@@ -183,12 +183,11 @@ EGG::RamStream KartParamFileManager::getKartCameraStream(Character character) co
         PANIC("Invalid weight class when getting KartCamera stream");
     }
 
-    auto *file = reinterpret_cast<const KartParam::KartCameraParam *>(m_kartCameraParam.data());
+    auto *file = reinterpret_cast<const KartCameraParam *>(m_kartCameraParam.data());
     ASSERT(file);
 
     // We skip 1 to get 16:9
-    return EGG::RamStream(file + static_cast<u32>(weightClass) * 4 + 1,
-            sizeof(KartParam::KartCameraParam));
+    return EGG::RamStream(file + static_cast<u32>(weightClass) * 4 + 1, sizeof(KartCameraParam));
 }
 
 /// @brief Creates the singleton instance of the @ref KartParamFileManager

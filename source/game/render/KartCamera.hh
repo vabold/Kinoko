@@ -91,7 +91,7 @@ private:
     /// camera's collision check but not the other. As far as we know, this can only occur on
     /// the DS Delfino Square @ref Field::ObjectTownBridge, and there are no naturally occurring
     /// desyncs of this type.
-    const Kart::KartParam::KartCameraParam *m_camParams;
+    const Kart::KartCameraParam *m_camParams;
 
     KartCameraState m_forwardCamera;  ///< Forward camera state
     KartCameraState m_backwardCamera; ///< Rear camera state
