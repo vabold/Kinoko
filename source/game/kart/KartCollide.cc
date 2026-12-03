@@ -972,7 +972,7 @@ bool KartCollide::accumulateBodyCollision(CollisionData &colData, const Hitbox &
         const Field::CollisionInfo &colInfo) {
     if (mask.on(Field::KCLMask::WALL)) {
         if (mask.off(Field::KCLMask::FLOOR) && status().onBit(eStatus::HWG) &&
-                state()->softWallSpeed().dot(colInfo.wallNrm) < 0.3f) {
+                state()->softWallNrm().dot(colInfo.wallNrm) < 0.3f) {
             return true;
         }
 
