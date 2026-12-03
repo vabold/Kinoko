@@ -198,7 +198,7 @@ void KartSub::calcPass1() {
     auto &status = KartObjectProxy::status();
 
     if (status.onBit(eStatus::SoftWallPush)) {
-        const EGG::Vector3f &softWallSpeed = state()->softWallSpeed();
+        const EGG::Vector3f &softWallSpeed = state()->softWallNrm();
         f32 speedFactor = 5.0f;
         EGG::Vector3f effectiveSpeed;
 

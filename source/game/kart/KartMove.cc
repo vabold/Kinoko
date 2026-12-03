@@ -438,7 +438,7 @@ void KartMove::calcRespawnBoost() {
 void KartMove::calcTop() {
     f32 stabilizationFactor = 0.1f;
     m_hasLandingDir = false;
-    EGG::Vector3f inputTop = state()->top();
+    EGG::Vector3f inputTop = state()->up();
     auto &status = KartObjectProxy::status();
 
     if (status.onBit(eStatus::GroundStart) && m_nonZipperAirtime >= 3) {
