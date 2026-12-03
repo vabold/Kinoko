@@ -252,12 +252,12 @@ void KartObject::createSub() {
 }
 
 /// @addr{0x8058F20C}
-/// @brief Constructor
+/// @brief Private constructor
 /// @param param Pointer to the kart's parameters
 KartObjectBike::KartObjectBike(KartParam *param) : KartObject(param) {}
 
 /// @addr{0x8058F8B0}
-/// @brief Default virtual destructor
+/// @brief Default private virtual destructor
 KartObjectBike::~KartObjectBike() = default;
 
 /// @addr{0x8058F260}
