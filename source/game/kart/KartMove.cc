@@ -1810,7 +1810,7 @@ void KartMove::calcHopPhysics() {
 
 /// @addr{0x80579960}
 void KartMove::calcRejectRoad() {
-    m_reject.calcRejectRoad();
+    m_reject.calc();
 }
 
 /// @addr{0x80583F2C}
