@@ -110,7 +110,7 @@ void KartHalfPipe::calc() {
         } else if (status.onBit(eStatus::HalfPipeRamp)) {
             calcCollision(true);
         } else {
-            status.resetBit(eStatus::HalfpipeMidair);
+            status.resetBit(eStatus::ZipperBypassInvisWall);
         }
     }
 
@@ -145,7 +145,7 @@ void KartHalfPipe::end(bool boost) {
     }
 
     status.resetBit(eStatus::OverZipper, eStatus::ZipperTrick, eStatus::ZipperStick,
-            eStatus::HalfpipeMidair);
+            eStatus::ZipperBypassInvisWall);
 
     m_stunt = StuntType::None;
 }
@@ -226,7 +226,7 @@ void KartHalfPipe::calcTrickRot() {
 /// @addr{0x805752E8}
 /// @brief Checks for collisions with the half-pipe walls and floor
 /// @param notAirborne `true` if the kart is not airborne, `false` otherwise
-/// @details Resets the @ref eStatus::HalfpipeMidair flag in the kart's @ref Status. Performs
+/// @details Resets the @ref eStatus::ZipperBypassInvisWall flag in the kart's @ref Status. Performs
 /// a collision check to see if the kart is colliding with the half-pipe walls. If so, the kart's up
 /// vector is interpolated towards the wall normal and the kart's position is adjusted to be on the
 /// wall. Updates zipper-related @ref Status flags depending on the result of the collision check
@@ -257,7 +257,7 @@ void KartHalfPipe::calcCollision(bool notAirborne) {
         }
     }
 
-    status.resetBit(eStatus::HalfpipeMidair);
+    status.resetBit(eStatus::ZipperBypassInvisWall);
 
     EGG::Vector3f prevPos = m_prevPos + EGG::Vector3f::ey * PREVIOUS_RADIUS;
 
@@ -276,7 +276,7 @@ void KartHalfPipe::calcCollision(bool notAirborne) {
     if (move()->calcZipperCollision(WALL_RADIUS, bsp().offsetY, pos, upLocal, prevPos, &colInfoWall,
                 &maskOut, mask)) {
         if (maskOut.off(Field::KCLMask::ANY.withoutBit(Field::KColType::HalfpipeInvisibleWall))) {
-            status.setBit(eStatus::HalfpipeMidair);
+            status.setBit(eStatus::ZipperBypassInvisWall);
         }
 
         EGG::Vector3f up = move()->up();
@@ -303,7 +303,7 @@ void KartHalfPipe::calcCollision(bool notAirborne) {
         }
     }
 
-    if (!hasDriverFloorCollision || status.onBit(eStatus::HalfpipeMidair) ||
+    if (!hasDriverFloorCollision || status.onBit(eStatus::ZipperBypassInvisWall) ||
             state()->airtime() <= 5) {
         return;
     }

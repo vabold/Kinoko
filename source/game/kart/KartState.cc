@@ -236,7 +236,8 @@ void KartState::processCollisions() {
         m_up += colData.floorNrm;
         trickable = trickable || colData.bTrickable;
 
-        if (m_status.onBit(eStatus::OverZipper) && m_status.offBit(eStatus::HalfpipeMidair)) {
+        if (m_status.onBit(eStatus::OverZipper) &&
+                m_status.offBit(eStatus::ZipperBypassInvisWall)) {
             halfPipe()->end(true);
         }
     }
@@ -359,7 +360,7 @@ void KartState::processCollisions() {
         m_status.changeBit(m_trickableTimer > 0, eStatus::Trickable);
 
         if (m_status.offBit(eStatus::JumpPad)) {
-            m_status.resetBit(eStatus::JumpPadMushroomCollision);
+            m_status.resetBit(eStatus::JumpPadMushroom);
         }
 
         if (!wasTouchingGround) {
