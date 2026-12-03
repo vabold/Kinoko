@@ -2282,7 +2282,7 @@ void KartMove::calcCrushed() {
 void KartMove::calcScale() {
     m_kartScale->calc();
 
-    const EGG::Vector3f sizeScale = m_kartScale->sizeScale();
+    const EGG::Vector3f sizeScale = m_kartScale->shrinkScale();
     setScale(m_kartScale->pressScale() * sizeScale);
     m_totalScale = m_shockSpeedMultiplier;
     m_hitboxScale = std::max(sizeScale.z, m_totalScale);
@@ -2308,7 +2308,7 @@ void KartMove::applyShrink(u16 timer) {
 
     if (timer > m_shockTimer) {
         m_shockTimer = timer;
-        m_kartScale->startShrink(0);
+        m_kartScale->startShrink(false);
     }
 }
 
@@ -2331,7 +2331,7 @@ void KartMove::calcShock() {
 void KartMove::deactivateShock(bool resetSpeed) {
     status().resetBit(eStatus::Shocked);
     m_shockTimer = 0;
-    m_kartScale->endShrink(0);
+    m_kartScale->endShrink(false);
 
     if (resetSpeed) {
         m_shockSpeedMultiplier = 1.0f;
