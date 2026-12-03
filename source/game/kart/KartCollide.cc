@@ -3,6 +3,7 @@
 #include "game/kart/CollisionGroup.hh"
 #include "game/kart/KartAction.hh"
 #include "game/kart/KartBody.hh"
+#include "game/kart/KartDynamics.hh"
 #include "game/kart/KartHalfPipe.hh"
 #include "game/kart/KartMove.hh"
 #include "game/kart/KartPhysics.hh"
@@ -1088,7 +1089,7 @@ void KartCollide::calcLeanCollision(Field::KCLTypeMask *maskOut, const EGG::Vect
 
     m_smoothedBack += (back.dot(move()->smoothedUp()) - m_smoothedBack) * 0.3f;
 
-    scalar = m_smoothedBack * -physics()->fc() * 1.8f * move()->totalScale();
+    scalar = m_smoothedBack * -physics()->halfLength() * 1.8f * move()->totalScale();
     scaledPos += scalar * back;
 
     bool collide = Field::CollisionDirector::Instance()->checkSphereCachedPartialPush(radius,

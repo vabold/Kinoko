@@ -3,6 +3,7 @@
 #include "game/kart/KartAction.hh"
 #include "game/kart/KartBody.hh"
 #include "game/kart/KartCollide.hh"
+#include "game/kart/KartDynamics.hh"
 #include "game/kart/KartMove.hh"
 #include "game/kart/KartObject.hh"
 #include "game/kart/KartPhysics.hh"
