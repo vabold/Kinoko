@@ -171,7 +171,7 @@ private:
     const u16 m_bspWheelIdx;      ///< Index of this tire in the BSP's array of wheels
     const u16 m_wheelIdx;         ///< Index of this tire in the kart's array of wheels
     EGG::Vector3f m_topmostPos;   ///< World position of the top of the suspension
-    f32 m_maxTravelScaled;     ///< @ref BSP::Wheel::maxTravel scaled by @ref KartSub::m_someScale
+    f32 m_maxTravelScaled;     ///< @ref BSP::Wheel::maxTravel scaled by @ref KartSub::m_suspScale
     EGG::Vector3f m_bottomDir; ///< The "down" direction along the suspension axis
 
     /// @brief @ref m_bottomDir before applying the wheel matrix

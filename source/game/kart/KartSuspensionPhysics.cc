@@ -4,6 +4,7 @@
 #include "game/kart/KartBody.hh"
 #include "game/kart/KartCollide.hh"
 #include "game/kart/KartDynamics.hh"
+#include "game/kart/KartMove.hh"
 #include "game/kart/KartState.hh"
 #include "game/kart/KartSub.hh"
 #include "game/kart/KartTire.hh"
@@ -80,14 +81,14 @@ void WheelPhysics::reset() {
 /// @param vehicleMovement The movement of the vehicle to account for in the wheel's position
 /// @details Sets @ref m_suspTravel to the projection of the wheel's displacement along the
 /// suspension axis, clamped between 0 and the maximum travel distance defined by @ref
-/// BSP::Wheel::maxTravel scaled by @ref KartSub::m_someScale. Updates the wheel's position and
+/// BSP::Wheel::maxTravel scaled by @ref KartSub::m_suspScale. Updates the wheel's position and
 /// relative velocity accordingly. @ref m_relVel is additionally adjusted to account for the kart's
 /// internal velocity, moving object velocity, moving road velocity, and collision displacement.
 /// Adds the resulting @ref m_relVel to the @ref CollisionData of @ref m_hitboxGroup. Updates @ref
 /// m_lastPos and @ref m_lastTopDiff to reflect this frame's wheel position and suspension travel.
 void WheelPhysics::realign(const EGG::Vector3f &bottom, const EGG::Vector3f &vehicleMovement) {
     const EGG::Vector3f topmostPos = m_topmostPos + vehicleMovement;
-    f32 maxTravel = m_bspWheel->maxTravel * sub()->someScale();
+    f32 maxTravel = m_bspWheel->maxTravel * sub()->suspScale();
     m_suspTravel = std::clamp(bottom.dot(m_pos - topmostPos), 0.0f, maxTravel);
     m_pos = topmostPos + m_suspTravel * bottom;
     m_relVel = m_pos - m_lastPos;
@@ -266,7 +267,7 @@ void KartSuspensionPhysics::setInitialState() {
 /// collision should not be skipped (indicated via @ref eStatus::SkipWheelCalc), calls @ref
 /// WheelPhysics::calcCollision() and updates @ref m_topmostPos.
 void KartSuspensionPhysics::calcCollision(const EGG::Vector3f &gravity, const EGG::Matrix34f &mat) {
-    m_maxTravelScaled = m_bspWheel->maxTravel * sub()->someScale();
+    m_maxTravelScaled = m_bspWheel->maxTravel * sub()->suspScale();
 
     EGG::Vector3f topmostRelPos = m_bspWheel->springTop * scale();
     if (m_tireType == TireType::KartReflected) {
@@ -276,7 +277,7 @@ void KartSuspensionPhysics::calcCollision(const EGG::Vector3f &gravity, const EG
     const EGG::Vector3f topmostPos = mat.ps_multVector(topmostRelPos);
     m_bottomDir = mat.multVector33(m_localBottomDir);
 
-    f32 y_down = m_tirePhysics->suspTravel() + 5.0f * sub()->someScale();
+    f32 y_down = m_tirePhysics->suspTravel() + 5.0f * sub()->suspScale();
     m_tirePhysics->setSuspTravel(std::clamp(y_down, 0.0f, m_maxTravelScaled));
     m_tirePhysics->setColVel(10.0f * gravity);
     m_tirePhysics->setPos(topmostPos + m_tirePhysics->suspTravel() * m_bottomDir);
