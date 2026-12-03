@@ -197,9 +197,9 @@ void KartJump::setAngle(const EGG::Vector3f &left) {
         return;
     }
 
-    f32 vel1YDot = m_move->vel1Dir().dot(EGG::Vector3f::ey);
-    EGG::Vector3f vel1YCross = m_move->vel1Dir().cross(EGG::Vector3f::ey);
-    f32 pitch = EGG::Mathf::abs(EGG::Mathf::atan2(vel1YCross.length(), vel1YDot));
+    f32 intVelUp = m_move->intVelDir().dot(EGG::Vector3f::ey);
+    EGG::Vector3f intVelRight = m_move->intVelDir().cross(EGG::Vector3f::ey);
+    f32 pitch = EGG::Mathf::abs(EGG::Mathf::atan2(intVelRight.length(), intVelUp));
     f32 angle = 90.0f - (pitch * RAD2DEG);
     u32 weightClass = static_cast<u32>(param()->stats().weightClass);
     f32 targetAngle = ANGLE_PROPERTIES[weightClass][static_cast<u32>(m_variant)].maxAngle;
@@ -217,7 +217,7 @@ void KartJump::setAngle(const EGG::Vector3f &left) {
     EGG::Matrix34f nextDir;
     nextDir.setAxisRotation(-rotAngle * DEG2RAD, left);
     m_move->setDir(nextDir.ps_multVector(m_move->dir()));
-    m_move->setVel1Dir(m_move->dir());
+    m_move->setIntVelDir(m_move->dir());
 }
 
 /// @addr{0x80575EE8}

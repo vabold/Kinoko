@@ -368,7 +368,7 @@ void KartState::processCollisions() {
         }
 
         if (m_status.onBit(eStatus::InATrick) && jump()->trickDelay() == 0) {
-            move()->landTrick();
+            move()->calcTrickBoost();
             dynamics()->setForceUpright(true);
             jump()->end();
         }

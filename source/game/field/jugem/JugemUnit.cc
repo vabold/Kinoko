@@ -282,13 +282,13 @@ void JugemUnit::setPosFromTransform(const EGG::Matrix34f &mat) {
 /// @param v The vector in Lakitu's local space to be transformed to world space
 /// @return The transformed vector in world space
 EGG::Vector3f JugemUnit::transformLocalToWorldUpright(const EGG::Vector3f &v) const {
-    const EGG::Vector3f &vel1Dir = m_kartObj->move()->vel1Dir();
+    const EGG::Vector3f &intVelDir = m_kartObj->move()->intVelDir();
     const EGG::Quatf &mainRot = m_kartObj->mainRot();
 
     EGG::Vector3f kartForward = mainRot.rotateVector(EGG::Vector3f::ez);
     const EGG::Vector3f &pos = m_kartObj->pos();
     EGG::Vector3f up = EGG::Vector3f::ey;
-    EGG::Vector3f forward = vel1Dir + kartForward;
+    EGG::Vector3f forward = intVelDir + kartForward;
     forward.normalise2();
     EGG::Vector3f right = up.cross(forward);
     right.normalise2();

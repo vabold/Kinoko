@@ -98,7 +98,7 @@ void KartHalfPipe::calc() {
             sideRot.makeVectorRotation(side, velNorm);
             sideRot = sideRot.multSwap(mainRot()).multSwap(m_launchRot);
 
-            f32 t = move()->calcSlerpRate(DEG2RAD360, mainRot(), sideRot);
+            f32 t = KartMove::CalcSlerpRate(DEG2RAD360, mainRot(), sideRot);
             EGG::Quatf slerp = mainRot().slerpTo(sideRot, t);
             dynamics()->setFullRot(slerp);
             dynamics()->setMainRot(slerp);
@@ -141,7 +141,7 @@ void KartHalfPipe::end(bool boost) {
 
     if (overZipper) {
         move()->setDir(mainRot().rotateVector(EGG::Vector3f::ez));
-        move()->setVel1Dir(move()->dir());
+        move()->setIntVelDir(move()->dir());
     }
 
     status.resetBit(eStatus::OverZipper, eStatus::ZipperTrick, eStatus::ZipperStick,
@@ -290,7 +290,7 @@ void KartHalfPipe::calcCollision(bool notAirborne) {
 
         dynamics()->setPos(newPos);
         move()->setDir(move()->dir().perpInPlane(move()->up(), true));
-        move()->setVel1Dir(move()->dir());
+        move()->setIntVelDir(move()->dir());
 
         if (overZipper) {
             status.setBit(eStatus::ZipperStick);

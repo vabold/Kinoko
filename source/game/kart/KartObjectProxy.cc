@@ -478,7 +478,7 @@ f32 KartObjectProxy::speedRatioCapped() const {
 /// is currently in a respawn boost
 /// @return `true` if the kart is in the "post respawn" state, `false` otherwise
 bool KartObjectProxy::isPostRespawn() const {
-    return move()->respawnTimer() > 0 || move()->respawnPostLandTimer() > 0;
+    return move()->respawnBoostTimer() > 0 || move()->respawnPostLandTimer() > 0;
 }
 
 /// @addr{0x805911A8}
