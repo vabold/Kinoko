@@ -121,7 +121,7 @@ void KartSub::calcPass0() {
         resetPhysics();
         state()->reset();
         move()->setTurnParams();
-        move()->calcRespawnStart();
+        move()->calcRespawnTrigger();
     }
 
     physics()->setPos(dynamics()->pos());
@@ -332,7 +332,7 @@ void KartSub::calcPass1() {
             suspensionPhysics(wheelIdx)->calcSuspension(forward, vehicleCompensation);
         }
 
-        move()->calcHopPhysics();
+        move()->calcHop();
     }
 
     if (status.onBit(eStatus::CollidingOffroad)) {

@@ -167,7 +167,7 @@ bool KartReject::calcRejection() {
 
         EGG::Vector3f newDir = move()->lastDir().perpInPlane(move()->smoothedUp(), true);
         move()->setDir(newDir);
-        move()->setVel1Dir(newDir);
+        move()->setIntVelDir(newDir);
 
         return true;
     }
