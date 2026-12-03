@@ -261,20 +261,20 @@ void KartHalfPipe::calcCollision(bool notAirborne) {
 
     EGG::Vector3f prevPos = m_prevPos + EGG::Vector3f::ey * PREVIOUS_RADIUS;
 
-    bool hasDriverFloorCollision = move()->calcZipperCollision(LANDING_RADIUS, bsp().initialYPos,
-            pos, upLocal, prevPos, &colInfoFloor, &maskOut, Field::KCLMask::DRIVER_FLOOR);
+    bool hasDriverFloorCollision = move()->calcZipperCollision(LANDING_RADIUS, bsp().offsetY, pos,
+            upLocal, prevPos, &colInfoFloor, &maskOut, Field::KCLMask::DRIVER_FLOOR);
 
     prevPos = hasDriverFloorCollision ? EGG::Vector3f::inf : prevPos;
 
     if (overZipper) {
-        if (!move()->calcZipperCollision(MIDAIR_RADIUS, bsp().initialYPos, pos, upLocal, prevPos,
+        if (!move()->calcZipperCollision(MIDAIR_RADIUS, bsp().offsetY, pos, upLocal, prevPos,
                     &colInfoWall, &maskOut, mask)) {
             mask.set(Field::KCLMask::DRIVER_WALL);
         }
     }
 
-    if (move()->calcZipperCollision(WALL_RADIUS, bsp().initialYPos, pos, upLocal, prevPos,
-                &colInfoWall, &maskOut, mask)) {
+    if (move()->calcZipperCollision(WALL_RADIUS, bsp().offsetY, pos, upLocal, prevPos, &colInfoWall,
+                &maskOut, mask)) {
         if (maskOut.off(Field::KCLMask::ANY.withoutBit(Field::KColType::HalfpipeInvisibleWall))) {
             status.setBit(eStatus::HalfpipeMidair);
         }
@@ -283,7 +283,7 @@ void KartHalfPipe::calcCollision(bool notAirborne) {
         move()->setUp(up + (colInfoWall.wallNrm - up) * UP_INTERP_RATE);
         move()->setSmoothedUp(move()->up());
 
-        f32 yScale = bsp().initialYPos * scale().y;
+        f32 yScale = bsp().offsetY * scale().y;
         EGG::Vector3f newPos = pos + colInfoWall.tangentOff + -WALL_RADIUS * colInfoWall.wallNrm +
                 yScale * upLocal;
         newPos.y += move()->hopPosY();

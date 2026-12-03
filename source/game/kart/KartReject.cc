@@ -131,7 +131,7 @@ bool KartReject::calcRejection() {
             radius = -radius;
             colInfo.tangentOff += worldPos;
 
-            f32 yOffset = bsp().initialYPos * scale().y;
+            f32 yOffset = bsp().offsetY * scale().y;
             f32 speedScalar = bVar15 ?
                     1.0f :
                     static_cast<f32>(static_cast<f64>(EGG::Mathf::abs(speed()) * 0.01f) - 0.3);
