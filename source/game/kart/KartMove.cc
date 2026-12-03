@@ -1,5 +1,6 @@
 #include "KartMove.hh"
 
+#include "game/kart/CollisionGroup.hh"
 #include "game/kart/KartAction.hh"
 #include "game/kart/KartCollide.hh"
 #include "game/kart/KartDynamics.hh"
