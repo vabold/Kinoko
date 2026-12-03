@@ -92,7 +92,7 @@ void KartMove::calcTurn() {
 
     if (status.offBit(eStatus::Hop) || m_hopStickX == 0) {
         m_rawTurn = -state()->stickX();
-        if (status.onBit(eStatus::JumpPadMushroomCollision)) {
+        if (status.onBit(eStatus::JumpPadMushroom)) {
             m_rawTurn *= 0.35f;
         } else if (status.onBit(eStatus::AirtimeOver20)) {
             m_rawTurn *= 0.01f;
@@ -554,8 +554,7 @@ void KartMove::calcDirs() {
             (((status.onBit(eStatus::TouchingGround) || status.offBit(eStatus::RampBoost) ||
                       !m_jump->isBoostRampEnabled()) &&
                      status.offBit(eStatus::JumpPad) && state()->airtime() <= 5) ||
-                    status.onBit(eStatus::JumpPadMushroomCollision,
-                            eStatus::NoSparkInvisibleWall))) {
+                    status.onBit(eStatus::JumpPadMushroom, eStatus::NoSparkInvisibleWall))) {
         EGG::Vector3f local_94 = local_88;
         if (status.onBit(eStatus::Hop)) {
             local_94 = m_hopDir;
@@ -850,15 +849,15 @@ bool KartMove::calcPreDrift() {
     if (status.offBit(eStatus::TouchingGround, eStatus::Hop, eStatus::DriftManual)) {
         if (status.onBit(eStatus::StickLeft, eStatus::StickRight)) {
             if (status.offBit(eStatus::DriftInput)) {
-                status.resetBit(eStatus::SlipdriftCharge);
-            } else if (status.offBit(eStatus::SlipdriftCharge)) {
+                status.resetBit(eStatus::SlipdriftBuffered);
+            } else if (status.offBit(eStatus::SlipdriftBuffered)) {
                 if (m_hopStickX == 0) {
                     if (status.onBit(eStatus::StickRight)) {
                         m_hopStickX = -1;
                     } else if (status.onBit(eStatus::StickLeft)) {
                         m_hopStickX = 1;
                     }
-                    status.setBit(eStatus::SlipdriftCharge);
+                    status.setBit(eStatus::SlipdriftBuffered);
                     onHop();
                 }
             }
@@ -876,11 +875,11 @@ bool KartMove::calcPreDrift() {
         if (m_hopFrame < 3) {
             ++m_hopFrame;
         }
-    } else if (status.onBit(eStatus::SlipdriftCharge)) {
+    } else if (status.onBit(eStatus::SlipdriftBuffered)) {
         m_hopFrame = 0;
     }
 
-    return status.onBit(eStatus::Hop, eStatus::SlipdriftCharge);
+    return status.onBit(eStatus::Hop, eStatus::SlipdriftBuffered);
 }
 
 /// @stage All
@@ -906,7 +905,7 @@ void KartMove::clearDrift() {
     m_smtCharge = 0;
     m_mtCharge = 0;
     m_outsideDriftBonus = 0.0f;
-    status().resetBit(eStatus::Hop, eStatus::SlipdriftCharge, eStatus::DriftManual,
+    status().resetBit(eStatus::Hop, eStatus::SlipdriftBuffered, eStatus::DriftManual,
             eStatus::DriftAuto);
     m_autoDriftAngle = 0.0f;
     m_hopStickX = 0;
@@ -1022,8 +1021,8 @@ void KartMove::calcManualDrift() {
 
         if (status.offBit(eStatus::TouchingGround) &&
                 param()->stats().driftType != KartParam::Stats::DriftType::Inside_Drift_Bike &&
-                status.offBit(eStatus::JumpPadMushroomCollision) &&
-                status.onBit(eStatus::DriftManual, eStatus::SlipdriftCharge) &&
+                status.offBit(eStatus::JumpPadMushroom) &&
+                status.onBit(eStatus::DriftManual, eStatus::SlipdriftBuffered) &&
                 m_flags.onBit(eFlags::LaunchBoost)) {
             const EGG::Vector3f up = dynamics()->mainRot().rotateVector(EGG::Vector3f::ey);
             EGG::Vector3f driftRej = m_outsideDriftLastDir.rej(up);
@@ -1045,7 +1044,7 @@ void KartMove::calcManualDrift() {
 
     // TODO: Is this backwards/inverted?
     if (((status.offBit(eStatus::Hop) || m_hopFrame < 3) &&
-                status.offBit(eStatus::SlipdriftCharge)) ||
+                status.offBit(eStatus::SlipdriftBuffered)) ||
             (status.onBit(eStatus::InAction) || status.offBit(eStatus::TouchingGround))) {
         if (canHop()) {
             hop();
@@ -1119,7 +1118,7 @@ void KartMove::startManualDrift() {
         m_outsideDriftAngle = std::clamp(m_outsideDriftAngle, -60.0f, 60.0f);
     }
 
-    status.resetBit(eStatus::Hop, eStatus::SlipdriftCharge);
+    status.resetBit(eStatus::Hop, eStatus::SlipdriftBuffered);
 
     if (status.offBit(eStatus::DriftInput)) {
         return;
@@ -1199,7 +1198,7 @@ void KartMove::controlOutsideDriftAngle() {
 void KartMove::calcRotation() {
     f32 turn;
     auto &status = KartObjectProxy::status();
-    bool drifting = state()->isDrifting() && status.offBit(eStatus::JumpPadMushroomCollision);
+    bool drifting = state()->isDrifting() && status.offBit(eStatus::JumpPadMushroom);
     bool autoDrift = status.onBit(eStatus::AutoDrift);
     const auto &stats = param()->stats();
 
@@ -1268,7 +1267,7 @@ void KartMove::calcRotation() {
         if (status.offBit(eStatus::TouchingGround)) {
             if (status.onBit(eStatus::RampBoost) && m_jump->isBoostRampEnabled()) {
                 turn = 0.0f;
-            } else if (status.offBit(eStatus::JumpPadMushroomCollision)) {
+            } else if (status.offBit(eStatus::JumpPadMushroom)) {
                 u32 airtime = state()->airtime();
                 if (airtime >= 70) {
                     turn = 0.0f;
@@ -2059,7 +2058,7 @@ void KartMove::tryStartJumpPad() {
 
     if (jumpPadVariant == 4) {
         status.setBit(eStatus::JumpPadMushroomTrigger, eStatus::JumpPadMushroomVelYInc,
-                eStatus::JumpPadMushroomCollision);
+                eStatus::JumpPadMushroom);
     } else {
         EGG::Vector3f extVel = dynamics()->extVel();
         EGG::Vector3f totalForce = dynamics()->totalForce();

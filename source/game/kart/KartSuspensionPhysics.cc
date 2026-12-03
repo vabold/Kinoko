@@ -131,7 +131,7 @@ void WheelPhysics::calcCollision(const EGG::Vector3f &bottom, const EGG::Vector3
         scalar = 0.3f * (nextRadius * move()->leanRot()) * move()->totalScale();
         center += scalar * bodyRight();
 
-        if (status.onBit(eStatus::HalfpipeMidair, eStatus::InCannon)) {
+        if (status.onBit(eStatus::ZipperBypassInvisWall, eStatus::InCannon)) {
             m_hitboxGroup->collisionData().reset();
         } else {
             m_hitboxGroup->setHitboxScale(move()->totalScale());
