@@ -1,5 +1,6 @@
 #include "KartSub.hh"
 
+#include "game/kart/CollisionGroup.hh"
 #include "game/kart/KartAction.hh"
 #include "game/kart/KartBody.hh"
 #include "game/kart/KartCollide.hh"
@@ -300,7 +301,7 @@ void KartSub::calcPass1() {
 
             for (u16 wheelIdx = 0; wheelIdx < tireCount(); ++wheelIdx) {
                 const WheelPhysics *wheelPhysics = tirePhysics(wheelIdx);
-                if (wheelPhysics->_74() == 0.0f) {
+                if (wheelPhysics->isOvertravel() == 0.0f) {
                     continue;
                 }
 
