@@ -103,12 +103,11 @@ void MapdataStartPoint::findKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &an
 MapdataStartPointAccessor::MapdataStartPointAccessor(const MapSectionHeader *header)
     : MapdataAccessorBase<MapdataStartPoint, MapdataStartPoint::SData>(header) {
     if (CourseMap::Instance()->version() > 1830) {
-        init(reinterpret_cast<const MapdataStartPoint::SData *>(m_sectionHeader + 1),
-                parse<u16>(m_sectionHeader->count));
+        init(sectionData(), sectionCount());
     } else {
-        init(reinterpret_cast<const MapdataStartPoint::SData *>(
-                     reinterpret_cast<const u8 *>(m_sectionHeader + 4)),
-                1);
+        // In version 1830 and earlier, the section has no entry count in the header. The single
+        // entry starts at offset 4.
+        init(reinterpret_cast<const MapdataStartPoint::SData *>(&header->count), 1);
     }
 }
 

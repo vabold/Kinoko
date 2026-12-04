@@ -43,10 +43,9 @@ void MapdataCheckPath::findDepth(s8 depth, const MapdataCheckPathAccessor &acces
 /// @addr{Inlined in 0x8051377C}
 MapdataCheckPathAccessor::MapdataCheckPathAccessor(const MapSectionHeader *header)
     : MapdataAccessorBase<MapdataCheckPath, MapdataCheckPath::SData>(header) {
-    init(reinterpret_cast<const MapdataCheckPath::SData *>(m_sectionHeader + 1),
-            parse<u16>(m_sectionHeader->count));
+    init(sectionData(), sectionCount());
 
-    if (m_entryCount == 0) {
+    if (empty()) {
         return;
     }
 

@@ -19,8 +19,7 @@ void MapdataCannonPoint::read(EGG::Stream &stream) {
 /// @addr{Inlined at 0x80512FA4}
 MapdataCannonPointAccessor::MapdataCannonPointAccessor(const MapSectionHeader *header)
     : MapdataAccessorBase<MapdataCannonPoint, MapdataCannonPoint::SData>(header) {
-    init(reinterpret_cast<const MapdataCannonPoint::SData *>(m_sectionHeader + 1),
-            parse<u16>(m_sectionHeader->count));
+    init(sectionData(), sectionCount());
 }
 
 MapdataCannonPointAccessor::~MapdataCannonPointAccessor() = default;
