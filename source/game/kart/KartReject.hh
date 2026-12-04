@@ -26,11 +26,11 @@ public:
 
     void reset();
     void calc();
-    bool calcRejection();
 
 private:
     bool calcCollision(Field::CollisionInfo &colInfo, Field::KCLTypeMask mask,
             EGG::Vector3f &tangentOff);
+    bool calcRejection();
 
     f32 m_rejectSign; ///< Direction of the current rejection
 };

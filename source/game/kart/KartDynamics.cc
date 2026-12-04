@@ -18,24 +18,6 @@ KartDynamics::KartDynamics() {
 /// @brief Default virtual destructor
 KartDynamics::~KartDynamics() = default;
 
-/// @brief Called when the vehicle should ignore pitch changes due to torque and become upright
-/// @details This is a nop for karts.
-void KartDynamics::forceUpright() {}
-
-/// @addr{0x805B5B68}
-/// @brief Responsible for stabilizing the vehicle by rotating it upwards
-/// @details Rotates the kart up towards the world up vector
-void KartDynamics::stabilize() {
-    EGG::Vector3f top = m_mainRot.rotateVector(EGG::Vector3f::ey);
-    if (EGG::Mathf::abs(top.dot(m_up)) >= 0.9999f) {
-        return;
-    }
-
-    EGG::Quatf q;
-    q.makeVectorRotation(top, m_up);
-    m_mainRot = m_mainRot.slerpTo(q.multSwap(m_mainRot), m_stabilizationFactor);
-}
-
 /// @addr{0x805B4B54}
 /// @brief Initializes the kart's dynamics to default values
 /// @details Initializes all position and velocity vectors to zero. Sets @ref m_speedNorm to zero.
@@ -287,6 +269,25 @@ EGG::Matrix34f KartDynamics::calcWorldInvInertiaTensor() const {
     rotMat.makeQ(m_mainRot);
     EGG::Matrix34f tmp = rotMat.multiplyTo(m_invInertiaTensor);
     return tmp.multiplyTo(rotMat.transpose());
+}
+
+/// @addr{0x805B5B64}
+/// @brief Called when the vehicle should ignore pitch changes due to torque and become upright
+/// @details This is a nop for karts.
+void KartDynamics::forceUpright() {}
+
+/// @addr{0x805B5B68}
+/// @brief Responsible for stabilizing the vehicle by rotating it upwards
+/// @details Rotates the kart up towards the world up vector
+void KartDynamics::stabilize() {
+    EGG::Vector3f top = m_mainRot.rotateVector(EGG::Vector3f::ey);
+    if (EGG::Mathf::abs(top.dot(m_up)) >= 0.9999f) {
+        return;
+    }
+
+    EGG::Quatf q;
+    q.makeVectorRotation(top, m_up);
+    m_mainRot = m_mainRot.slerpTo(q.multSwap(m_mainRot), m_stabilizationFactor);
 }
 
 /// @brief Default constructor

@@ -45,12 +45,6 @@ public:
         m_halfPipeInvisibilityTimer = val;
     }
 
-    /// @brief Sets the trickable grace period timer
-    /// @param val The value to set the trickable grace period timer to
-    void setTrickableTimer(s16 val) {
-        m_trickableTimer = val;
-    }
-
     /// @endSetters
 
     /// @beginGetters

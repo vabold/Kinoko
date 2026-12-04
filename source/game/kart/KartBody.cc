@@ -90,6 +90,11 @@ KartBodyKart::~KartBodyKart() {
     EGG::egg_delete(m_physics);
 }
 
+/// @addr{0x8056CDC4}
+/// @copydoc KartBody::setParams()
+/// @details No-op since we do not need to set any display-related parameters for karts.
+void KartBodyKart::setParams(const KartParam::KartDisp &, const KartParam::BikeDisp &) {}
+
 /// @addr{0x8056D858}
 /// @brief Constructor
 /// @param physics Pointer to the kart's physics subsystem
@@ -124,9 +129,7 @@ EGG::Matrix34f KartBodyBike::wheelMatrix(u16 wheelIdx, const EGG::Matrix34f &bod
 }
 
 /// @addr{0x8056D970}
-/// @copybrief KartBody::setParams()
-/// @param kartDisp Unused for bikes
-/// @param bikeDisp Parsed display parameters for bikes
+/// @copydoc KartBody::setParams()
 /// @details Caches the handlebar position and computes the handlebar rotation matrix for later use
 /// in @ref wheelMatrix().
 void KartBodyBike::setParams(const KartParam::KartDisp & /*kartDisp*/,

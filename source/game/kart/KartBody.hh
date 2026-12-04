@@ -19,12 +19,6 @@ public:
 
     [[nodiscard]] virtual EGG::Matrix34f wheelMatrix(u16 wheelIdx, const EGG::Matrix34f &bodyMat);
 
-    /// @brief Virtual function to set display-related parameters for karts/bikes
-    /// @param kartDisp Parsed display parameters for karts
-    /// @param bikeDisp Parsed display parameters for bikes
-    virtual void setParams(const KartParam::KartDisp &kartDisp,
-            const KartParam::BikeDisp &bikeDisp) = 0;
-
     void init(const KartParam::KartDisp &kartDisp, const KartParam::BikeDisp &bikeDisp);
     void reset();
     void calcSinkDepth();
@@ -63,6 +57,13 @@ protected:
     f32 m_leanAngle;       ///< Lean angle of the kart incurred from drifting, SSMT, or burnout
     f32 m_sinkDepth;       ///< Current smoothed vehicle offset applied downward into collision
     f32 m_targetSinkDepth; ///< Maximum vehicle offset applied downward into collision
+
+private:
+    /// @brief Sets display-related parameters for the vehicle
+    /// @param kartDisp Parsed display parameters for karts
+    /// @param bikeDisp Parsed display parameters for bikes
+    virtual void setParams(const KartParam::KartDisp &kartDisp,
+            const KartParam::BikeDisp &bikeDisp) = 0;
 };
 
 /// @brief Represents the body of a kart
@@ -71,10 +72,9 @@ public:
     KartBodyKart(KartPhysics *physics);
     ~KartBodyKart() override;
 
-    /// @addr{0x8056CDC4}
-    /// @copybrief KartBody::setParams()
-    /// @details No-op since we do not need to set any display-related parameters for karts.
-    void setParams(const KartParam::KartDisp &, const KartParam::BikeDisp &) override {}
+private:
+    void setParams(const KartParam::KartDisp &kartDisp,
+            const KartParam::BikeDisp &bikeDisp) override;
 };
 
 /// @brief Represents the body of a bike
@@ -86,10 +86,11 @@ public:
     ~KartBodyBike() override;
 
     [[nodiscard]] EGG::Matrix34f wheelMatrix(u16 wheelIdx, const EGG::Matrix34f &bodyMat) override;
+
+private:
     void setParams(const KartParam::KartDisp &kartDisp,
             const KartParam::BikeDisp &bikeDisp) override;
 
-private:
     EGG::Vector3f m_handlePos; ///< Relative position of the handlebars
 
     /// @brief The rotation of the handlebar

@@ -49,8 +49,6 @@ public:
     void findCollision();
     void calcRebound();
     void calcFloorEffect();
-    void calcTriggers(Field::KCLTypeMask *mask);
-    void calcFallBoundary(Field::KCLTypeMask *mask, bool shortBoundary);
     void calcBeforeRespawnAndShrink();
     void activateOob(bool detachCamera, Field::KCLTypeMask *mask, bool somethingCPU,
             bool somethingBullet);
@@ -213,6 +211,8 @@ private:
             const EGG::Vector3f &posRel, s32 count);
     void calcLeanCollision(Field::KCLTypeMask *maskOut, const EGG::Vector3f &pos, bool checkDir);
     void calcSideCollision(CollisionData &colData, Hitbox &hitbox, Field::CollisionInfo *colInfo);
+    void calcTriggers(Field::KCLTypeMask *mask);
+    void calcFallBoundary(Field::KCLTypeMask *mask, bool shortBoundary);
     void calcPoleTimer();
     void processBody(CollisionData &colData, Hitbox &hitbox, Field::CollisionInfo *colInfo,
             const Field::KCLTypeMask &mask);

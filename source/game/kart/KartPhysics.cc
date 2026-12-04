@@ -150,7 +150,7 @@ void KartPhysics::decayMovingRoadVel(f32 floorScalar, f32 airScalar, bool floor)
 KartPhysics *KartPhysics::Create(const KartParam &param) {
     KartPhysics *physics = EGG::egg_new<KartPhysics>(param.isBike());
     const BSP &bsp = param.bsp();
-    physics->setHalfLength(physics->hitboxGroup()->initHitboxes(bsp.hitboxes));
+    physics->m_halfLength = physics->hitboxGroup()->initHitboxes(bsp.hitboxes);
     physics->dynamics()->setBspParams(bsp.angVel0Factor, bsp.cuboids[0], bsp.cuboids[1], false);
 
     return physics;
