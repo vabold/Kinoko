@@ -24,8 +24,7 @@ void MapdataGeoObj::read(EGG::Stream &stream) {
 
 MapdataGeoObjAccessor::MapdataGeoObjAccessor(const MapSectionHeader *header)
     : MapdataAccessorBase<MapdataGeoObj, MapdataGeoObj::SData>(header) {
-    init(reinterpret_cast<const MapdataGeoObj::SData *>(m_sectionHeader + 1),
-            parse<u16>(m_sectionHeader->count));
+    init(sectionData(), sectionCount());
 }
 
 MapdataGeoObjAccessor::~MapdataGeoObjAccessor() = default;

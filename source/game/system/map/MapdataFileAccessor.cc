@@ -18,7 +18,7 @@ const MapSectionHeader *MapdataFileAccessor::findSection(u32 signature) const {
         const MapSectionHeader *header =
                 reinterpret_cast<const MapSectionHeader *>(reinterpret_cast<const u8 *>(m_rawData) +
                         parse<u16>(m_rawData->headerSize) + parse<u32>(m_sectionDef[i]));
-        if (parse<u32>(header->magic) == signature) {
+        if (parse<u32>(header->sectionName) == signature) {
             sectionPtr = header;
             break;
         }

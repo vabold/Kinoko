@@ -18,8 +18,7 @@ void MapdataJugemPoint::read(EGG::Stream &stream) {
 /// @addr{Inlined at 0x805130C4}
 MapdataJugemPointAccessor::MapdataJugemPointAccessor(const MapSectionHeader *header)
     : MapdataAccessorBase<MapdataJugemPoint, MapdataJugemPoint::SData>(header) {
-    init(reinterpret_cast<const MapdataJugemPoint::SData *>(m_sectionHeader + 1),
-            parse<u16>(m_sectionHeader->count));
+    init(sectionData(), sectionCount());
 }
 
 MapdataJugemPointAccessor::~MapdataJugemPointAccessor() = default;

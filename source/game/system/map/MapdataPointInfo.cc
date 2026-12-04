@@ -36,24 +36,21 @@ void MapdataPointInfo::read(EGG::RamStream &stream) {
 /// @addr{0x80515D3C}
 MapdataPointInfoAccessor::MapdataPointInfoAccessor(const MapSectionHeader *header)
     : MapdataAccessorBase<MapdataPointInfo, MapdataPointInfo::SData>(header) {
-    init(reinterpret_cast<const MapdataPointInfo::SData *>(m_sectionHeader + 1),
-            parse<u16>(m_sectionHeader->count));
+    init(sectionData(), sectionCount());
 }
 
 MapdataPointInfoAccessor::~MapdataPointInfoAccessor() = default;
 
 void MapdataPointInfoAccessor::init(const MapdataPointInfo::SData *start, u16 count) {
     if (count != 0) {
-        m_entryCount = count;
-        m_entries = static_cast<MapdataPointInfo **>(
-                EGG::egg_alloc(count * sizeof(MapdataPointInfo *)));
+        m_entries.reserve(count);
     }
 
     uintptr_t data = reinterpret_cast<uintptr_t>(start);
 
     for (u16 i = 0; i < count; ++i) {
-        m_entries[i] =
-                EGG::egg_new<MapdataPointInfo>(reinterpret_cast<MapdataPointInfo::SData *>(data));
+        m_entries.push_back(
+                EGG::egg_new<MapdataPointInfo>(reinterpret_cast<MapdataPointInfo::SData *>(data)));
         data += m_entries[i]->pointCount() * sizeof(MapdataPointInfo::Point) +
                 offsetof(MapdataPointInfo::SData, points);
     }

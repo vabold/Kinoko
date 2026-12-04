@@ -212,9 +212,7 @@ bool MapdataCheckPoint::checkDistanceRatio(const LinkedCheckpoint &next, const E
 
 MapdataCheckPointAccessor::MapdataCheckPointAccessor(const MapSectionHeader *header)
     : MapdataAccessorBase<MapdataCheckPoint, MapdataCheckPoint::SData>(header) {
-    MapdataAccessorBase::init(
-            reinterpret_cast<const MapdataCheckPoint::SData *>(m_sectionHeader + 1),
-            parse<u16>(m_sectionHeader->count));
+    MapdataAccessorBase::init(sectionData(), sectionCount());
     init();
 }
 

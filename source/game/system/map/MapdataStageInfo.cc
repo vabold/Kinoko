@@ -13,8 +13,7 @@ void MapdataStageInfo::read(EGG::Stream & /*stream*/) {}
 
 MapdataStageInfoAccessor::MapdataStageInfoAccessor(const MapSectionHeader *header)
     : MapdataAccessorBase<MapdataStageInfo, MapdataStageInfo::SData>(header) {
-    init(reinterpret_cast<const MapdataStageInfo::SData *>(m_sectionHeader + 1),
-            parse<u16>(m_sectionHeader->count));
+    init(sectionData(), sectionCount());
 }
 
 MapdataStageInfoAccessor::~MapdataStageInfoAccessor() = default;
