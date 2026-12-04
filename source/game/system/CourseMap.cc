@@ -129,7 +129,7 @@ s16 CourseMap::findRecursiveSector(const EGG::Vector3f &pos, s16 depth, bool sea
         }
 
         // Stop if current checkpoint is a KCP
-        if (checkpoint->checkArea() >= 0) {
+        if (checkpoint->type() >= 0) {
             return -1;
         }
 
@@ -158,7 +158,7 @@ s16 CourseMap::findRecursiveSector(const EGG::Vector3f &pos, s16 depth, bool sea
     }
 
     // Stop if current checkpoint is a KCP (skipped for online players, but they aren't supported)
-    if (checkpoint->checkArea() >= 0) {
+    if (checkpoint->type() >= 0) {
         return -1;
     }
 
