@@ -3,7 +3,6 @@
 #include "game/system/map/MapdataAccessorBase.hh"
 
 #include <egg/math/Vector.hh>
-#include <egg/util/Stream.hh>
 
 namespace Kinoko::System {
 
