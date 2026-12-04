@@ -3,50 +3,72 @@
 #include "game/system/map/MapdataAccessorBase.hh"
 
 #include <egg/math/Vector.hh>
+#include <egg/util/Stream.hh>
 
 namespace Kinoko::System {
 
+/// @brief Describes an object placed in the course (an entry in the `GOBJ` section of the KMP)
 class MapdataGeoObj {
 public:
+    /// @brief Represents the raw data structure of a KMP object
     struct SData {
-        u16 id;
-        EGG::Vector3f position;
-        EGG::Vector3f rotation;
-        EGG::Vector3f scale;
-        s16 pathId;
-        u16 settings[8];
-        u16 presenceFlag;
+        u16 id;                 ///< The @ref Field::ObjectId of the object
+        EGG::Vector3f position; ///< The position of the object
+        EGG::Vector3f rotation; ///< The rotation of the object
+        EGG::Vector3f scale;    ///< The scale of the object
+        s16 pathId;             ///< The @ref Field::Rail ID of the object, if any
+        u16 settings[8];        ///< The settings of the object
+        u16 presenceFlag; ///< Controls whether the object is loaded depending on number of players
     };
 
     MapdataGeoObj(const SData *data);
-    void read(EGG::Stream &stream);
+    ~MapdataGeoObj();
+
+    void read(EGG::RamStream &stream);
 
     /// @beginGetters
+
+    /// @brief Gets the ID of the object
+    /// @return The @ref Field::ObjectId of the object, @ref m_id
     [[nodiscard]] u16 id() const {
         return m_id;
     }
 
+    /// @brief Gets the position of the object
+    /// @return The position of the object, @ref m_pos
     [[nodiscard]] const EGG::Vector3f &pos() const {
         return m_pos;
     }
 
+    /// @brief Gets the rotation of the object
+    /// @return The rotation of the object, @ref m_rot
     [[nodiscard]] const EGG::Vector3f &rot() const {
         return m_rot;
     }
 
+    /// @brief Gets the scale of the object
+    /// @return The scale of the object, @ref m_scale
     [[nodiscard]] const EGG::Vector3f &scale() const {
         return m_scale;
     }
 
+    /// @brief Gets the rail ID of the object
+    /// @return The @ref Field::Rail ID of the object, @ref m_pathId
     [[nodiscard]] s16 pathId() const {
         return m_pathId;
     }
 
+    /// @brief Gets the setting of the object at the specified index
+    /// @param idx The index of the setting to retrieve
+    /// @return The setting of the object at the specified index
+    /// @pre `idx` is less than the number of settings (8).
     [[nodiscard]] u16 setting(size_t idx) const {
         ASSERT(idx < m_settings.size());
         return m_settings[idx];
     }
 
+    /// @brief Gets the presence flag of the object
+    /// @return The presence flag of the object, @ref m_presenceFlag
     [[nodiscard]] u16 presenceFlag() const {
         return m_presenceFlag;
     }
@@ -54,16 +76,17 @@ public:
     /// @endGetters
 
 private:
-    [[maybe_unused]] const SData *m_rawData;
-    u16 m_id;
-    EGG::Vector3f m_pos;
-    EGG::Vector3f m_rot;
-    EGG::Vector3f m_scale;
-    s16 m_pathId;
-    std::array<u16, 8> m_settings;
-    u16 m_presenceFlag;
+    [[maybe_unused]] const SData *const m_rawData; ///< Pointer to the raw KMP object data
+    u16 m_id;                                      ///< The @ref Field::ObjectId of the object
+    EGG::Vector3f m_pos;                           ///< The position of the object
+    EGG::Vector3f m_rot;                           ///< The rotation of the object
+    EGG::Vector3f m_scale;                         ///< The scale of the object
+    s16 m_pathId;                  ///< The @ref Field::Rail ID of the object, if any
+    std::array<u16, 8> m_settings; ///< The settings of the object
+    u16 m_presenceFlag; ///< Controls whether the object is loaded depending on number of players
 };
 
+/// @brief Provides access to entries in the `GOBJ` section of the course KMP
 class MapdataGeoObjAccessor : public MapdataAccessorBase<MapdataGeoObj, MapdataGeoObj::SData> {
 public:
     MapdataGeoObjAccessor(const MapSectionHeader *header);
