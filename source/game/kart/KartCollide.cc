@@ -171,55 +171,6 @@ void KartCollide::calcFloorEffect() {
     }
 }
 
-/// @addr{0x8056F510}
-/// @brief Checks for collisions with triggers and processes them accordingly
-/// @param mask The collision type mask from the preceding collision check
-/// @details Checks for both fall boundary OOBs (via @ref calcFallBoundary()) and cannon entries
-/// (via @ref processCannon()). If the kart is colliding with an effect trigger
-/// (@ref Field::KColType::EffectTrigger) having variant `4` (representing half-pipe cancellations),
-/// ends the half-pipe state by calling @ref KartHalfPipe::end(), resetting the @ref
-/// eStatus::EndHalfPipe @ref Status flag, and clearing the @ref eSurfaceFlags::EndHalfPipe bit in
-/// @ref m_surfaceFlags.
-void KartCollide::calcTriggers(Field::KCLTypeMask *mask) {
-    calcFallBoundary(mask, false);
-    processCannon();
-
-    if (mask->onBit(Field::KColType::EffectTrigger)) {
-        auto *colDir = Field::CollisionDirector::Instance();
-        const auto *entry = colDir->findClosestCollisionEntry(
-                Field::KCLTypeMask(Field::KColType::EffectTrigger));
-        if (entry && entry->variant() == 4) {
-            halfPipe()->end(true);
-            status().setBit(eStatus::EndHalfPipe);
-            m_surfaceFlags.setBit(eSurfaceFlags::EndHalfPipe);
-        }
-    }
-}
-
-/// @addr{0x80571D98}
-/// @brief Checks for collisions with fall boundaries and activates OOB if necessary
-/// @param mask The collision type mask from the preceding collision check
-/// @param shortBoundary If `true`, the function will only check for short fall boundaries
-/// @details If the @ref Field::KColType::FallBoundary bit of `maskOut` is set and either
-/// `shortBoundary` is `false` or the closest fall boundary entry has variant `7` (which represents
-/// a short fall), the function will activate the out-of-bounds state by calling @ref activateOob().
-void KartCollide::calcFallBoundary(Field::KCLTypeMask *mask, bool shortBoundary) {
-    if (mask->offBit(Field::KColType::FallBoundary)) {
-        return;
-    }
-
-    if (shortBoundary) {
-        auto *colDir = Field::CollisionDirector::Instance();
-        const auto *entry = colDir->findClosestCollisionEntry(
-                Field::KCLTypeMask(Field::KColType::FallBoundary));
-        if (!entry || entry->variant() != 7) {
-            return;
-        }
-    }
-
-    activateOob(false, mask, false, false);
-}
-
 /// @addr{0x80573ED4}
 /// @brief Checks if the kart is out of bounds and handles respawn and shrinking
 /// @details If the kart's Y-position is negative, unconditionally triggers a respawn. If the kart
@@ -1178,6 +1129,55 @@ void KartCollide::calcSideCollision(CollisionData &colData, Hitbox &hitbox,
         colData.bWallAtRightCloser = true;
         colData.colPerpendicularity = colInfo->perpendicularity;
     }
+}
+
+/// @addr{0x8056F510}
+/// @brief Checks for collisions with triggers and processes them accordingly
+/// @param mask The collision type mask from the preceding collision check
+/// @details Checks for both fall boundary OOBs (via @ref calcFallBoundary()) and cannon entries
+/// (via @ref processCannon()). If the kart is colliding with an effect trigger
+/// (@ref Field::KColType::EffectTrigger) having variant `4` (representing half-pipe cancellations),
+/// ends the half-pipe state by calling @ref KartHalfPipe::end(), resetting the @ref
+/// eStatus::EndHalfPipe @ref Status flag, and clearing the @ref eSurfaceFlags::EndHalfPipe bit in
+/// @ref m_surfaceFlags.
+void KartCollide::calcTriggers(Field::KCLTypeMask *mask) {
+    calcFallBoundary(mask, false);
+    processCannon();
+
+    if (mask->onBit(Field::KColType::EffectTrigger)) {
+        auto *colDir = Field::CollisionDirector::Instance();
+        const auto *entry = colDir->findClosestCollisionEntry(
+                Field::KCLTypeMask(Field::KColType::EffectTrigger));
+        if (entry && entry->variant() == 4) {
+            halfPipe()->end(true);
+            status().setBit(eStatus::EndHalfPipe);
+            m_surfaceFlags.setBit(eSurfaceFlags::EndHalfPipe);
+        }
+    }
+}
+
+/// @addr{0x80571D98}
+/// @brief Checks for collisions with fall boundaries and activates OOB if necessary
+/// @param mask The collision type mask from the preceding collision check
+/// @param shortBoundary If `true`, the function will only check for short fall boundaries
+/// @details If the @ref Field::KColType::FallBoundary bit of `mask` is set and either
+/// `shortBoundary` is `false` or the closest fall boundary entry has variant `7` (which represents
+/// a short fall), the function will activate the out-of-bounds state by calling @ref activateOob().
+void KartCollide::calcFallBoundary(Field::KCLTypeMask *mask, bool shortBoundary) {
+    if (mask->offBit(Field::KColType::FallBoundary)) {
+        return;
+    }
+
+    if (shortBoundary) {
+        auto *colDir = Field::CollisionDirector::Instance();
+        const auto *entry = colDir->findClosestCollisionEntry(
+                Field::KCLTypeMask(Field::KColType::FallBoundary));
+        if (!entry || entry->variant() != 7) {
+            return;
+        }
+    }
+
+    activateOob(false, mask, false, false);
 }
 
 /// @addr{Inlined in 0x80571F10}

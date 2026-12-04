@@ -39,12 +39,6 @@ public:
         m_velocity = vel;
     }
 
-    /// @brief Sets the half-length of the kart's collision box
-    /// @param val The half-length to set for the kart's collision box
-    void setHalfLength(f32 val) {
-        m_halfLength = val;
-    }
-
     /// @addr{0x8059FC48}
     /// @brief Sets a rotation resulting from a trick that is applied for only the current frame
     /// @param rot The rotation to apply

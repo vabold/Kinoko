@@ -13,9 +13,6 @@ public:
     KartDynamics();
     virtual ~KartDynamics();
 
-    virtual void forceUpright();
-    virtual void stabilize();
-
     void init();
     void resetInternalVelocity();
     void setInertia(const EGG::Vector3f &m, const EGG::Vector3f &n);
@@ -284,6 +281,10 @@ protected:
     bool m_forceUpright;               ///< Returns the vehicle to upwards orientation
     bool m_noGravity;                  ///< Disables gravity while respawning
     bool m_killExtVelY;                ///< Caps external velocity at zero
+
+private:
+    virtual void forceUpright();
+    virtual void stabilize();
 };
 
 /// @brief State management for most components of a bike's physics

@@ -106,6 +106,52 @@ void KartReject::calc() {
     }
 }
 
+/// @brief Checks if the collision should result in a rejection
+/// @param colInfo The collision data of the colliding object
+/// @param mask A mask representing the type of collision that occurred
+/// @param tangentOff Output of the tangent offset vector, if a rejection is applicable
+/// @return `true` if a rejection should be applied, `false` otherwise
+/// @details If the kart collided with @ref Field::KCLMask::INVISIBLE_WALL having variant 0 or
+/// @ref Field::KColType::HalfpipeInvisibleWall, then sets the @ref eStatus::NoSparkInvisibleWall
+/// flag in the kart's @ref Status, updates `tangentOff` to the colliding wall's face normal, and
+/// returns `true`. If the kart collided with @ref Field::KCLMask::DRIVER_FLOOR having the @ref
+/// Field::CollisionDirector::eCollisionAttribute::RejectRoad attribute set, then updates
+/// `tangentOff` to the colliding floor's face normal and returns `true`.
+bool KartReject::calcCollision(Field::CollisionInfo &colInfo, Field::KCLTypeMask mask,
+        EGG::Vector3f &tangentOff) {
+    auto *colDir = Field::CollisionDirector::Instance();
+
+    if (mask.on(Field::KCLMask::INVISIBLE_WALL)) {
+        const auto *entry = colDir->findClosestCollisionEntry(Field::KCLMask::INVISIBLE_WALL);
+        if (entry && entry->variant() == 0) {
+            tangentOff = colInfo.wallNrm;
+            status().setBit(eStatus::NoSparkInvisibleWall);
+            return true;
+        }
+    }
+
+    Field::KCLTypeMask halfPipeInvisMask =
+            Field::KCLTypeMask(Field::KColType::HalfpipeInvisibleWall);
+    if (mask.on(halfPipeInvisMask)) {
+        if (colDir->findClosestCollisionEntry(halfPipeInvisMask)) {
+            tangentOff = colInfo.wallNrm;
+            status().setBit(eStatus::NoSparkInvisibleWall);
+            return true;
+        }
+    }
+
+    if (mask.on(Field::KCLMask::DRIVER_FLOOR)) {
+        const auto *entry = colDir->findClosestCollisionEntry(Field::KCLMask::DRIVER_FLOOR);
+        if (entry &&
+                entry->attribute.onBit(Field::CollisionDirector::eCollisionAttribute::RejectRoad)) {
+            tangentOff = colInfo.floorNrm;
+            return true;
+        }
+    }
+
+    return false;
+}
+
 /// @addr{0x805860BC}
 /// @brief Performs a collision check and computes the resulting rejection if applicable
 /// @return `true` if a rejection was applied, `false` otherwise
@@ -170,52 +216,6 @@ bool KartReject::calcRejection() {
         move()->setIntVelDir(newDir);
 
         return true;
-    }
-
-    return false;
-}
-
-/// @brief Checks if the collision should result in a rejection
-/// @param colInfo The collision data of the colliding object
-/// @param mask A mask representing the type of collision that occurred
-/// @param tangentOff Output of the tangent offset vector, if a rejection is applicable
-/// @return `true` if a rejection should be applied, `false` otherwise
-/// @details If the kart collided with @ref Field::KCLMask::INVISIBLE_WALL having variant 0 or
-/// @ref Field::KColType::HalfpipeInvisibleWall, then sets the @ref eStatus::NoSparkInvisibleWall
-/// flag in the kart's @ref Status, updates `tangentOff` to the colliding wall's face normal, and
-/// returns `true`. If the kart collided with @ref Field::KCLMask::DRIVER_FLOOR having the @ref
-/// Field::CollisionDirector::eCollisionAttribute::RejectRoad attribute set, then updates
-/// `tangentOff` to the colliding floor's face normal and returns `true`.
-bool KartReject::calcCollision(Field::CollisionInfo &colInfo, Field::KCLTypeMask mask,
-        EGG::Vector3f &tangentOff) {
-    auto *colDir = Field::CollisionDirector::Instance();
-
-    if (mask.on(Field::KCLMask::INVISIBLE_WALL)) {
-        const auto *entry = colDir->findClosestCollisionEntry(Field::KCLMask::INVISIBLE_WALL);
-        if (entry && entry->variant() == 0) {
-            tangentOff = colInfo.wallNrm;
-            status().setBit(eStatus::NoSparkInvisibleWall);
-            return true;
-        }
-    }
-
-    Field::KCLTypeMask halfPipeInvisMask =
-            Field::KCLTypeMask(Field::KColType::HalfpipeInvisibleWall);
-    if (mask.on(halfPipeInvisMask)) {
-        if (colDir->findClosestCollisionEntry(halfPipeInvisMask)) {
-            tangentOff = colInfo.wallNrm;
-            status().setBit(eStatus::NoSparkInvisibleWall);
-            return true;
-        }
-    }
-
-    if (mask.on(Field::KCLMask::DRIVER_FLOOR)) {
-        const auto *entry = colDir->findClosestCollisionEntry(Field::KCLMask::DRIVER_FLOOR);
-        if (entry &&
-                entry->attribute.onBit(Field::CollisionDirector::eCollisionAttribute::RejectRoad)) {
-            tangentOff = colInfo.floorNrm;
-            return true;
-        }
     }
 
     return false;

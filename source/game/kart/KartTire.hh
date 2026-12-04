@@ -22,13 +22,6 @@ public:
         EGG::egg_delete(m_wheelPhysics);
     }
 
-    /// @addr{0x8059AB14}
-    /// @brief Creates the underlying @ref WheelPhysics subsystem
-    /// @param tireIdx The index of the tire to associate with the @ref WheelPhysics subsystem
-    virtual void createPhysics(u16 tireIdx) {
-        m_wheelPhysics = EGG::egg_new<WheelPhysics>(tireIdx, 1);
-    }
-
     /// @addr{0x8059AAB0}
     /// @brief Creates and initializes the underlying @ref WheelPhysics subsystem
     /// @param tireIdx The index of the tire to associate with the @ref WheelPhysics subsystem
@@ -60,6 +53,14 @@ protected:
     const KartSuspensionPhysics::TireType m_tireType; ///< The type of tire
     const u16 m_bspWheelIdx;      ///< The index of the wheel in the @ref BSP::wheels array
     WheelPhysics *m_wheelPhysics; ///< Pointer to the underlying @ref WheelPhysics subsystem
+
+private:
+    /// @addr{0x8059AB14}
+    /// @brief Creates the underlying @ref WheelPhysics subsystem
+    /// @param tireIdx The index of the tire to associate with the @ref WheelPhysics subsystem
+    virtual void createPhysics(u16 tireIdx) {
+        m_wheelPhysics = EGG::egg_new<WheelPhysics>(tireIdx, 1);
+    }
 };
 
 /// @brief A holder for a kart's front tire's physics data
@@ -76,6 +77,7 @@ public:
     /// @brief Default virtual destructor
     ~KartTireFront() override = default;
 
+private:
     /// @addr{0x8059AC1C}
     /// @copydoc KartTire::createPhysics()
     void createPhysics(u16 tireIdx) override {
@@ -96,6 +98,7 @@ public:
     /// @brief Default virtual destructor
     ~KartTireFrontBike() override = default;
 
+private:
     /// @addr{0x8059B038}
     /// @copydoc KartTire::createPhysics()
     void createPhysics(u16 tireIdx) override {
@@ -116,6 +119,7 @@ public:
     /// @brief Default virtual destructor
     ~KartTireRearBike() override = default;
 
+private:
     /// @addr{0x8059B1FC}
     /// @copydoc KartTire::createPhysics()
     void createPhysics(u16 tireIdx) override {
