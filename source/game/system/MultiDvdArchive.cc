@@ -1,20 +1,26 @@
 #include "MultiDvdArchive.hh"
 
+#include <algorithm>
 #include <cstring>
+#include <ranges>
 
 namespace Kinoko::System {
 
 static size_t SUFFIX_SIZE = 8;
 
 /// @addr{0x8052A538}
-MultiDvdArchive::MultiDvdArchive(u16 archiveCount) : m_archiveCount(archiveCount) {
-    m_archives = EGG::egg_new_array<DvdArchive>(archiveCount);
-    m_fileStarts = static_cast<void **>(EGG::egg_alloc(archiveCount * sizeof(void *)));
-    m_fileSizes = static_cast<size_t *>(EGG::egg_alloc(archiveCount * sizeof(size_t)));
-    m_suffixes = static_cast<char **>(EGG::egg_alloc(archiveCount * sizeof(char *)));
-    m_formats = EGG::egg_new_array<Format>(archiveCount);
-
-    for (u16 i = 0; i < m_archiveCount; i++) {
+/// @brief Constructor
+/// @param archiveCount The number of sub-archives to manage
+/// @details Allocates arrays for the sub-archives and the file starts, file sizes, suffixes, and
+/// formats for each sub-archive. Each sub-archive defaults to the `.szs` suffix and
+/// @ref Format::Double.
+MultiDvdArchive::MultiDvdArchive(u16 archiveCount)
+    : m_archives(archiveCount),
+      m_fileStarts(archiveCount),
+      m_fileSizes(archiveCount),
+      m_suffixes(archiveCount),
+      m_formats(archiveCount) {
+    for (size_t i = 0; i < m_archives.size(); i++) {
         m_fileStarts[i] = nullptr;
         m_fileSizes[i] = 0;
         m_suffixes[i] = static_cast<char *>(EGG::egg_alloc(SUFFIX_SIZE));
@@ -24,41 +30,39 @@ MultiDvdArchive::MultiDvdArchive(u16 archiveCount) : m_archiveCount(archiveCount
 }
 
 /// @addr{0x8052A6DC}
-MultiDvdArchive::~MultiDvdArchive() {
-    EGG::egg_delete_array(m_archives, m_archiveCount);
-    // WARN: Could lead to a memory leak if this is the only reference to the file!
-    EGG::egg_free(m_fileStarts);
-    EGG::egg_free(m_fileSizes);
-    // WARN: Could lead to a memory leak if the pointer is not static!
-    EGG::egg_free(m_suffixes);
-    EGG::egg_delete_array(m_formats, m_archiveCount);
-}
+/// @brief Default destructor
+MultiDvdArchive::~MultiDvdArchive() = default;
 
 /// @addr{0x8052A760}
+/// @brief Retrieves a file from the sub-archives
+/// @param filename The name of the file to retrieve
+/// @param size Optional output for the size of the file. Only written if the file is found.
+/// @return A pointer to the file data if found, or `nullptr` otherwise
+/// @details This function iterates over the sub-archives in reverse order, so that a resource which
+/// is present in the course archive takes precedence over the resource present in `Common.szs`.
 void *MultiDvdArchive::getFile(const char *filename, size_t *size) const {
-    void *file = nullptr;
-
-    for (u16 i = m_archiveCount; i-- > 0;) {
-        const DvdArchive &archive = m_archives[i];
-
+    for (const auto &archive : std::views::reverse(m_archives)) {
         if (!archive.isLoaded()) {
             continue;
         }
 
-        file = archive.getFile(filename, size);
+        void *file = archive.getFile(filename, size);
         if (file) {
-            break;
+            return file;
         }
     }
 
-    return file;
+    return nullptr;
 }
 
 /// @addr{0x8052A954}
+/// @brief Loads and mounts each sub-archive using the provided base filename
+/// @param filename The base filename of the archive, to which each sub-archive's suffix is appended
+/// according to its @ref Format
 void MultiDvdArchive::load(const char *filename) {
     char buffer[256];
 
-    for (u16 i = 0; i < m_archiveCount; i++) {
+    for (auto [i, archive] : std::views::enumerate(m_archives)) {
         switch (m_formats[i]) {
         case Format::Double:
             snprintf(buffer, sizeof(buffer), "%s%s", filename, m_suffixes[i]);
@@ -73,25 +77,21 @@ void MultiDvdArchive::load(const char *filename) {
         }
 
         if (m_formats[i] == Format::None) {
-            m_archives[i].load(m_fileStarts[i], m_fileSizes[i]);
+            archive.load(m_fileStarts[i], m_fileSizes[i]);
         } else {
-            m_archives[i].load(buffer);
+            archive.load(buffer);
         }
     }
 }
 
-/// @addr{0x8052AAE8}
-void MultiDvdArchive::load(const MultiDvdArchive *other) {
-    for (u16 i = 0; i < m_archiveCount; i++) {
-        m_archives[i].load(&other->m_archives[i]);
-    }
-}
-
 /// @addr{0x8052AB6C}
+/// @brief Loads each sub-archive's raw file data into memory using the provided base filename
+/// @param filename The base filename of the archive, to which each sub-archive's suffix is appended
+/// according to its @ref Format
 void MultiDvdArchive::rip(const char *filename) {
     char buffer[256];
 
-    for (u16 i = 0; i < m_archiveCount; i++) {
+    for (auto [i, archive] : std::views::enumerate(m_archives)) {
         switch (m_formats[i]) {
         case Format::Double:
             snprintf(buffer, sizeof(buffer), "%s%s", filename, m_suffixes[i]);
@@ -104,45 +104,41 @@ void MultiDvdArchive::rip(const char *filename) {
         default:
             continue;
         }
-        m_archives[i].rip(buffer);
+        archive.rip(buffer);
     }
 }
 
 /// @addr{0x8052AC40}
+/// @brief Clears all archives and their file data from memory
+/// @details Calls @ref DvdArchive::clear() for each sub-archive.
 void MultiDvdArchive::clear() {
-    for (u16 i = 0; i < m_archiveCount; i++) {
-        m_archives[i].clear();
+    for (auto &archive : m_archives) {
+        archive.clear();
     }
 }
 
 /// @addr{0x8052AA88}
+/// @brief Unmounts all sub-archives and clears all associated data from memory
+/// @details Calls @ref DvdArchive::unmount() for each sub-archive.
 void MultiDvdArchive::unmount() {
-    for (u16 i = 0; i < m_archiveCount; i++) {
-        m_archives[i].unmount();
+    for (auto &archive : m_archives) {
+        archive.unmount();
     }
 }
 
 /// @addr{0x8052A800}
+/// @brief Checks if any of the sub-archives are loaded
+/// @return `true` if at least one sub-archive is loaded, `false` otherwise
 bool MultiDvdArchive::isLoaded() const {
-    for (u16 i = 0; i < m_archiveCount; i++) {
-        if (m_archives[i].isLoaded()) {
-            return true;
-        }
-    }
-
-    return false;
+    return std::ranges::any_of(m_archives, [](const auto &archive) { return archive.isLoaded(); });
 }
 
 /// @addr{0x8052AE08}
+/// @brief Returns the number of sub-archives that have been ripped
+/// @return The count of ripped sub-archives
 u16 MultiDvdArchive::rippedArchiveCount() const {
-    u16 count = 0;
-    for (u16 i = 0; i < m_archiveCount; i++) {
-        if (m_archives[i].isRipped()) {
-            count++;
-        }
-    }
-
-    return count;
+    return std::ranges::count_if(m_archives,
+            [](const auto &archive) { return archive.isRipped(); });
 }
 
 } // namespace Kinoko::System
