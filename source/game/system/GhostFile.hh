@@ -115,7 +115,7 @@ public:
 
     /// @brief Gets the lap timer at the provided index
     /// @param i The index of the lap to get the timer for
-    /// @return Const ref to the lap @ref Timer for the specified lap index from @ref m_lapTimes.
+    /// @return Const ref to the lap @ref Timer for the specified lap index from @ref m_lapTimes
     /// @pre Requires that `i` is less than the size of @ref m_lapTimes (5)
     [[nodiscard]] const Timer &lapTimer(size_t i) const {
         ASSERT(i < m_lapTimes.size());
@@ -123,7 +123,7 @@ public:
     }
 
     /// @brief Gets the total race time
-    /// @return Const ref to the total race @ref Timer, @ref m_raceTime.
+    /// @return Const ref to the total race @ref Timer, @ref m_raceTime
     [[nodiscard]] const Timer &raceTimer() const {
         return m_raceTime;
     }
