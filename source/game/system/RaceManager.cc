@@ -24,7 +24,7 @@ void RaceManager::findKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &angles) 
     u32 playerCount = 1;
     u32 startPointIdx = 0;
 
-    MapdataStartPoint *kartpoint = CourseMap::Instance()->getStartPoint(startPointIdx);
+    const MapdataStartPoint *kartpoint = CourseMap::Instance()->getStartPoint(startPointIdx);
 
     if (kartpoint) {
         kartpoint->findKartStartPoint(pos, angles, placement - 1, playerCount);
@@ -69,7 +69,7 @@ void RaceManager::calc() {
 }
 
 /// @addr{0x8053621C}
-MapdataJugemPoint *RaceManager::jugemPoint() const {
+const MapdataJugemPoint *RaceManager::jugemPoint() const {
     s8 jugemId = std::max<s8>(m_player.jugemId(), 0);
     return System::CourseMap::Instance()->getJugemPoint(static_cast<u16>(jugemId));
 }
@@ -112,7 +112,7 @@ RaceManager::Player::Player() {
     auto *courseMap = CourseMap::Instance();
 
     if (courseMap->getCheckPointCount() > 0 && courseMap->getCheckPathCount() > 0) {
-        m_maxKcp = courseMap->checkPoint()->lastKcpType();
+        m_maxKcp = courseMap->checkPointAccessor()->lastKcpType();
     } else {
         m_maxKcp = -1;
     }
@@ -203,8 +203,9 @@ MapdataCheckPoint *RaceManager::Player::calcCheckpoint(u16 checkpointId, f32 dis
     u16 oldCheckpointId = m_checkpointId;
     m_checkpointId = checkpointId;
 
-    f32 lapProportion = courseMap->checkPath()->lapProportion();
-    MapdataCheckPath *checkPath = courseMap->checkPath()->findCheckpathForCheckpoint(checkpointId);
+    f32 lapProportion = courseMap->checkPathAccessor()->lapProportion();
+    MapdataCheckPath *checkPath =
+            courseMap->checkPathAccessor()->findCheckpathForCheckpoint(checkpointId);
     m_checkpointFactor = checkPath->invCount() * lapProportion;
 
     m_checkpointStartLapCompletion = static_cast<f32>(checkPath->depth()) * lapProportion +
@@ -224,7 +225,7 @@ MapdataCheckPoint *RaceManager::Player::calcCheckpoint(u16 checkpointId, f32 dis
     if (!newCheckpoint->isNormalCheckpoint()) {
         if (newCheckpoint->type() > m_maxKcp) {
             m_maxKcp = newCheckpoint->type();
-        } else if (m_maxKcp == courseMap->checkPoint()->lastKcpType()) {
+        } else if (m_maxKcp == courseMap->checkPointAccessor()->lastKcpType()) {
             if ((newCheckpoint->isFinishLine() &&
                         areCheckpointsSubsequent(oldCheckpoint, checkpointId)) ||
                     deltaLapCompletion > 0.95f) {
@@ -261,7 +262,7 @@ void RaceManager::Player::decrementLap() {
     auto *courseMap = CourseMap::Instance();
 
     if (courseMap->getCheckPointCount() > 0 && courseMap->getCheckPathCount() > 0) {
-        m_maxKcp = courseMap->checkPoint()->lastKcpType();
+        m_maxKcp = courseMap->checkPointAccessor()->lastKcpType();
     } else {
         m_maxKcp = -1;
     }
