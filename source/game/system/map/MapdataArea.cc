@@ -16,7 +16,7 @@ namespace Kinoko::System {
 /// @ref m_dimensions and the orientation vectors.
 MapdataAreaBase::MapdataAreaBase(const SData *data, s16 index) : m_rawData(data), m_index(index) {
     EGG::RamStream stream = EGG::RamStream(data,
-            CourseMap::Instance()->version() >= 2200 ? sizeof(SData) : sizeof(SData) - 4);
+            CourseMap::Instance()->hasRailIdx() ? sizeof(SData) : sizeof(SData) - 4);
     read(stream);
 
     m_boundingRadiusSq = 0.0f;
@@ -48,7 +48,7 @@ void MapdataAreaBase::read(EGG::RamStream &stream) {
         param = stream.read_s16();
     }
 
-    if (CourseMap::Instance()->version() >= 2200) {
+    if (CourseMap::Instance()->hasRailIdx()) {
         m_railId = stream.read_s8();
     }
 }
@@ -61,7 +61,7 @@ void MapdataAreaBase::read(EGG::RamStream &stream) {
 /// vanilla course KMP files have revision 2520, we add this check for posterity's sake.
 const MapdataPointInfo *MapdataAreaBase::getPointInfo() const {
     auto *courseMap = CourseMap::Instance();
-    if (courseMap->version() < 2200) {
+    if (!courseMap->hasRailIdx()) {
         return nullptr;
     }
 
@@ -199,7 +199,7 @@ void MapdataAreaAccessor::init(const MapdataAreaBase::SData *start, u16 count) {
 
     for (u16 i = 0; i < count; ++i) {
         // Iterators will be wrong for versions < 2200, so we need to factor out the new members
-        const MapdataAreaBase::SData *data = CourseMap::Instance()->version() >= 2200 ?
+        const MapdataAreaBase::SData *data = CourseMap::Instance()->hasRailIdx() ?
                 &start[i] :
                 reinterpret_cast<const MapdataAreaBase::SData *>(
                         reinterpret_cast<uintptr_t>(start) +

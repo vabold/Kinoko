@@ -5,20 +5,23 @@
 namespace Kinoko::System {
 
 /// @addr{0x805127EC}
+/// @brief Loads the course KMP and parses each of its sections
+/// @details Also sorts the areas by priority, and computes the spacing of the starting grid based
+/// on @ref MapdataStageInfo::translationMode().
 void CourseMap::init() {
     void *buffer = LoadFile("course.kmp");
-    m_course = EGG::egg_new<MapdataFileAccessor>(
+    m_header = EGG::egg_new<MapdataFileAccessor>(
             reinterpret_cast<const MapdataFileAccessor::SData *>(buffer));
 
-    constexpr u32 AREA_SIGNATURE = 0x41524541;
-    constexpr u32 CANNON_POINT_SIGNATURE = 0x434e5054;
-    constexpr u32 CHECK_PATH_SIGNATURE = 0x434b5048;
-    constexpr u32 CHECK_POINT_SIGNATURE = 0x434b5054;
-    constexpr u32 GEO_OBJ_SIGNATURE = 0x474f424a;
-    constexpr u32 JUGEM_POINT_SIGNATURE = 0x4a475054;
-    constexpr u32 START_POINT_SIGNATURE = 0x4b545054;
-    constexpr u32 POINT_INFO_SIGNATURE = 0x504f5449;
-    constexpr u32 STAGE_INFO_SIGNATURE = 0x53544749;
+    constexpr u32 AREA_SIGNATURE = Signature("AREA");
+    constexpr u32 CANNON_POINT_SIGNATURE = Signature("CNPT");
+    constexpr u32 CHECK_PATH_SIGNATURE = Signature("CKPH");
+    constexpr u32 CHECK_POINT_SIGNATURE = Signature("CKPT");
+    constexpr u32 GEO_OBJ_SIGNATURE = Signature("GOBJ");
+    constexpr u32 JUGEM_POINT_SIGNATURE = Signature("JGPT");
+    constexpr u32 START_POINT_SIGNATURE = Signature("KTPT");
+    constexpr u32 POINT_INFO_SIGNATURE = Signature("POTI");
+    constexpr u32 STAGE_INFO_SIGNATURE = Signature("STGI");
 
     m_startPoint = parseMapdata<MapdataStartPointAccessor>(START_POINT_SIGNATURE);
     m_checkPath = parseMapdata<MapdataCheckPathAccessor>(CHECK_PATH_SIGNATURE);
@@ -44,23 +47,28 @@ void CourseMap::init() {
         }
     }
 
-    MapdataStageInfo *stageInfo = getStageInfo();
+    const MapdataStageInfo *stageInfo = getStageInfo();
     constexpr u8 TRANSLATION_MODE_NARROW = 1;
     if (stageInfo && stageInfo->translationMode() == TRANSLATION_MODE_NARROW) {
-        m_startTmpAngle = 25.0f;
-        m_startTmp2 = 250.0f;
-        m_startTmp3 = 0.0f;
+        m_skewAngle = 25.0f;
+        m_evenRowOffset = 250.0f;
+        m_oddRowOffset = 0.0f;
     } else {
-        m_startTmpAngle = 30.0f;
-        m_startTmp2 = 400.0f;
-        m_startTmp3 = 100.0f;
+        m_skewAngle = 30.0f;
+        m_evenRowOffset = 400.0f;
+        m_oddRowOffset = 100.0f;
     }
 
-    m_startTmp0 = 800.0f;
-    m_startTmp1 = 1200.0f;
+    m_halfGridWidth = 800.0f;
+    m_longitudinalSpacing = 1200.0f;
 }
 
 /// @addr{0x80511500}
+/// @brief Finds the sector (checkpoint) that contains the given position
+/// @param pos The position to check
+/// @param checkpointIdx The index of the checkpoint to start the search from
+/// @param distanceRatio Output parameter for the completion ratio within the sector
+/// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::findSector(const EGG::Vector3f &pos, u16 checkpointIdx, f32 &distanceRatio) {
     clearSectorChecked();
 
@@ -97,6 +105,15 @@ s16 CourseMap::findSector(const EGG::Vector3f &pos, u16 checkpointIdx, f32 &dist
 }
 
 /// @addr{0x80511110}
+/// @brief Recursively searches the checkpoint graph for the sector that contains the given
+/// position
+/// @param pos The position to check
+/// @param depth The current depth of the search, or `-1` for no depth limit
+/// @param searchBackwardsFirst Whether to search previous checkpoints before next checkpoints
+/// @param checkpoint The checkpoint to start the search from
+/// @param distanceRatio Output parameter for the completion ratio within the sector
+/// @param playerIsForwards Whether the player is known to be ahead of the starting checkpoint
+/// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::findRecursiveSector(const EGG::Vector3f &pos, s16 depth, bool searchBackwardsFirst,
         MapdataCheckPoint *checkpoint, f32 &distanceRatio, bool playerIsForwards) const {
     constexpr s16 MAX_DEPTH = 6;
@@ -176,27 +193,45 @@ s16 CourseMap::findRecursiveSector(const EGG::Vector3f &pos, s16 depth, bool sea
 }
 
 /// @addr{0x80511E7C}
+/// @brief Finds how far into the frame the kart crossed the given checkpoint
+/// @param i Index of the checkpoint
+/// @param pos Current position of the kart
+/// @param prevPos Previous position of the kart
+/// @return Entry offset into the frame, in whole milliseconds
+/// @details Assumes the kart entered the checkpoint from behind, not from the side.
 u16 CourseMap::getCheckPointEntryOffsetMs(u16 i, const EGG::Vector3f &pos,
         const EGG::Vector3f &prevPos) const {
-    EGG::Vector2f prevPos_ = EGG::Vector2f(prevPos.x, prevPos.z);
-    EGG::Vector2f pos_ = EGG::Vector2f(pos.x, pos.z);
+    EGG::Vector2f prevPosXZ = EGG::Vector2f(prevPos.x, prevPos.z);
+    EGG::Vector2f posXZ = EGG::Vector2f(pos.x, pos.z);
 
-    MapdataCheckPoint *checkPoint = getCheckPoint(i);
+    const MapdataCheckPoint *checkPoint = getCheckPoint(i);
     ASSERT(checkPoint);
-    return checkPoint->getEntryOffsetMs(prevPos_, pos_);
+    return checkPoint->getEntryOffsetMs(prevPosXZ, posXZ);
 }
 
+/// @brief Finds how far into the frame the kart crossed the given checkpoint
+/// @param i Index of the checkpoint
+/// @param pos Current position of the kart
+/// @param prevPos Previous position of the kart
+/// @return Entry offset into the frame, in fractional milliseconds
+/// @details Assumes the kart entered the checkpoint from behind, not from the side. This function
+/// is not in the base game, but it can be used to compare runs more precisely.
 f32 CourseMap::getCheckPointEntryOffsetExact(u16 i, const EGG::Vector3f &pos,
         const EGG::Vector3f &prevPos) const {
-    EGG::Vector2f prevPos_ = EGG::Vector2f(prevPos.x, prevPos.z);
-    EGG::Vector2f pos_ = EGG::Vector2f(pos.x, pos.z);
+    EGG::Vector2f prevPosXZ = EGG::Vector2f(prevPos.x, prevPos.z);
+    EGG::Vector2f posXZ = EGG::Vector2f(pos.x, pos.z);
 
-    MapdataCheckPoint *checkPoint = getCheckPoint(i);
+    const MapdataCheckPoint *checkPoint = getCheckPoint(i);
     ASSERT(checkPoint);
-    return checkPoint->getEntryOffsetExact(prevPos_, pos_);
+    return checkPoint->getEntryOffsetExact(prevPosXZ, posXZ);
 }
 
 /// @addr{0x80516808}
+/// @brief Finds the area of the given type that contains the given position
+/// @param i Index of the area to check first, or a negative value to skip this check
+/// @param pos The position to check
+/// @param type The type of area to search for
+/// @return The index of the area containing the position, or `-1` if not found
 s16 CourseMap::getCurrentAreaID(s16 i, const EGG::Vector3f &pos, MapdataAreaBase::Type type) const {
     // OPT: We skip the search entirely if the course has no moving road area
     if (!m_hasMovingRoadArea) {
@@ -223,6 +258,9 @@ s16 CourseMap::getCurrentAreaID(s16 i, const EGG::Vector3f &pos, MapdataAreaBase
 }
 
 /// @addr{0x80512694}
+/// @brief Creates the singleton instance of the @ref CourseMap
+/// @return A pointer to the newly created instance
+/// @pre The singleton instance does not already exist.
 CourseMap *CourseMap::CreateInstance() {
     ASSERT(!s_instance);
     s_instance = EGG::egg_new<CourseMap>();
@@ -230,6 +268,8 @@ CourseMap *CourseMap::CreateInstance() {
 }
 
 /// @addr{0x8051271C}
+/// @brief Destroys the singleton instance of the @ref CourseMap
+/// @pre The singleton instance exists.
 void CourseMap::DestroyInstance() {
     ASSERT(s_instance);
     auto *instance = s_instance;
@@ -238,25 +278,27 @@ void CourseMap::DestroyInstance() {
 }
 
 /// @addr{0x8051276C}
+/// @brief Private constructor
 CourseMap::CourseMap()
-    : m_course(nullptr),
+    : m_header(nullptr),
       m_startPoint(nullptr),
       m_stageInfo(nullptr),
-      m_startTmpAngle(0.0f),
-      m_startTmp0(0.0f),
-      m_startTmp1(0.0f),
-      m_startTmp2(0.0f),
-      m_startTmp3(0.0f),
+      m_skewAngle(0.0f),
+      m_halfGridWidth(0.0f),
+      m_longitudinalSpacing(0.0f),
+      m_evenRowOffset(0.0f),
+      m_oddRowOffset(0.0f),
       m_sectorSearchId(0) {}
 
 /// @addr{0x805127AC}
+/// @brief Private destructor which destroys the accessor of each section
 CourseMap::~CourseMap() {
     if (s_instance) {
         s_instance = nullptr;
         WARN("CourseMap instance not explicitly handled!");
     }
 
-    EGG::egg_delete(m_course);
+    EGG::egg_delete(m_header);
     EGG::egg_delete(m_startPoint);
     EGG::egg_delete(m_checkPath);
     EGG::egg_delete(m_checkPoint);
@@ -268,6 +310,12 @@ CourseMap::~CourseMap() {
     EGG::egg_delete(m_stageInfo);
 }
 
+/// @brief Searches nearby checkpoints for the sector containing the given position, when the
+/// position is @ref MapdataCheckPoint::SectorOccupancy::BetweenSides of the starting checkpoint
+/// @param pos The position to check
+/// @param checkpoint The checkpoint to start the search from
+/// @param distanceRatio Output parameter for the completion ratio within the sector
+/// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::findSectorBetweenSides(const EGG::Vector3f &pos, MapdataCheckPoint *checkpoint,
         f32 &distanceRatio) {
     s16 id = -1;
@@ -372,6 +420,12 @@ s16 CourseMap::findSectorBetweenSides(const EGG::Vector3f &pos, MapdataCheckPoin
     return id;
 }
 
+/// @brief Searches nearby checkpoints for the sector containing the given position, when the
+/// position is @ref MapdataCheckPoint::SectorOccupancy::OutsideSector of the starting checkpoint
+/// @param pos The position to check
+/// @param checkpoint The checkpoint to start the search from
+/// @param distanceRatio Output parameter for the completion ratio within the sector
+/// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::findSectorOutsideSector(const EGG::Vector3f &pos, MapdataCheckPoint *checkpoint,
         f32 &distanceRatio) {
     s16 id = -1;
@@ -435,7 +489,11 @@ s16 CourseMap::findSectorOutsideSector(const EGG::Vector3f &pos, MapdataCheckPoi
     return id;
 }
 
-// If local search fails, remove depth limit and search all "loaded" checkpoints
+/// @brief Fallback search with no depth limit, used if the local search fails
+/// @param pos The position to check
+/// @param checkpoint The checkpoint to start the search from
+/// @param distanceRatio Output parameter for the completion ratio within the sector
+/// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::findSectorRegional(const EGG::Vector3f &pos, MapdataCheckPoint *checkpoint,
         f32 &distanceRatio) {
     s16 id = -1;
@@ -462,8 +520,16 @@ s16 CourseMap::findSectorRegional(const EGG::Vector3f &pos, MapdataCheckPoint *c
 }
 
 /// @addr{0x80510F58}
+/// @brief Searches each of the next checkpoints for the sector containing the given position
+/// @param pos The position to check
+/// @param depth The current depth of the search, or `-1` for no depth limit
+/// @param checkpoint The checkpoint whose next checkpoints are searched
+/// @param distanceRatio Output parameter for the completion ratio within the sector
+/// @param playerIsForwards Whether the player is known to be ahead of the starting checkpoint
+/// @param useCache Whether to skip checkpoints that were already searched
+/// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::searchNextCheckpoint(const EGG::Vector3f &pos, s16 depth,
-        const MapdataCheckPoint *checkpoint, f32 &completion, bool playerIsForwards,
+        const MapdataCheckPoint *checkpoint, f32 &distanceRatio, bool playerIsForwards,
         bool useCache) const {
     s16 id = -1;
     depth = depth >= 0 ? depth + 1 : -1;
@@ -472,7 +538,7 @@ s16 CourseMap::searchNextCheckpoint(const EGG::Vector3f &pos, s16 depth,
         MapdataCheckPoint *next = checkpoint->nextPoint(i);
 
         if (!useCache || !next->searched(m_sectorSearchId)) {
-            id = findRecursiveSector(pos, depth, false, next, completion, playerIsForwards);
+            id = findRecursiveSector(pos, depth, false, next, distanceRatio, playerIsForwards);
 
             if (id != -1) {
                 return id;
@@ -484,8 +550,16 @@ s16 CourseMap::searchNextCheckpoint(const EGG::Vector3f &pos, s16 depth,
 }
 
 /// @addr{0x80511034}
+/// @brief Searches each of the previous checkpoints for the sector containing the given position
+/// @param pos The position to check
+/// @param depth The current depth of the search, or `-1` for no depth limit
+/// @param checkpoint The checkpoint whose previous checkpoints are searched
+/// @param distanceRatio Output parameter for the completion ratio within the sector
+/// @param playerIsForwards Whether the player is known to be ahead of the starting checkpoint
+/// @param useCache Whether to skip checkpoints that were already searched
+/// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::searchPrevCheckpoint(const EGG::Vector3f &pos, s16 depth,
-        const MapdataCheckPoint *checkpoint, f32 &completion, bool playerIsForwards,
+        const MapdataCheckPoint *checkpoint, f32 &distanceRatio, bool playerIsForwards,
         bool useCache) const {
     s16 id = -1;
     depth = depth >= 0 ? depth + 1 : -1;
@@ -494,7 +568,7 @@ s16 CourseMap::searchPrevCheckpoint(const EGG::Vector3f &pos, s16 depth,
         MapdataCheckPoint *prev = checkpoint->prevPoint(i);
 
         if (!useCache || !prev->searched(m_sectorSearchId)) {
-            id = findRecursiveSector(pos, depth, true, prev, completion, playerIsForwards);
+            id = findRecursiveSector(pos, depth, true, prev, distanceRatio, playerIsForwards);
 
             if (id != -1) {
                 return id;
@@ -506,6 +580,7 @@ s16 CourseMap::searchPrevCheckpoint(const EGG::Vector3f &pos, s16 depth,
 }
 
 /// @addr{0x80511E00}
+/// @brief Marks all checkpoints as not yet searched, before a new sector search
 /// @note OPT: Rather than clearing every checkpoint, we leverage @ref m_sectorSearchId to indicate
 /// a new search is being performed. This way, we don't need to explicitly clear a "searched" flag
 /// for each checkpoint.
@@ -521,11 +596,24 @@ void CourseMap::clearSectorChecked() {
     m_sectorSearchId = 1;
 }
 
+/// @brief Parses the section with the given signature into an accessor
+/// @tparam T The type of accessor to construct
+/// @param sectionName The signature of the section
+/// @return The accessor for the section, or `nullptr` if the course KMP has no such section
+template <MapdataDerived T>
+T *CourseMap::parseMapdata(u32 sectionName) const {
+    const MapSectionHeader *sectionPtr = m_header->findSection(sectionName);
+    return sectionPtr ? EGG::egg_new<T>(sectionPtr) : nullptr;
+}
+
 /// @addr{0x80512C10}
+/// @brief Loads a file from the course archive
+/// @param filename The name of the file to load
+/// @return A pointer to the file's data
 void *CourseMap::LoadFile(const char *filename) {
     return ResourceManager::Instance()->getFile(filename, nullptr, ArchiveId::Course);
 }
 
-CourseMap *CourseMap::s_instance = nullptr; ///< @addr{0x809BD6E8}
+CourseMap *CourseMap::s_instance = nullptr;
 
 } // namespace Kinoko::System

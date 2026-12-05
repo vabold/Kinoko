@@ -42,7 +42,7 @@ void MapdataCheckPoint::read(EGG::RamStream &stream) {
 /// LinkedCheckpoint for each.
 void MapdataCheckPoint::initCheckpointLinks(MapdataCheckPointAccessor &accessor, int id) {
     m_id = id;
-    const auto *checkPathAccessor = CourseMap::Instance()->checkPath();
+    const auto *checkPathAccessor = CourseMap::Instance()->checkPathAccessor();
 
     // Calculate the quadrilateral's `m_prevPoints`. If the check point is the first in its group,
     // it has multiple previous checkpoints defined by its preceding checkpaths

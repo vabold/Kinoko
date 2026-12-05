@@ -53,11 +53,11 @@ MapdataStartPoint::~MapdataStartPoint() = default;
 
 /// @brief Reads the starting point data from the given stream
 /// @param stream The stream to read from
-/// @details The player index is only present in KMP files with a version greater than 1830.
+/// @details The player index is only read if @ref CourseMap::hasPlayerIdx().
 void MapdataStartPoint::read(EGG::RamStream &stream) {
     m_position.read(stream);
     m_rotation.read(stream);
-    if (CourseMap::Instance()->version() > 1830) {
+    if (CourseMap::Instance()->hasPlayerIdx()) {
         m_playerIndex = stream.read_s16();
     } else {
         m_playerIndex = 0;
@@ -73,7 +73,9 @@ void MapdataStartPoint::read(EGG::RamStream &stream) {
 /// @param playerCount The total number of players in the race
 /// @details The kart's grid slot is looked up from @ref X_TRANSLATION_TABLE and @ref
 /// Z_TRANSLATION_TABLE, mirrored according to @ref MapdataStageInfo::polePosition(). The spacing
-/// between slots is determined by the course's start settings in @ref CourseMap.
+/// between slots is determined by @ref CourseMap::skewAngle(), @ref CourseMap::halfGridWidth(),
+/// @ref CourseMap::longitudinalSpacing(), @ref CourseMap::evenRowOffset(), and @ref
+/// CourseMap::oddRowOffset().
 void MapdataStartPoint::findKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &rot, u8 placement,
         u8 playerCount) const {
     EGG::Quatf rotation = EGG::Quatf::FromRPY(m_rotation * DEG2RAD);
@@ -85,22 +87,22 @@ void MapdataStartPoint::findKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &ro
     ASSERT(stageInfo);
     int translationDirection = stageInfo->polePosition() == 1 ? -1 : 1;
 
-    f32 cos = EGG::Mathf::CosFIdx(courseMap->startTmpAngle() * DEG2FIDX);
-    f32 sin = EGG::Mathf::SinFIdx(courseMap->startTmpAngle() * DEG2FIDX) * translationDirection;
+    f32 cos = EGG::Mathf::CosFIdx(courseMap->skewAngle() * DEG2FIDX);
+    f32 sin = EGG::Mathf::SinFIdx(courseMap->skewAngle() * DEG2FIDX) * translationDirection;
 
     int xTranslation = translationDirection * X_TRANSLATION_TABLE[playerCount - 1][0];
-    f32 xScalar =
-            sin * (courseMap->startTmp0() * (static_cast<f32>(xTranslation) + 10.0f) / 10.0f) / cos;
+    f32 xScalar = sin *
+            (courseMap->halfGridWidth() * (static_cast<f32>(xTranslation) + 10.0f) / 10.0f) / cos;
     EGG::Vector3f xTmp = -back * xScalar;
 
     int zTranslation = Z_TRANSLATION_TABLE[playerCount - 1][placement];
-    f32 zScalar = courseMap->startTmp2() * static_cast<f32>(zTranslation / 2) +
-            courseMap->startTmp1() * static_cast<f32>(zTranslation) +
-            courseMap->startTmp3() * static_cast<f32>((zTranslation + 1) / 2);
+    f32 zScalar = courseMap->evenRowOffset() * static_cast<f32>(zTranslation / 2) +
+            courseMap->longitudinalSpacing() * static_cast<f32>(zTranslation) +
+            courseMap->oddRowOffset() * static_cast<f32>((zTranslation + 1) / 2);
     EGG::Vector3f zTmp = back * zScalar;
 
     EGG::Vector3f tmp0 = xTmp + zTmp;
-    EGG::Vector3f tmp1 = right * courseMap->startTmp0();
+    EGG::Vector3f tmp1 = right * courseMap->halfGridWidth();
     EGG::Vector3f tmp2 = tmp0 - tmp1;
     EGG::Vector3f tmpPos = tmp2 + m_position;
 
@@ -110,7 +112,7 @@ void MapdataStartPoint::findKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &ro
 
     int tmpTranslation = translationDirection * X_TRANSLATION_TABLE[playerCount - 1][placement];
     f32 tmpScalar =
-            courseMap->startTmp0() * (static_cast<f32>(tmpTranslation) + 10.0f) / (cos * 10.0f);
+            courseMap->halfGridWidth() * (static_cast<f32>(tmpTranslation) + 10.0f) / (cos * 10.0f);
     EGG::Vector3f tmpRes = vRes * tmpScalar;
 
     pos = tmpPos + tmpRes;
@@ -120,11 +122,11 @@ void MapdataStartPoint::findKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &ro
 /// @addr{0x80514258}
 /// @brief Constructor
 /// @param header Pointer to the header of the KTPT section
-/// @details KMP files with a version of 1830 or earlier have no entry count in the section header,
-/// so the single entry is read from where the count would be.
+/// @details If not @ref CourseMap::hasPlayerIdx(), the section header has no entry count, so the
+/// single entry is read from where the count would be.
 MapdataStartPointAccessor::MapdataStartPointAccessor(const MapSectionHeader *header)
     : MapdataAccessorBase<MapdataStartPoint, MapdataStartPoint::SData>(header) {
-    if (CourseMap::Instance()->version() > 1830) {
+    if (CourseMap::Instance()->hasPlayerIdx()) {
         init(sectionData(), sectionCount());
     } else {
         // In version 1830 and earlier, the section has no entry count in the header. The single

@@ -120,7 +120,7 @@ public:
                 static_cast<std::underlying_type_t<Stage>>(stage);
     }
 
-    [[nodiscard]] MapdataJugemPoint *jugemPoint() const;
+    [[nodiscard]] const MapdataJugemPoint *jugemPoint() const;
 
     /// @beginGetters
     /// @addr{0x80533090}
