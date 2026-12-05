@@ -55,7 +55,7 @@ class KPadDirector;
 class KPadHostController;
 class RaceConfig;
 typedef std::function<void(RaceConfig *, void *)> InitCallback;
-class RaceInputState;
+struct RaceInputState;
 class RaceManager;
 class ResourceManager;
 class KSystem;

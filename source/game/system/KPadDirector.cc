@@ -64,6 +64,9 @@ KPadDirector::~KPadDirector() {
         s_instance = nullptr;
         WARN("KPadDirector instance not explicitly handled!");
     }
+
+    EGG::egg_delete(m_ghostController);
+    EGG::egg_delete(m_hostController);
 }
 
 KPadDirector *KPadDirector::s_instance = nullptr; ///< @addr{0x809BD70C}
