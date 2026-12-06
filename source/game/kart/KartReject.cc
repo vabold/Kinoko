@@ -67,7 +67,7 @@ void KartReject::calc() {
             angle = 0.05f * (angle - 60.0f);
             EGG::Quatf rot = EGG::Quatf::FromRPY(0.0f,
                     (1.0f + angle * speedRatio()) * dVar11 * DEG2RAD * m_rejectSign, 0.0f);
-            rot = mainRot().multSwap(rot);
+            rot = mainRot() * rot;
             rot.normalise();
 
             dynamics()->setAngVel0(EGG::Vector3f::zero);
