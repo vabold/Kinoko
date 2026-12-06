@@ -6,10 +6,17 @@
 namespace Kinoko::Render {
 
 /// @addr{0x805A21D0}
-/// @note Kinoko skips the camera calculation entirely when there are no drivable objects requiring
-/// per-frame calculations. @ref KartCamera is only implemented in order to prevent desyncs that can
-/// occur for drivable or KCL objects, which means we can skip it if no such objects are loaded on
-/// the course.
+/// @brief Every frame, updates the front and rear cameras to follow the kart
+/// @details Smooths the kart's hop height and subtracts it from the target position, so that
+/// hops don't move the camera. Then updates the forward direction via @ref calcForward(), the
+/// drift yaw via @ref calcDriftOffset(), and both cameras via @ref calcCamera(). Lastly, checks
+/// both cameras for collision via @ref calcCollision().
+/// @note Kinoko skips the camera entirely when there are no drivable objects requiring per-frame
+/// calculations. Nothing reads the camera's state, so its only effect on the simulation is the
+/// transform update that its collision checks can trigger on moving @ref Field::ObjectKCL objects.
+/// Static drivable objects resolve to the same transform and scale regardless of when they are
+/// updated, and all other state touched by the camera's collision checks is reset before it is
+/// next read.
 void KartCamera::calc() {
     constexpr f32 HOP_POS_INTERP_RATE = 0.8f;
     constexpr f32 FORWARD_INTERP_RATE = 0.35f;
@@ -38,12 +45,17 @@ void KartCamera::calc() {
     calcCollision(m_backwardCamera, true);
 }
 
+/// @brief Creates the singleton instance of the @ref KartCamera
+/// @return A pointer to the newly created @ref KartCamera instance
+/// @pre The singleton instance of the @ref KartCamera must not already exist
 KartCamera *KartCamera::CreateInstance() {
     ASSERT(!s_instance);
     s_instance = EGG::egg_new<KartCamera>();
     return s_instance;
 }
 
+/// @brief Destroys the singleton instance of the @ref KartCamera
+/// @pre The singleton instance of the @ref KartCamera must already exist
 void KartCamera::DestroyInstance() {
     ASSERT(s_instance);
     auto *instance = s_instance;
@@ -52,15 +64,26 @@ void KartCamera::DestroyInstance() {
 }
 
 /// @addr{0x805A1D10}
+/// @brief Private constructor
+/// @details Sets @ref m_hopPosY and @ref m_forward to zero and @ref m_camParams to `nullptr`.
 KartCamera::KartCamera() : m_hopPosY(0), m_forward(EGG::Vector3f::zero), m_camParams(nullptr) {}
 
 /// @addr{0x805A8F7C}
+/// @brief Private default destructor
 KartCamera::~KartCamera() = default;
 
 /// @addr{0x805A3070}
+/// @brief Updates the camera's yaw offset from drifting
+/// @param proxy The kart that the camera follows
+/// @details While the kart is manually drifting or hopping, moves @ref m_driftYaw by 0.5 degrees
+/// per frame in the hop direction (reversed for inside-drifting bikes). The yaw is clamped to 10
+/// degrees with automatic drift or 15 degrees with manual drift, plus 10% of the camera's
+/// downward pitch. Otherwise, moves @ref m_driftYaw back towards zero by 0.5 degrees per frame
+/// with automatic drift or 1 degree per frame with manual drift.
 void KartCamera::calcDriftOffset(const Kart::KartObjectProxy *proxy) {
     constexpr f32 MAX_DRIFT_YAW_AUTOMATIC = 10.0f;
     constexpr f32 MAX_DRIFT_YAW_MANUAL = 15.0f;
+    constexpr f32 DOWNWARD_PITCH_SCALAR = 0.1f;
     constexpr f32 YAW_STEP_AUTOMATIC = 0.5f;
     constexpr f32 YAW_STEP_MANUAL = 1.0f;
 
@@ -76,7 +99,7 @@ void KartCamera::calcDriftOffset(const Kart::KartObjectProxy *proxy) {
                                                               MAX_DRIFT_YAW_MANUAL;
         f32 pitch = 90.0f - RAD2DEG * EGG::Mathf::acos(m_forward.dot(EGG::Vector3f::ey));
         if (pitch < 0.0f) {
-            yawMax += 0.1f * EGG::Mathf::abs(pitch);
+            yawMax += DOWNWARD_PITCH_SCALAR * EGG::Mathf::abs(pitch);
         }
 
         m_driftYaw = std::clamp(m_driftYaw, -yawMax, yawMax);
@@ -91,6 +114,21 @@ void KartCamera::calcDriftOffset(const Kart::KartObjectProxy *proxy) {
 }
 
 /// @addr{0x805A34B0}
+/// @brief Updates a camera's position to orbit the kart
+/// @param horizInterpRate The rate at which the camera moves horizontally towards its target
+/// @param vertInterpRate The rate at which the camera moves vertically towards its target
+/// @param fastVertInterpRate The vertical rate used instead when the camera should catch up
+/// quickly
+/// @param state The camera state to update
+/// @param isBackwards Whether the camera is the rear camera
+/// @param proxy The kart that the camera follows
+/// @param targetPos The position the camera looks towards
+/// @details Computes the camera's orbit direction from its forward direction, the drift yaw, and
+/// the big air pitch. When that direction's pitch is positive, an additional pitch scaled by
+/// @ref KartCameraState::m_downPitchRatio is applied. The camera then moves towards its target
+/// position behind the kart. While the kart is on the ground with a speed above 30 and the camera's
+/// pitch is above 15 degrees, `fastVertInterpRate` is used for the vertical movement. Finally, the
+/// camera is moved to exactly @ref KartCameraState::m_dist away from `targetPos`.
 void KartCamera::calcCamera(f32 horizInterpRate, f32 vertInterpRate, f32 fastVertInterpRate,
         KartCameraState &state, bool isBackwards, const Kart::KartObjectProxy *proxy,
         const EGG::Vector3f &targetPos) const {
@@ -121,8 +159,8 @@ void KartCamera::calcCamera(f32 horizInterpRate, f32 vertInterpRate, f32 fastVer
     if (pitch > 0.0f) {
         EGG::Matrix34f downPitchMat;
         f32 fVar16 = status.onBit(Kart::eStatus::TouchingGround) ? 0.1f : 0.6f;
-        state.m_1c = state.m_1c + 0.2f * (fVar16 - state.m_1c);
-        downPitchMat.setAxisRotation(DEG2RAD * pitch * state.m_1c, pitchAxis);
+        state.m_downPitchRatio = state.m_downPitchRatio + 0.2f * (fVar16 - state.m_downPitchRatio);
+        downPitchMat.setAxisRotation(DEG2RAD * pitch * state.m_downPitchRatio, pitchAxis);
         orbitDir = downPitchMat.ps_multVector(orbitDir);
     }
     orbitDir *= -1.0f;
@@ -150,6 +188,13 @@ void KartCamera::calcCamera(f32 horizInterpRate, f32 vertInterpRate, f32 fastVer
 }
 
 /// @addr{0x805A463C}
+/// @brief Updates the camera's height and pitch for big air
+/// @param state The camera state to update
+/// @param proxy The kart that the camera follows
+/// @details After 20 frames of airtime, the camera rises 10 units per frame, up to 300 units. While
+/// falling, the camera's pitch also moves towards a target that grows with the kart's downward
+/// speed, up to 0.3 radians (about 17 degrees). Otherwise, the height resets to zero and the pitch
+/// moves back towards zero.
 void KartCamera::calcAirtimeHeight(KartCameraState &state,
         const Kart::KartObjectProxy *proxy) const {
     constexpr f32 BIG_AIR_HEIGHT_CAP = 300.0f;
@@ -174,6 +219,9 @@ void KartCamera::calcAirtimeHeight(KartCameraState &state,
 }
 
 /// @addr{0x805A49BC}
+/// @brief Initializes the camera's position and orientation
+/// @details Resets the drift yaw and both camera states, and sets both cameras' distance from the
+/// camera parameters. Then snaps the forward camera's direction and the position to the kart.
 void KartCamera::initPos() {
     constexpr f32 FORWARD_INTERP_RATE = 1.0f;
     constexpr f32 HORIZ_POS_INTERP_RATE = 1.0f;
@@ -193,6 +241,15 @@ void KartCamera::initPos() {
 }
 
 /// @addr{0x805A5D70}
+/// @brief Checks a camera for collision with drivable objects
+/// @param state The camera state to check
+/// @param isBackwards Whether the camera is the rear camera
+/// @details If there is no collision, updates @ref KartCameraState::m_prevPos to the camera's
+/// current position.
+/// @note OPT: The base game checks the course KCL before the drivable objects. Kinoko skips it,
+/// because it has no lasting side effects, and its result only feeds into
+/// @ref KartCameraState::m_prevPos, which doesn't affect which drivable objects are reached or
+/// updated.
 void KartCamera::calcCollision(KartCameraState &state, bool isBackwards) const {
     constexpr f32 FRONT_RADIUS = 80.0f;
     constexpr f32 BACK_RADIUS = 140.0f;
