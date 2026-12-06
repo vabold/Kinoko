@@ -4,6 +4,12 @@
 
 namespace Kinoko::Host::Option {
 
+/// @brief Gets the flag that an argument represents
+/// @param arg The command line argument to check
+/// @return The flag, @ref EOption::Invalid if `arg` starts with `-` but isn't a known flag, or
+/// `std::nullopt` if `arg` isn't a flag
+/// @details Long flags (`--ghost`) must match exactly. Short flags (`-g`) are case-insensitive,
+/// and only the character after the `-` is checked.
 std::optional<EOption> CheckFlag(const char *arg) {
     ASSERT(arg);
     if (arg[0] != '-') {
