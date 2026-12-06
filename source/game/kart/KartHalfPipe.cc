@@ -96,7 +96,7 @@ void KartHalfPipe::calc() {
 
             EGG::Quatf sideRot;
             sideRot.makeVectorRotation(side, velNorm);
-            sideRot = sideRot.multSwap(mainRot()).multSwap(m_launchRot);
+            sideRot = sideRot * mainRot() * m_launchRot;
 
             f32 t = KartMove::CalcSlerpRate(DEG2RAD360, mainRot(), sideRot);
             EGG::Quatf slerp = mainRot().slerpTo(sideRot, t);

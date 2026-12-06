@@ -2087,7 +2087,7 @@ void KartMove::calcRotCannon(const EGG::Vector3f &forward) {
     local80.normalise();
     EGG::Quatf localB8;
     localB8.makeVectorRotation(local80.rotateVector(EGG::Vector3f::ey), smoothedUp());
-    EGG::Quatf newRot = local80.slerpTo(localB8.multSwap(local80), INTERP_RATE);
+    EGG::Quatf newRot = local80.slerpTo(localB8 * local80, INTERP_RATE);
     dynamics()->setFullRot(newRot);
     dynamics()->setMainRot(newRot);
 }

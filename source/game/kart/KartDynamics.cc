@@ -189,7 +189,7 @@ void KartDynamics::calc(f32 maxSpeed, bool air) {
         m_mainRot = EGG::Quatf::ident;
     }
 
-    m_fullRot = m_extraRot.multSwap(m_mainRot).multSwap(m_stuntRot);
+    m_fullRot = m_extraRot * m_mainRot * m_stuntRot;
     m_fullRot.normalise();
 
     m_totalForce.setZero();
@@ -287,7 +287,7 @@ void KartDynamics::stabilize() {
 
     EGG::Quatf q;
     q.makeVectorRotation(top, m_up);
-    m_mainRot = m_mainRot.slerpTo(q.multSwap(m_mainRot), m_stabilizationFactor);
+    m_mainRot = m_mainRot.slerpTo(q * m_mainRot, m_stabilizationFactor);
 }
 
 /// @brief Default constructor
@@ -321,7 +321,7 @@ void KartDynamicsBike::stabilize() {
 
     EGG::Quatf q;
     q.makeVectorRotation(top, targetUp);
-    m_mainRot = m_mainRot.slerpTo(q.multSwap(m_mainRot), m_stabilizationFactor);
+    m_mainRot = m_mainRot.slerpTo(q * m_mainRot, m_stabilizationFactor);
 }
 
 } // namespace Kinoko::Kart
