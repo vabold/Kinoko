@@ -4,7 +4,7 @@
 
 namespace Kinoko::Scene {
 
-/// @brief Represents an instance of a race
+/// @brief Represents the scene for an instance of a race
 class RaceScene final : public GameScene {
 public:
     RaceScene();
