@@ -12,14 +12,20 @@
 namespace Kinoko::Scene {
 
 /// @addr{0x80542878}
+/// @brief Constructor
+/// @details Sets the heap's name to `"RootSceneHeap"` for logging purposes.
 RootScene::RootScene() {
     m_heap->setName("RootSceneHeap");
 }
 
 /// @addr{0x805429A8}
+/// @brief Default virtual destructor
 RootScene::~RootScene() = default;
 
 /// @addr{0x80543B84}
+/// @brief Called when the scene is entered
+/// @details Creates and initializes the root singletons via @ref allocate() and @ref init(), then
+/// creates the race scene as a child scene. In debug builds, also logs the scene's memory usage.
 void RootScene::enter() {
     allocate();
     init();
@@ -30,6 +36,10 @@ void RootScene::enter() {
 }
 
 /// @addr{0x80542D4C}
+/// @brief Creates the @ref System::ResourceManager, @ref System::KPadDirector, and
+/// @ref System::RaceConfig singletons
+/// @details Each singleton is created inside a `ScopeLock` for its `GroupID`, so that memory
+/// allocations can be tracked per group for debugging purposes.
 void RootScene::allocate() {
     {
         ScopeLock<GroupID> lock(GroupID::Resource);
@@ -44,6 +54,9 @@ void RootScene::allocate() {
 }
 
 /// @addr{0x805438B4}
+/// @brief Initializes the @ref System::RaceConfig singleton
+/// @details The initialization happens inside a `ScopeLock` for `GroupID::Race`, so that memory
+/// allocations can be tracked per group for debugging purposes.
 void RootScene::init() {
     {
         ScopeLock<GroupID> lock(GroupID::Race);
@@ -52,6 +65,8 @@ void RootScene::init() {
 }
 
 #ifdef BUILD_DEBUG
+/// @brief Logs the memory used by each group in the scene's heap
+/// @details Warns if any memory besides the scene itself was allocated without a group ID.
 void RootScene::checkMemory() {
     EGG::ExpHeap *heap = EGG::Heap::dynamicCastToExp(m_heap);
     ASSERT(heap);
