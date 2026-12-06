@@ -8,8 +8,6 @@
 
 namespace Kinoko {
 
-class KSystem;
-
 namespace Abstract::g3d {
 class FrameCtrl;
 class ResAnmChr;
@@ -58,7 +56,6 @@ typedef std::function<void(RaceConfig *, void *)> InitCallback;
 struct RaceInputState;
 class RaceManager;
 class ResourceManager;
-class KSystem;
 } // namespace System
 
 namespace Host {
