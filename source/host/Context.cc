@@ -2,9 +2,9 @@
 
 #include <abstract/g3d/AnmObj.hh>
 
+#include <egg/core/Archive.hh>
 #include <egg/core/ExpHeap.hh>
 #include <egg/core/FrmHeap.hh>
-
 #include <egg/core/SceneManager.hh>
 
 #include <game/field/BoxColManager.hh>
@@ -35,6 +35,10 @@
 
 namespace Kinoko::Host {
 
+/// @brief Constructor
+/// @details Saves the current state of the game. Copies the used portion of the root heap (see
+/// @ref RootHeapSize()) into a newly allocated block, and copies the static variables into
+/// @ref m_statics.
 Context::Context() {
     m_contextMemoryHeapSize = RootHeapSize();
 
@@ -79,6 +83,9 @@ Context::Context() {
     m_statics.m_flamePoleCount = Field::ObjectFlamePoleFoot::s_flamePoleCount;
 }
 
+/// @brief Copy constructor
+/// @param c The context to copy
+/// @details Allocates a new block and copies the used portion of `c`'s saved heap into it.
 Context::Context(const Context &c) {
     ASSERT(c.m_contextMemory);
     m_contextMemory = malloc(MEMORY_SPACE_SIZE);
@@ -91,23 +98,37 @@ Context::Context(const Context &c) {
     m_statics = c.m_statics;
 }
 
-/// @brief Move constructs Context by stealing the memory block and ptrs from the provided context.
+/// @brief Move constructor
+/// @param c The context to move from
+/// @details Takes ownership of `c`'s saved heap, and leaves `c` empty.
 Context::Context(Context &&c) {
     m_contextMemory = c.m_contextMemory;
-    c.m_contextMemory = {};
+    c.m_contextMemory = nullptr;
     m_contextMemoryHeapSize = c.m_contextMemoryHeapSize;
     c.m_contextMemoryHeapSize = 0;
     m_statics = c.m_statics;
     c.m_statics = {};
 }
 
+/// @brief Destructor
+/// @details Frees the saved heap. The live root heap is not affected.
 Context::~Context() {
     free(m_contextMemory);
 }
 
+/// @brief Copy assignment operator
+/// @param rhs The context to copy
+/// @return A reference to this context
+/// @details Copies the used portion of `rhs`'s saved heap into this context's existing block.
+/// @pre Both contexts must have a saved heap
 Context &Context::operator=(const Context &rhs) {
     if (*this == rhs) {
         return *this;
+    }
+
+    // Copy-assigning to a moved-from Context will have an empty memory block
+    if (!m_contextMemory) {
+        m_contextMemory = malloc(MEMORY_SPACE_SIZE);
     }
 
     ASSERT(m_contextMemory && rhs.m_contextMemory);
@@ -121,7 +142,16 @@ Context &Context::operator=(const Context &rhs) {
     return *this;
 }
 
+/// @brief Move assignment operator
+/// @param rhs The context to move from
+/// @return A reference to this context
+/// @details Frees this context's saved heap, then takes ownership of `rhs`'s and leaves `rhs`
+/// empty.
 Context &Context::operator=(Context &&rhs) {
+    if (*this == rhs) {
+        return *this;
+    }
+
     free(m_contextMemory);
     m_contextMemory = rhs.m_contextMemory;
     rhs.m_contextMemory = nullptr;
@@ -133,6 +163,12 @@ Context &Context::operator=(Context &&rhs) {
     return *this;
 }
 
+/// @brief Equality operator
+/// @param rhs The context to compare against
+/// @return Whether the contexts are equal
+/// @details Compares the saved heap pointers rather than their contents, so two contexts are only
+/// equal if they share the same block. @ref Statics::m_onInitCallback is not compared, since
+/// `std::function` has no equality operator.
 bool Context::operator==(const Context &rhs) const {
     bool ret = m_contextMemory == rhs.m_contextMemory;
     ret = ret && m_contextMemoryHeapSize == rhs.m_contextMemoryHeapSize;
@@ -173,6 +209,11 @@ bool Context::operator==(const Context &rhs) const {
     return ret;
 }
 
+/// @brief Loads a context, like loading a savestate
+/// @param rhs The context to load
+/// @details Copies the saved heap back into the root heap and restores the static variables.
+/// @warning This overwrites the current state of the game. To keep it, save it in another context
+/// first.
 void Context::SetActiveContext(const Context &rhs) {
     ASSERT(EGG::SceneManager::s_rootHeap && rhs.m_contextMemory);
 
@@ -216,9 +257,10 @@ void Context::SetActiveContext(const Context &rhs) {
     Field::ObjectFlamePoleFoot::s_flamePoleCount = rhs.m_statics.m_flamePoleCount;
 }
 
-/// @brief Derives the minimum `memcpy` size required to preserve the entire state of the race
-/// @return The size of the root heap required to preserve the entire state of the race
-/// @details This is done by finding the offset of unused contiguous memory to the end of the heap.
+/// @brief Finds how much of the root heap must be copied to save the game's state
+/// @return The number of bytes from the start of the root heap to the end of its used memory
+/// @details Finds the innermost heap that contains the root heap's last byte, and gets where that
+/// heap's used memory ends. Everything after that point is free, so it doesn't need to be copied.
 size_t Context::RootHeapSize() {
     auto *rootHeap = EGG::SceneManager::s_rootHeap;
     ASSERT(rootHeap);
@@ -236,14 +278,14 @@ size_t Context::RootHeapSize() {
         auto *expHeapHead = expHeap->dynamicCastHandleToExp();
         ASSERT(expHeapHead);
         usedEnd = expHeapHead->calcUsedEnd();
-    } else if (frmHeap) {
+    } else {
         auto *frmHeapHead = frmHeap->dynamicCastHandleToFrm();
         ASSERT(frmHeapHead);
         usedEnd = frmHeapHead->calcUsedEnd();
     }
 
     intptr_t heapSize = reinterpret_cast<intptr_t>(usedEnd) - reinterpret_cast<intptr_t>(rootHeap);
-    ASSERT(heapSize > 0 && static_cast<size_t>(heapSize) < MEMORY_SPACE_SIZE);
+    ASSERT(heapSize > 0 && static_cast<size_t>(heapSize) <= MEMORY_SPACE_SIZE);
 
     return static_cast<size_t>(heapSize);
 }
