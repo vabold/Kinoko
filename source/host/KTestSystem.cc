@@ -14,27 +14,35 @@
 
 namespace Kinoko {
 
-// We use an unscoped enum to avoid static_casting in all usecases
-// This is defined in the source due to its lack of scoping
+/// @brief The minor versions of the `.krkg` format, each named after what it added
+/// @details We use an unscoped enum to avoid static_casting in all usecases. This is defined in
+/// the source due to its lack of scoping.
+/// @relates KTestSystem
 enum Changelog {
-    Initial = 1,
-    AddedExtVel = 2,
-    AddedIntVel = 3,
-    AddedSpeed = 4,
-    AddedRotation = 5,
-    AddedCheckpoints = 6,
+    Initial = 1,          ///< Position and full rotation
+    AddedExtVel = 2,      ///< External velocity
+    AddedIntVel = 3,      ///< Internal velocity
+    AddedSpeed = 4,       ///< Speed, acceleration, and soft speed limit
+    AddedRotation = 5,    ///< Main rotation and second angular velocity
+    AddedCheckpoints = 6, ///< Race completion, checkpoint ID, and respawn ID
 };
 
+/// @brief The header of a `.krkg` file
+/// @details Only @ref byteOrderMark is read through this struct. The other fields are read through
+/// @ref KTestSystem::m_stream.
 struct TestHeader {
-    u32 signature;
-    u16 byteOrderMark;
-    u16 frameCount;
-    u16 versionMajor;
-    u16 versionMinor;
-    u32 dataOffset;
+    u32 signature;     ///< Always `KRKG`
+    u16 byteOrderMark; ///< 0xFEFF if the file is big-endian, or 0xFFFE if it is little-endian
+    u16 frameCount;    ///< The number of frames of test data
+    u16 versionMajor;  ///< The major version of the file
+    u16 versionMinor;  ///< The minor version of the file (see `Changelog`)
+    u32 dataOffset;    ///< The offset of the test data from the start of the file
 };
 
-/// @brief Initializes the system.
+/// @brief Initializes the system
+/// @details Creates the scene manager, registers @ref OnInit() as the race config's init callback,
+/// and clears `results.txt`. In suite mode, reads the test cases with @ref initSuite(). Then starts
+/// the first test case and changes to the root scene.
 void KTestSystem::init() {
     auto *sceneCreator = EGG::egg_new<Host::SceneCreatorDynamic>();
     m_sceneMgr = EGG::egg_new<EGG::SceneManager>(sceneCreator);
@@ -50,8 +58,9 @@ void KTestSystem::init() {
     m_sceneMgr->changeScene(0);
 }
 
-/// @details This reads over the KRKG and generates the list of test cases,
-/// before starting the first test case and initializing the race scene.
+/// @brief Reads the list of test cases from the suite file
+/// @details Panics if the suite's version isn't supported, or if a test case's signatures or
+/// lengths don't match its data.
 void KTestSystem::initSuite() {
     constexpr u32 TEST_HEADER_SIGNATURE = 0x54535448; // TSTH
     constexpr u32 TEST_FOOTER_SIGNATURE = 0x54535446; // TSTF
@@ -107,16 +116,21 @@ void KTestSystem::initSuite() {
 
         m_testCases.push(testCase);
     }
+
+    // Free the buffer before m_stream is overwritten in startNextTestCase()
+    delete[] m_stream.data();
 }
 
-/// @brief Executes a frame.
+/// @brief Executes a frame
+/// @details Calls `EGG::SceneManager::calc()` on @ref m_sceneMgr.
 void KTestSystem::calc() {
     m_sceneMgr->calc();
 }
 
-/// @brief Executes a run.
-/// @details A run consists of iterating over all tests.
-/// @return Whether the run was successful or not.
+/// @brief Executes a run
+/// @return Whether every test case synced
+/// @details Runs every test case in order, recreating the race scene between test cases. A test
+/// case that desyncs doesn't stop the remaining test cases from running.
 bool KTestSystem::run() {
     bool success = true;
 
@@ -136,10 +150,11 @@ bool KTestSystem::run() {
     return success;
 }
 
-/// @brief Parses non-generic command line options.
-/// @details Test mode currently accepts either a suite of tests or a RKG + KRKG.
-/// @param argc The number of arguments.
-/// @param argv The arguments.
+/// @brief Parses non-generic command line options
+/// @param argc The number of arguments
+/// @param argv The arguments
+/// @details Accepts either a suite file, or a ghost and a `.krkg` file with an optional target
+/// frame. A target frame of 0 or above the `.krkg` file's frame count tests every frame.
 void KTestSystem::parseOptions(int argc, char **argv) {
     if (argc < 2) {
         PANIC("Expected suite/ghost/krkg argument!");
@@ -203,10 +218,11 @@ void KTestSystem::parseOptions(int argc, char **argv) {
                 if (strlen(argv[++i]) > 5) {
                     PANIC("Target has too many digits");
                 }
-                target = atoi(argv[i]);
-                if (target < 0 || target > std::numeric_limits<u16>::max()) {
-                    PANIC("Target is out of bounds (expected 0-65535), got %d\n", *target);
+                s32 value = atoi(argv[i]);
+                if (value < 0 || value > std::numeric_limits<u16>::max()) {
+                    PANIC("Target is out of bounds (expected 0-65535), got %d\n", value);
                 }
+                target = static_cast<u16>(value);
             }
 
             break;
@@ -238,12 +254,17 @@ void KTestSystem::parseOptions(int argc, char **argv) {
     }
 }
 
+/// @brief Creates the singleton instance of the @ref KTestSystem
+/// @return A pointer to the newly created @ref KTestSystem instance
+/// @pre The singleton instance of the @ref KTestSystem must not already exist
 KTestSystem *KTestSystem::CreateInstance() {
     ASSERT(!s_instance);
     s_instance = EGG::egg_new<KTestSystem>();
     return static_cast<KTestSystem *>(s_instance);
 }
 
+/// @brief Destroys the singleton instance of the @ref KTestSystem
+/// @pre The singleton instance of the @ref KTestSystem must already exist
 void KTestSystem::DestroyInstance() {
     ASSERT(s_instance);
     auto *instance = s_instance;
@@ -251,16 +272,110 @@ void KTestSystem::DestroyInstance() {
     EGG::egg_delete(instance);
 }
 
-KTestSystem::KTestSystem() : m_testMode(Host::EOption::Invalid) {}
+/// @brief Private constructor
+/// @details Sets @ref m_sceneMgr to `nullptr`, and @ref m_testMode to `Host::EOption::Invalid`
+/// until @ref parseOptions() picks a mode.
+KTestSystem::KTestSystem() : m_sceneMgr(nullptr), m_testMode(Host::EOption::Invalid) {}
 
+/// @brief Private virtual destructor that destroys the scene manager
 KTestSystem::~KTestSystem() {
     if (s_instance) {
         s_instance = nullptr;
         WARN("KTestSystem instance not explicitly handled!");
     }
+
+    EGG::egg_delete(m_sceneMgr);
 }
 
-/// @brief Starts the next test case.
+/// @brief Compares an integer value against the expected value and reports a mismatch
+/// @tparam T The integral type of the values
+/// @param t0 The expected value
+/// @param t1 The observed value
+/// @param name The name of the value, used in the report
+/// @details On a mismatch, reports both values and sets @ref m_sync to `false`. The failed
+/// test case is only reported for the first mismatch.
+template <IntegralType T>
+void KTestSystem::checkDesync(const T &t0, const T &t1, const char *name) {
+    if (t0 == t1) {
+        return;
+    }
+
+    if (m_sync) {
+        REPORT("Test Case Failed: %s [%d / %d]", getCurrentTestCase().name.c_str(), m_currentFrame,
+                m_frameCount);
+    }
+
+    REPORT("DESYNC! Name: %s", name);
+    REPORT("Expected: %d", t0);
+    REPORT("Observed: %d", t1);
+
+    m_sync = false;
+}
+
+/// @brief Compares a value against the expected value and reports a mismatch
+/// @tparam T The type of the values, which must be convertible to `std::string`
+/// @param t0 The expected value
+/// @param t1 The observed value
+/// @param name The name of the value, used in the report
+/// @details On a mismatch, reports both values and sets @ref m_sync to `false`. The failed
+/// test case is only reported for the first mismatch.
+template <typename T>
+void KTestSystem::checkDesync(const T &t0, const T &t1, const char *name) {
+    if (t0 == t1) {
+        return;
+    }
+
+    m_sceneMgr->currentScene()->heap()->enableAllocation();
+
+    if (m_sync) {
+        REPORT("Test Case Failed: %s [%d / %d]", getCurrentTestCase().name.c_str(), m_currentFrame,
+                m_frameCount);
+    }
+
+    REPORT("DESYNC! Name: %s", name);
+    std::string s0(t0);
+    std::string s1(t1);
+    REPORT("Expected: %s", s0.c_str());
+    REPORT("Observed: %s", s1.c_str());
+
+    m_sceneMgr->currentScene()->heap()->disableAllocation();
+
+    m_sync = false;
+}
+
+/// @brief Compares a float against the expected value and reports a mismatch
+/// @param t0 The expected value
+/// @param t1 The observed value
+/// @param name The name of the value, used in the report
+/// @details On a mismatch, reports both values as raw hex and as decimal, and sets @ref m_sync
+/// to `false`. The failed test case is only reported for the first mismatch.
+void KTestSystem::checkDesync(const f32 &t0, const f32 &t1, const char *name) {
+    if (t0 == t1) {
+        return;
+    }
+
+    m_sceneMgr->currentScene()->heap()->enableAllocation();
+
+    if (m_sync) {
+        REPORT("Test Case Failed: %s [%d / %d]", getCurrentTestCase().name.c_str(), m_currentFrame,
+                m_frameCount);
+    }
+
+    REPORT("DESYNC! Name: %s", name);
+    std::string s0 = std::to_string(t0);
+    std::string s1 = std::to_string(t1);
+    REPORT("Expected: 0x%08X | %s", f2u(t0), s0.c_str());
+    REPORT("Observed: 0x%08X | %s", f2u(t1), s1.c_str());
+
+    m_sceneMgr->currentScene()->heap()->disableAllocation();
+
+    m_sync = false;
+}
+
+/// @brief Loads the `.krkg` file of the current test case
+/// @details Reads the header into @ref m_frameCount, @ref m_versionMajor, and @ref m_versionMinor,
+/// and resets @ref m_currentFrame and @ref m_sync. In ghost mode, also resolves the target frame
+/// to at most the file's frame count, where 0 means every frame.
 void KTestSystem::startNextTestCase() {
     constexpr u32 KRKG_SIGNATURE = 0x4b524b47; // KRKG
 
@@ -296,8 +411,8 @@ void KTestSystem::startNextTestCase() {
     }
 }
 
-/// @brief Pops the current test case and frees the KRKG buffer.
-/// @return Whether the queue still has elements remaining.
+/// @brief Pops the current test case and frees its `.krkg` data
+/// @return Whether there are test cases left to run
 bool KTestSystem::popTestCase() {
     ASSERT(m_testCases.size() > 0);
     m_testCases.pop();
@@ -306,8 +421,10 @@ bool KTestSystem::popTestCase() {
     return !m_testCases.empty();
 }
 
-/// @brief Checks one frame in the test.
-/// @return Whether the test can continue.
+/// @brief Advances to the next frame and tests it
+/// @return Whether the test case should keep running
+/// @details The test case stops once it passes its target frame, which reports a pass, or once
+/// a frame desyncs. @ref m_currentFrame starts at -1, so the first call tests frame 0.
 bool KTestSystem::calcTest() {
     ++m_currentFrame;
 
@@ -325,8 +442,9 @@ bool KTestSystem::calcTest() {
     return m_sync;
 }
 
-/// @brief Finds the test data of the current frame.
-/// @return The test data of the current frame.
+/// @brief Reads the next frame's test data from @ref m_stream
+/// @return The test data of the current frame
+/// @details Only reads the fields that the `.krkg` file's version includes. The rest stay zero.
 KTestSystem::TestData KTestSystem::findCurrentFrameEntry() {
     EGG::Vector3f pos;
     EGG::Quatf fullRot;
@@ -386,8 +504,10 @@ KTestSystem::TestData KTestSystem::findCurrentFrameEntry() {
     return data;
 }
 
-/// @brief Tests the frame against the provided test data.
-/// @param data The test data to compare against.
+/// @brief Compares the kart's state against the frame's test data
+/// @param data The test data to compare against
+/// @details Only compares the fields that the `.krkg` file's version includes. Every field is
+/// checked, even after a mismatch, so that every desyncing value is reported.
 void KTestSystem::testFrame(const TestData &data) {
     auto *object = Kart::KartObjectManager::Instance()->object(0);
     const auto &pos = object->pos();
@@ -432,9 +552,9 @@ void KTestSystem::testFrame(const TestData &data) {
     }
 }
 
-/// @brief Runs a single test case, and ends when the test is finished or when a desync is found.
-/// @details This will also accumulate results in results.txt.
-/// @return Whether the run synchronized or desynchronized.
+/// @brief Runs the current test case until it passes its target frame or desyncs
+/// @return Whether the test case synced
+/// @details Appends the result to `results.txt` via @ref writeTestOutput().
 bool KTestSystem::runTest() {
     while (calcTest()) {
         calc();
@@ -447,8 +567,9 @@ bool KTestSystem::runTest() {
     return m_sync;
 }
 
-/// @brief Writes details about the current test to file.
-/// @details This is designed to be cumulative across multiple tests.
+/// @brief Appends the current test case's result to `results.txt`
+/// @details Writes four lines: the test case's name, 1 if it synced or 0 if it didn't, the target
+/// frame, and the `.krkg` file's frame count.
 void KTestSystem::writeTestOutput() const {
     std::string outStr(getCurrentTestCase().name.data());
     outStr += "\n" + std::string(m_sync ? "1" : "0") + "\n";
@@ -457,17 +578,19 @@ void KTestSystem::writeTestOutput() const {
     Abstract::File::Append("results.txt", outStr.c_str(), outStr.size());
 }
 
-/// @brief Gets the current test case.
-/// @details In the event that there is no active test case, this gets the next test case.
-/// @return The current test case.
+/// @brief Gets the current test case
+/// @return The test case at the front of the queue
+/// @pre There must be at least one test case in the queue
 const KTestSystem::TestCase &KTestSystem::getCurrentTestCase() const {
     ASSERT(!m_testCases.empty());
     return m_testCases.front();
 }
 
-/// @brief Initializes the race configuration as needed for test cases.
-/// @param config The race configuration instance.
-/// @param arg Unused optional argument.
+/// @brief Sets up the race config for the current test case
+/// @param config The race config instance
+/// @param arg Unused optional argument
+/// @details Loads the test case's ghost, passes it to the race config, and makes the first player
+/// a ghost player.
 void KTestSystem::OnInit(System::RaceConfig *config, void * /* arg */) {
     size_t size;
     u8 *rkg = Abstract::File::LoadHost(Instance()->getCurrentTestCase().rkgPath.data(), size);

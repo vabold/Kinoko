@@ -12,7 +12,10 @@
 
 namespace Kinoko {
 
-/// @brief Initializes the system.
+/// @brief Initializes the system
+/// @details Creates the scene manager, registers @ref OnInit() as the race config's init callback,
+/// clears `results.txt`, and changes to the root scene.
+/// @pre A ghost must have been loaded by @ref parseOptions()
 void KReplaySystem::init() {
     ASSERT(m_currentGhostFileName);
     ASSERT(m_currentRawGhost);
@@ -27,14 +30,15 @@ void KReplaySystem::init() {
     m_sceneMgr->changeScene(0);
 }
 
-/// @brief Executes a frame.
+/// @brief Executes a frame
+/// @details Calls `EGG::SceneManager::calc()` on @ref m_sceneMgr.
 void KReplaySystem::calc() {
     m_sceneMgr->calc();
 }
 
-/// @brief Executes a run.
-/// @details A run consists of replaying a ghost.
-/// @return Whether the run was successful or not.
+/// @brief Executes a run
+/// @return Whether the ghost synced
+/// @details A run consists of replaying the ghost until @ref calcEnd() returns `true`.
 bool KReplaySystem::run() {
     while (!calcEnd()) {
         calc();
@@ -43,10 +47,12 @@ bool KReplaySystem::run() {
     return success();
 }
 
-/// @brief Parses non-generic command line options.
-/// @details The only currently accepted option is the ghost flag.
-/// @param argc The number of arguments.
-/// @param argv The arguments.
+/// @brief Parses non-generic command line options
+/// @param argc The number of arguments
+/// @param argv The arguments
+/// @details The only accepted option is the ghost flag, followed by the path of a ghost file.
+/// The ghost is loaded and validated here. Panics if the ghost flag is never passed, or if it is
+/// passed more than once.
 void KReplaySystem::parseOptions(int argc, char **argv) {
     if (argc < 2) {
         PANIC("Expected ghost argument!");
@@ -61,7 +67,13 @@ void KReplaySystem::parseOptions(int argc, char **argv) {
 
         switch (*flag) {
         case Host::EOption::Ghost: {
-            ASSERT(i + 1 < argc);
+            if (m_currentGhost) {
+                PANIC("Ghost was already set!");
+            }
+
+            if (argc == i + 1) {
+                PANIC("Expected ghost filename!");
+            }
 
             m_currentGhostFileName = argv[++i];
             m_currentRawGhost =
@@ -84,14 +96,23 @@ void KReplaySystem::parseOptions(int argc, char **argv) {
             break;
         }
     }
+
+    if (!m_currentGhost) {
+        PANIC("Expected ghost argument!");
+    }
 }
 
+/// @brief Creates the singleton instance of the @ref KReplaySystem
+/// @return A pointer to the newly created @ref KReplaySystem instance
+/// @pre The singleton instance of the @ref KReplaySystem must not already exist
 KReplaySystem *KReplaySystem::CreateInstance() {
     ASSERT(!s_instance);
     s_instance = EGG::egg_new<KReplaySystem>();
     return static_cast<KReplaySystem *>(s_instance);
 }
 
+/// @brief Destroys the singleton instance of the @ref KReplaySystem
+/// @pre The singleton instance of the @ref KReplaySystem must already exist
 void KReplaySystem::DestroyInstance() {
     ASSERT(s_instance);
     auto *instance = s_instance;
@@ -99,12 +120,17 @@ void KReplaySystem::DestroyInstance() {
     EGG::egg_delete(instance);
 }
 
+/// @brief Private constructor
+/// @details Sets the scene manager and ghost pointers to `nullptr` and the ghost size to zero.
 KReplaySystem::KReplaySystem()
-    : m_currentGhostFileName(nullptr),
+    : m_sceneMgr(nullptr),
+      m_currentGhostFileName(nullptr),
       m_currentGhost(nullptr),
       m_currentRawGhost(nullptr),
       m_currentRawGhostSize(0) {}
 
+/// @brief Private virtual destructor
+/// @details Destroys the scene manager and the ghost, and frees the raw ghost data.
 KReplaySystem::~KReplaySystem() {
     if (s_instance) {
         s_instance = nullptr;
@@ -116,8 +142,9 @@ KReplaySystem::~KReplaySystem() {
     delete[] m_currentRawGhost;
 }
 
-/// @brief Determines whether or not the ghost simulation should end.
-/// @return Whether the ghost should end or not.
+/// @brief Determines whether the replay should end
+/// @return Whether the replay should end
+/// @details The replay ends once the race has finished, or after 10 minutes of race time.
 bool KReplaySystem::calcEnd() const {
     constexpr u32 MAX_FRAME_COUNT = 10 * 60 * 60; // 10 minutes
 
@@ -133,16 +160,19 @@ bool KReplaySystem::calcEnd() const {
     return false;
 }
 
-/// @brief Reports failure to file.
-/// @param msg The message to report.
+/// @brief Appends a failure to `results.txt`
+/// @param msg The message to report
+/// @details Writes the ghost's path, followed by `msg` on the next line.
 void KReplaySystem::reportFail(const std::string &msg) const {
     std::string report(m_currentGhostFileName);
     report += "\n" + std::string(msg);
     Abstract::File::Append("results.txt", report.c_str(), report.size());
 }
 
-/// @brief Determines whether the simulation was a success or not.
-/// @return Whether the simulation was a success or not.
+/// @brief Determines whether the replay synced
+/// @return Whether the replay synced
+/// @details The replay syncs if the race finished and the race and lap times all match the
+/// ghost's. Otherwise, reports the failure via @ref reportFail().
 bool KReplaySystem::success() const {
     auto format = [](const System::Timer &timer) {
         std::ostringstream oss;
@@ -179,8 +209,9 @@ bool KReplaySystem::success() const {
     return true;
 }
 
-/// @brief Finds the desyncing timer index, if one exists.
-/// @return -1 if there's no desync, 0 if the final timer desyncs, and 1+ if a lap timer desyncs.
+/// @brief Finds the first timer that doesn't match the ghost, if one exists
+/// @return -1 if there's no desync, 0 if the final time desyncs, and 1-3 if a lap split desyncs
+/// @details Checks the final time first, then each lap split in order.
 s32 KReplaySystem::getDesyncingTimerIdx() const {
     const auto &player = System::RaceManager::Instance()->player();
     if (m_currentGhost->raceTimer() != player.raceTimer()) {
@@ -196,9 +227,10 @@ s32 KReplaySystem::getDesyncingTimerIdx() const {
     return -1;
 }
 
-/// @brief Gets the desyncing timer according to the index.
-/// @param i Index to the desyncing timer. Cannot be -1.
-/// @return The pair of timers. The first is the correct one, and the second is the incorrect one.
+/// @brief Gets the desyncing timer for the given index
+/// @param i The index from @ref getDesyncingTimerIdx()
+/// @return The ghost's timer, then the player's timer
+/// @pre `i` must not be -1
 KReplaySystem::DesyncingTimerPair KReplaySystem::getDesyncingTimer(s32 i) const {
     auto cond = i <=> 0;
     ASSERT(cond != std::strong_ordering::less);
@@ -210,7 +242,7 @@ KReplaySystem::DesyncingTimerPair KReplaySystem::getDesyncingTimer(s32 i) const 
         return DesyncingTimerPair(correct, incorrect);
     } else if (cond == std::strong_ordering::greater) {
         const auto &correct = m_currentGhost->lapTimer(i - 1);
-        const auto &incorrect = System::RaceManager::Instance()->player().lapTimer(i - 1);
+        const auto incorrect = System::RaceManager::Instance()->player().getLapSplit(i);
         ASSERT(correct != incorrect);
         return DesyncingTimerPair(correct, incorrect);
     }
@@ -219,9 +251,10 @@ KReplaySystem::DesyncingTimerPair KReplaySystem::getDesyncingTimer(s32 i) const 
     return DesyncingTimerPair(System::Timer(), System::Timer());
 }
 
-/// @brief Initializes the race configuration as needed for replays.
-/// @param config The race configuration instance.
-/// @param arg Unused optional argument.
+/// @brief Sets up the race config for the replay
+/// @param config The race config instance
+/// @param arg Unused optional argument
+/// @details Passes the raw ghost to the race config and makes the first player a ghost player.
 void KReplaySystem::OnInit(System::RaceConfig *config, void * /* arg */) {
     config->setGhost(Instance()->m_currentRawGhost);
     config->raceScenario().players[0].type = System::RaceConfig::Player::Type::Ghost;
