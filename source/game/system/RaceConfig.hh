@@ -44,9 +44,9 @@ public:
     struct Scenario {
         void init();
 
-        std::array<Player, 12> players; ///< The array of @ref Player objects in the race
-        u8 playerCount;                 ///< The number of players in the race
-        Course course;                  ///< The course for the race
+        std::array<Player, MAX_PLAYERS> players; ///< The array of @ref Player objects in the race
+        u8 playerCount;                          ///< The number of players in the race
+        Course course;                           ///< The course for the race
     };
 
     /// @brief Describes the type of callback function used to initialize the RaceConfig instance

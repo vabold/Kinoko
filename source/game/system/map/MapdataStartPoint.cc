@@ -8,7 +8,7 @@
 namespace Kinoko::System {
 
 /// @brief Lateral grid slot of each placement, indexed by `[playerCount - 1][placement]`
-static constexpr s8 X_TRANSLATION_TABLE[12][12] = {
+static constexpr s8 X_TRANSLATION_TABLE[MAX_PLAYERS][MAX_PLAYERS] = {
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
         {-5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
         {-10, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -24,7 +24,7 @@ static constexpr s8 X_TRANSLATION_TABLE[12][12] = {
 };
 
 /// @brief Grid row of each placement, indexed by `[playerCount - 1][placement]`
-static constexpr s8 Z_TRANSLATION_TABLE[12][12] = {
+static constexpr s8 Z_TRANSLATION_TABLE[MAX_PLAYERS][MAX_PLAYERS] = {
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
