@@ -29,6 +29,40 @@ typedef uint64_t u64;
 typedef float f32;
 typedef double f64;
 
+/// @brief Helper template which uses function overloading and implicit up-casting to determine
+/// whether or not a class is derived from a templated base class (i.e. MapdataPointInfoAccessor
+/// derives from MapdataAccessorBase). See: https://en.cppreference.com/w/cpp/language/sfinae
+template <template <typename...> class Base, typename Derived>
+struct is_derived_from_template {
+private:
+    /// @brief Chosen by overload resolution when `Derived` derives from `Base`
+    /// @return `std::true_type`
+    template <typename... Ts>
+    static std::true_type test(const Base<Ts...> *);
+
+    /// @brief Chosen by overload resolution when `Derived` doesn't derive from `Base`
+    /// @return `std::false_type`
+    static std::false_type test(...);
+
+public:
+    /// @brief `true` if `Derived` derives from a specialization of `Base`, `false` otherwise
+    static constexpr bool value = decltype(test(std::declval<Derived *>()))::value;
+};
+
+/// @brief Shorthand for @ref Kinoko::is_derived_from_template::value
+template <template <typename...> class Base, typename Derived>
+inline constexpr bool is_derived_from_template_v = is_derived_from_template<Base, Derived>::value;
+
+/// @brief An integral type
+template <typename T>
+concept IntegralType = std::is_integral_v<T>;
+
+/// @brief A type that @ref Kinoko::parse() can byte-swap: an integral type, or a 32-bit or 64-bit
+/// float
+template <typename T>
+concept ParseableType = std::is_integral_v<T> ||
+        (std::is_floating_point_v<T> && (sizeof(T) == 4 || sizeof(T) == 8));
+
 /// @brief Alias template for a std::list that uses the EGG allocator
 /// @tparam T The type of objects in the list
 template <typename T>
@@ -50,9 +84,11 @@ public:
     owning_span() : m_data(nullptr), m_size(0) {}
 
     /// @brief Allocates a buffer of T elements. Does not initialize any elements.
+    /// @param count The number of elements to allocate
     owning_span(size_t count) : m_data(EGG::egg_new_array<T>(count)), m_size(count) {}
 
     /// @brief Performs a deep copy from a std::span of const T
+    /// @param span The elements to copy
     /// @details Will compile to a memcpy for trivially copyable types
     owning_span(const std::span<const T> &span)
         : m_data(EGG::egg_new_array<T>(span.size())), m_size(span.size()) {
@@ -60,6 +96,7 @@ public:
     }
 
     /// @brief Copy constructor
+    /// @param rhs The object to copy
     /// @details Performs a deep copy
     owning_span(const owning_span &rhs) : m_size(rhs.m_size) {
         m_data = EGG::egg_new_array<T>(m_size);
@@ -67,6 +104,7 @@ public:
     }
 
     /// @brief Move constructor
+    /// @param rhs The object to move from
     /// @details Transfers ownership of the buffer and leaves rhs in an invalid state
     owning_span(owning_span &&rhs) {
         m_data = rhs.m_data;
@@ -77,6 +115,7 @@ public:
     }
 
     /// @brief Copy assignment operator
+    /// @param rhs The object to copy
     /// @return A reference to the current owning_span instance after the copy assignment
     /// @details Deletes the existing buffer and performs a deep copy
     owning_span &operator=(const owning_span &rhs) {
@@ -91,6 +130,7 @@ public:
     }
 
     /// @brief Move assignment operator
+    /// @param rhs The object to move from
     /// @return A reference to the current owning_span instance after the move assignment
     /// @details Transfers ownership of the buffer and leaves rhs in an invalid state
     owning_span &operator=(owning_span &&rhs) {
@@ -221,6 +261,7 @@ public:
     }
 
     /// @brief Copy constructor
+    /// @param rhs The object to copy
     /// @details Allocates a buffer of the same capacity and deep copies existing elements
     fixed_vector(const fixed_vector &rhs) : fixed_vector() {
         if (rhs.initialized()) {
@@ -232,6 +273,7 @@ public:
     }
 
     /// @brief Move constructor
+    /// @param rhs The object to move from
     /// @details Transfers ownership of the buffer and leaves rhs in an invalid state
     fixed_vector(fixed_vector &&rhs)
         : m_data(rhs.m_data), m_size(rhs.m_size), m_capacity(rhs.m_capacity) {
@@ -241,6 +283,7 @@ public:
     }
 
     /// @brief Copy assignment operator
+    /// @param rhs The object to copy
     /// @return A reference to the current fixed_vector instance after the copy assignment
     /// @details Destroys the existing buffer, then allocates a new one and deep copies
     fixed_vector &operator=(const fixed_vector &rhs) {
@@ -258,6 +301,7 @@ public:
     }
 
     /// @brief Move assignment operator
+    /// @param rhs The object to move from
     /// @return A reference to the current fixed_vector instance after the move assignment
     /// @details Destroys the existing buffer, then transfers ownership from rhs
     fixed_vector &operator=(fixed_vector &&rhs) {
@@ -446,9 +490,9 @@ private:
         m_capacity = capacity;
     }
 
-    T *m_data;         // The underlying array pointer.
-    size_t m_size;     // The number of existing elements in the array.
-    size_t m_capacity; // The maximum number of elements that can exist in the array.
+    T *m_data;         ///< The underlying array pointer
+    size_t m_size;     ///< The number of existing elements in the array
+    size_t m_capacity; ///< The maximum number of elements that can exist in the array
 };
 
 } // namespace Kinoko
