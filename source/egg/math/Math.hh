@@ -2,56 +2,72 @@
 
 #include <Common.hh>
 
+#include <array>
 #include <cmath>
 
 namespace Kinoko {
 
-static constexpr f32 F_PI = 3.1415927f;      ///< Floating point representation of pi
-static constexpr f32 F_TAU = 6.2831855f;     ///< Floating point representation of tau/2pi
-static constexpr f32 DEG2RAD = 0.017453292f; ///< F_PI / 180.0f. Double precision and casted down.
-static constexpr f32 DEG2RAD360 = 0.034906585f; ///< F_PI / 360.0f. Double precision, casted down.
-static constexpr f32 RAD2DEG = 57.2957795f; ///< 180.0f / F_PI. Double precision and casted down.
-static constexpr f32 DEG2FIDX = 256.0f / 360.0f; ///< Degrees to fixed index
-static constexpr f32 RAD2FIDX = 128.0f / F_PI;   ///< Radians to fixed index
-static constexpr f32 FIDX2RAD = F_PI / 128.0f;   ///< Fixed index to radians
-static constexpr f32 HALF_PI = F_PI / 2.0f;
+inline constexpr f32 F_PI = 3.1415927f;          ///< Pi
+inline constexpr f32 F_TAU = 6.2831855f;         ///< Tau, or 2 pi
+inline constexpr f32 DEG2RAD = 0.017453292f;     ///< Pi / 180, computed in double precision
+inline constexpr f32 RAD2DEG = 57.2957795f;      ///< 180 / pi, computed in double precision
+inline constexpr f32 DEG2FIDX = 256.0f / 360.0f; ///< Converts degrees to fixed indices
+inline constexpr f32 RAD2FIDX = 128.0f / F_PI;   ///< Converts radians to fixed indices
+inline constexpr f32 FIDX2RAD = F_PI / 128.0f;   ///< Converts fixed indices to radians
+inline constexpr f32 HALF_PI = F_PI / 2.0f;      ///< Pi / 2
 
-/// @brief Math functions and constants used in the base game.
+/// @brief Math functions and constants used in the base game
+/// @details Angles in the lookup-table functions are "fixed indices", where a full circle is 256.
 namespace EGG::Mathf {
 
-/// @brief This is used to mimic the Wii's floating-point unit.
+/// @brief Rounds a double to the precision the Wii's FPU uses for a single-precision operand
+/// @param x The value
+/// @return `x` with its mantissa rounded at bit 27
 /// @details This handles the edgecase where double-precision floating-point numbers are passed into
 /// single-precision floating-point operands in assembly.
-[[nodiscard]] static inline constexpr f64 force25Bit(f64 x) {
+[[nodiscard]] inline constexpr f64 force25Bit(f64 x) {
     u64 bits = std::bit_cast<u64>(x);
     bits = (bits & 0xfffffffff8000000ULL) + (bits & 0x8000000);
     return std::bit_cast<f64>(bits);
 }
 
-/// @brief Fused multiply-add operation.
-/// @details We cannot use std::fma due to the Wii computing at 64-bit precision.
-[[nodiscard]] static inline constexpr f32 fma(f32 x, f32 y, f32 z) {
+/// @brief Fused multiply-add
+/// @param x The first factor
+/// @param y The second factor
+/// @param z The value to add
+/// @return `x * y + z`, computed in double precision and rounded to `f32`
+/// @details We cannot use `std::fma` due to the Wii computing at 64-bit precision.
+[[nodiscard]] inline constexpr f32 fma(f32 x, f32 y, f32 z) {
     return static_cast<f32>(static_cast<f64>(x) * static_cast<f64>(y) + static_cast<f64>(z));
 }
 
-/// @brief Fused multiply-subtract operation.
-/// @details We cannot use std::fms due to the Wii computing at 64-bit precision.
-[[nodiscard]] static inline constexpr f32 fms(f32 x, f32 y, f32 z) {
+/// @brief Fused multiply-subtract
+/// @param x The first factor
+/// @param y The second factor
+/// @param z The value to subtract
+/// @return `x * y - z`, computed in double precision and rounded to `f32`
+/// @details We cannot use `std::fms` due to the Wii computing at 64-bit precision.
+[[nodiscard]] inline constexpr f32 fms(f32 x, f32 y, f32 z) {
     return static_cast<f32>(static_cast<f64>(x) * static_cast<f64>(y) - static_cast<f64>(z));
 }
 
-// sin/cos struct
+/// @brief An entry in @ref sSinCosTbl
 struct SinCosEntry {
-    f32 sinVal, cosVal, sinDt, cosDt;
+    f32 sinVal; ///< The sine at this entry's fixed index
+    f32 cosVal; ///< The cosine at this entry's fixed index
+    f32 sinDt;  ///< The difference between the next entry's sine and this one's
+    f32 cosDt;  ///< The difference between the next entry's cosine and this one's
 };
 
-// atan struct
+/// @brief An entry in @ref sArcTanTbl
 struct AtanEntry {
-    f32 atanVal, atanDt;
+    f32 atanVal; ///< The arctangent at this entry, in fixed indices
+    f32 atanDt;  ///< The difference between the next entry's arctangent and this one's
 };
 
 /// @addr{0x80248010}
-static constexpr SinCosEntry sSinCosTbl[256 + 1] = {
+/// @brief The sine and cosine at each of the 256 fixed indices in a circle
+inline constexpr SinCosEntry sSinCosTbl[256 + 1] = {
         {0.000000f, 1.000000f, 0.024541f, -0.000301f},
         {0.024541f, 0.999699f, 0.024526f, -0.000903f},
         {0.049068f, 0.998795f, 0.024497f, -0.001505f},
@@ -312,7 +328,8 @@ static constexpr SinCosEntry sSinCosTbl[256 + 1] = {
 };
 
 /// @addr{0x80274148}
-static constexpr AtanEntry sArcTanTbl[32 + 1] = {
+/// @brief The arctangent, in fixed indices, of each ratio from 0 to 1 in steps of 1/32
+inline constexpr AtanEntry sArcTanTbl[32 + 1] = {
         {0.000000000f, 1.272825321f},
         {1.272825321f, 1.270345790f},
         {2.543171111f, 1.265415586f},
@@ -349,7 +366,12 @@ static constexpr AtanEntry sArcTanTbl[32 + 1] = {
 };
 
 /// @addr{0x80085110}
-[[nodiscard]] static inline constexpr f32 SinFIdx(f32 fidx) {
+/// @brief Computes the sine of a fixed index using @ref sSinCosTbl
+/// @param fidx The angle, in fixed indices
+/// @return The sine
+/// @details Linearly interpolates between the table entries on either side of `|fidx|`, then
+/// negates the result for negative `fidx`.
+[[nodiscard]] inline constexpr f32 SinFIdx(f32 fidx) {
     f32 abs_fidx = fabs(fidx);
 
     while (abs_fidx >= 65536.0f) {
@@ -364,7 +386,11 @@ static constexpr AtanEntry sArcTanTbl[32 + 1] = {
 }
 
 /// @addr{0x80085180}
-[[nodiscard]] static inline constexpr f32 CosFIdx(f32 fidx) {
+/// @brief Computes the cosine of a fixed index using @ref sSinCosTbl
+/// @param fidx The angle, in fixed indices
+/// @return The cosine
+/// @details Linearly interpolates between the table entries on either side of `|fidx|`.
+[[nodiscard]] inline constexpr f32 CosFIdx(f32 fidx) {
     f32 abs_fidx = fabs(fidx);
 
     while (abs_fidx >= 65536.0f) {
@@ -379,7 +405,12 @@ static constexpr AtanEntry sArcTanTbl[32 + 1] = {
 }
 
 /// @addr{0x800851E0}
-[[nodiscard]] static inline constexpr std::pair<f32, f32> SinCosFIdx(f32 fidx) {
+/// @brief Computes both the sine and the cosine of a fixed index using @ref sSinCosTbl
+/// @param fidx The angle, in fixed indices
+/// @return The sine and the cosine, in that order
+/// @details Unlike @ref SinFIdx() and @ref CosFIdx(), the interpolation uses @ref fma(), so the
+/// results can differ in the last bits.
+[[nodiscard]] inline constexpr std::pair<f32, f32> SinCosFIdx(f32 fidx) {
     f32 abs_fidx = fabs(fidx);
 
     while (abs_fidx >= 65536.0f) {
@@ -400,7 +431,10 @@ static constexpr AtanEntry sArcTanTbl[32 + 1] = {
     return {sin, cos};
 }
 
-[[nodiscard]] static inline constexpr f32 AtanFIdx_(f32 x) {
+/// @brief Computes the arctangent of a ratio using @ref sArcTanTbl
+/// @param x The ratio, from 0 to 1
+/// @return The arctangent, in fixed indices, from 0 to 32
+[[nodiscard]] inline constexpr f32 AtanFIdx_(f32 x) {
     x *= 32.0f;
     u16 idx = static_cast<u16>(x);
     f32 r = x - static_cast<f32>(idx);
@@ -408,7 +442,13 @@ static constexpr AtanEntry sArcTanTbl[32 + 1] = {
 }
 
 /// @addr{0x800853C0}
-[[nodiscard]] static inline constexpr f32 Atan2FIdx(f32 y, f32 x) {
+/// @brief Computes the angle of the point `(x, y)` using @ref sArcTanTbl
+/// @param y The y coordinate
+/// @param x The x coordinate
+/// @return The angle, in fixed indices, from -128 to 128, or 0 if both coordinates are 0
+/// @details Reduces the angle to the first octant so that @ref AtanFIdx_() always gets a ratio from
+/// 0 to 1.
+[[nodiscard]] inline constexpr f32 Atan2FIdx(f32 y, f32 x) {
     if (x == 0.0f && y == 0.0f) {
         return 0.0f;
     }
@@ -444,81 +484,71 @@ static constexpr AtanEntry sArcTanTbl[32 + 1] = {
     }
 }
 
-/// Takes in radians
 /// @addr{0x8022F860}
-[[nodiscard]] static inline constexpr f32 sin(f32 x) {
+/// @brief Computes the sine using @ref sSinCosTbl
+/// @param x The angle in radians
+/// @return The sine
+[[nodiscard]] inline constexpr f32 sin(f32 x) {
     return SinFIdx(x * RAD2FIDX);
 }
 
-/// Takes in radians
 /// @addr{0x8022F86C}
-[[nodiscard]] static inline constexpr f32 cos(f32 x) {
+/// @brief Computes the cosine using @ref sSinCosTbl
+/// @param x The angle in radians
+/// @return The cosine
+[[nodiscard]] inline constexpr f32 cos(f32 x) {
     return CosFIdx(x * RAD2FIDX);
 }
 
 /// @addr{0x8022F89C}
-[[nodiscard]] static inline constexpr f32 asin(f32 x) {
+/// @brief Computes the arcsine
+/// @param x The sine, from -1 to 1
+/// @return The angle in radians
+/// @details Uses the C library's double-precision `asin`.
+[[nodiscard]] inline f32 asin(f32 x) {
     return static_cast<f32>(::asin(static_cast<f64>(x)));
 }
 
 /// @addr{0x8022F8C0}
-[[nodiscard]] static inline constexpr f32 acos(f32 x) {
+/// @brief Computes the arccosine
+/// @param x The cosine, from -1 to 1
+/// @return The angle in radians
+/// @details Uses the C library's double-precision `acos`.
+[[nodiscard]] inline f32 acos(f32 x) {
     return static_cast<f32>(::acos(static_cast<f64>(x)));
 }
 
 /// @addr{0x8022F8E4}
-[[nodiscard]] static inline constexpr f32 atan2(f32 y, f32 x) {
+/// @brief Computes the angle of the point `(x, y)` using @ref sArcTanTbl
+/// @param y The y coordinate
+/// @param x The x coordinate
+/// @return The angle in radians, from -pi to pi
+[[nodiscard]] inline constexpr f32 atan2(f32 y, f32 x) {
     return Atan2FIdx(y, x) * FIDX2RAD;
 }
 
-[[nodiscard]] static inline constexpr f32 abs(f32 x) {
+/// @brief Computes the absolute value
+/// @param x The value
+/// @return The absolute value
+[[nodiscard]] inline constexpr f32 abs(f32 x) {
     return std::abs(x);
 }
 
-// frsqrte matching courtesy of Geotale, with reference to https://achurch.org/cpu-tests/ppc750cl.s
-
+/// @brief An entry in @ref FRES_TABLE
 struct BaseAndDec32 {
-    u32 base;
-    s32 dec;
+    u32 base; ///< The estimate's mantissa at the start of this entry's range
+    s32 dec;  ///< The change in the estimate per step of the input's lower mantissa bits
 };
 
+/// @brief An entry in @ref RSQRTE_TABLE
 struct BaseAndDec64 {
-    u64 base;
-    s64 dec;
+    u64 base; ///< The estimate's mantissa at the start of this entry's range
+    s64 dec;  ///< The change in the estimate per step of the input's lower mantissa bits
 };
 
-union c32 {
-    constexpr c32(const f32 p) {
-        f = p;
-    }
-
-    constexpr c32(const u32 p) {
-        u = p;
-    }
-
-    u32 u;
-    f32 f;
-};
-
-union c64 {
-    constexpr c64(const f64 p) {
-        f = p;
-    }
-
-    constexpr c64(const u64 p) {
-        u = p;
-    }
-
-    u64 u;
-    f64 f;
-};
-
-static constexpr u64 EXPONENT_SHIFT_F64 = 52;
-static constexpr u64 MANTISSA_MASK_F64 = 0x000fffffffffffffULL;
-static constexpr u64 EXPONENT_MASK_F64 = 0x7ff0000000000000ULL;
-static constexpr u64 SIGN_MASK_F64 = 0x8000000000000000ULL;
-
-static constexpr std::array<BaseAndDec64, 32> RSQRTE_TABLE = {{
+/// @brief The lookup table for @ref frsqrte()
+/// @details Indexed by the lowest bit of the exponent and the top 4 bits of the mantissa.
+inline constexpr std::array<BaseAndDec64, 32> RSQRTE_TABLE = {{
         {0x69fa000000000ULL, -0x15a0000000LL},
         {0x5f2e000000000ULL, -0x13cc000000LL},
         {0x554a000000000ULL, -0x1234000000LL},
@@ -553,16 +583,26 @@ static constexpr std::array<BaseAndDec64, 32> RSQRTE_TABLE = {{
         {0x6fd0000000000ULL, -0x0b98000000LL},
 }};
 
-[[nodiscard]] static inline constexpr f64 frsqrte(const f64 val) {
-    c64 bits(val);
+/// @brief Estimates the reciprocal square root as the PowerPC `frsqrte` instruction does
+/// @param val The value
+/// @return The estimate of `1 / sqrt(val)`
+/// @details Handles zero, infinity, NaN, negative and subnormal inputs as the instruction does.
+/// Matching courtesy of Geotale, with reference to https://achurch.org/cpu-tests/ppc750cl.s
+[[nodiscard]] inline constexpr f64 frsqrte(const f64 val) {
+    constexpr u64 EXPONENT_SHIFT_F64 = 52;
+    constexpr u64 MANTISSA_MASK_F64 = 0x000fffffffffffffULL;
+    constexpr u64 EXPONENT_MASK_F64 = 0x7ff0000000000000ULL;
+    constexpr u64 SIGN_MASK_F64 = 0x8000000000000000ULL;
 
-    u64 mantissa = bits.u & MANTISSA_MASK_F64;
-    s64 exponent = bits.u & EXPONENT_MASK_F64;
-    bool sign = (bits.u & SIGN_MASK_F64) != 0;
+    u64 bits = std::bit_cast<u64>(val);
+
+    u64 mantissa = bits & MANTISSA_MASK_F64;
+    s64 exponent = bits & EXPONENT_MASK_F64;
+    bool sign = (bits & SIGN_MASK_F64) != 0;
 
     // Handle 0 case
     if (mantissa == 0 && exponent == 0) {
-        return std::copysign(std::numeric_limits<f64>::infinity(), bits.f);
+        return std::copysign(std::numeric_limits<f64>::infinity(), val);
     }
 
     // Handle NaN-like
@@ -606,10 +646,12 @@ static constexpr std::array<BaseAndDec64, 32> RSQRTE_TABLE = {{
     // key that was computed
     u64 new_mantissa = static_cast<u64>(entry.base + entry.dec * static_cast<s64>(key & 0x7ff));
 
-    return c64(new_exp | new_mantissa).f;
+    return std::bit_cast<f64>(new_exp | new_mantissa);
 }
 
-static constexpr std::array<BaseAndDec32, 32> FRES_TABLE = {{
+/// @brief The lookup table for @ref fres()
+/// @details Indexed by the top 5 bits of the mantissa.
+inline constexpr std::array<BaseAndDec32, 32> FRES_TABLE = {{
         {0x00fff000UL, -0x3e1L},
         {0x00f07000UL, -0x3a7L},
         {0x00e1d400UL, -0x371L},
@@ -644,42 +686,46 @@ static constexpr std::array<BaseAndDec32, 32> FRES_TABLE = {{
         {0x00041800UL, -0x106L},
 }};
 
-[[nodiscard]] static inline constexpr f32 fres(const f32 val) {
-    static constexpr u32 EXPONENT_SHIFT_F32 = 23;
-    static constexpr u64 EXPONENT_SHIFT_F64 = 52;
-    static constexpr u32 EXPONENT_MASK_F32 = 0x7f800000UL;
-    static constexpr u64 EXPONENT_MASK_F64 = 0x7ff0000000000000ULL;
-    static constexpr u32 MANTISSA_MASK_F32 = 0x007fffffUL;
-    static constexpr u32 SIGN_MASK_F32 = 0x80000000UL;
-    static constexpr u64 SIGN_MASK_F64 = 0x8000000000000000ULL;
-    static constexpr u64 QUIET_BIT_F64 = 0x0008000000000000ULL;
-    static constexpr c64 LARGEST_FLOAT(static_cast<u64>(0x47d0000000000000ULL));
+/// @brief Estimates the reciprocal as the PowerPC `fres` instruction does
+/// @param val The value
+/// @return The estimate of `1 / val`
+/// @details Handles zero, infinity, NaN and results that flush to zero as the instruction does.
+[[nodiscard]] inline constexpr f32 fres(const f32 val) {
+    constexpr u32 EXPONENT_SHIFT_F32 = 23;
+    constexpr u64 EXPONENT_SHIFT_F64 = 52;
+    constexpr u32 EXPONENT_MASK_F32 = 0x7f800000UL;
+    constexpr u64 EXPONENT_MASK_F64 = 0x7ff0000000000000ULL;
+    constexpr u32 MANTISSA_MASK_F32 = 0x007fffffUL;
+    constexpr u32 SIGN_MASK_F32 = 0x80000000UL;
+    constexpr u64 SIGN_MASK_F64 = 0x8000000000000000ULL;
+    constexpr u64 QUIET_BIT_F64 = 0x0008000000000000ULL;
+    constexpr u64 LARGEST_FLOAT = 0x47d0000000000000ULL;
 
-    c64 bits(val);
+    u64 bits = std::bit_cast<u64>(static_cast<f64>(val));
 
-    u32 mantissa = static_cast<u32>(
-                           bits.u >> (EXPONENT_SHIFT_F64 - static_cast<u64>(EXPONENT_SHIFT_F32))) &
+    u32 mantissa =
+            static_cast<u32>(bits >> (EXPONENT_SHIFT_F64 - static_cast<u64>(EXPONENT_SHIFT_F32))) &
             MANTISSA_MASK_F32;
-    s32 exponent = static_cast<s32>((bits.u & EXPONENT_MASK_F64) >> EXPONENT_SHIFT_F64) - 0x380;
-    u32 sign = static_cast<u32>(bits.u >> 32) & SIGN_MASK_F32;
+    s32 exponent = static_cast<s32>((bits & EXPONENT_MASK_F64) >> EXPONENT_SHIFT_F64) - 0x380;
+    u32 sign = static_cast<u32>(bits >> 32) & SIGN_MASK_F32;
 
     if (exponent < -1) {
-        bool nonzero = (bits.u & ~SIGN_MASK_F64) != 0;
+        bool nonzero = (bits & ~SIGN_MASK_F64) != 0;
 
         if (nonzero) {
             // Create the largest normal number. It'll be a better approximation than infinity.
-            c32 cresult(sign | (EXPONENT_MASK_F32 - (1 << EXPONENT_SHIFT_F32)) | MANTISSA_MASK_F32);
-            return cresult.f;
+            u32 tmp = sign | (EXPONENT_MASK_F32 - (1 << EXPONENT_SHIFT_F32)) | MANTISSA_MASK_F32;
+            return std::bit_cast<f32>(tmp);
         } else {
             return std::copysignf(std::numeric_limits<f32>::infinity(), val);
         }
     }
 
-    if ((bits.u & EXPONENT_MASK_F64) >= LARGEST_FLOAT.u) {
-        if (mantissa == 0 || (bits.u & EXPONENT_MASK_F64) != EXPONENT_MASK_F64) {
+    if ((bits & EXPONENT_MASK_F64) >= LARGEST_FLOAT) {
+        if (mantissa == 0 || (bits & EXPONENT_MASK_F64) != EXPONENT_MASK_F64) {
             // Infinity or a number which will flush to 0 -- return 0
             return std::copysignf(0.0f, val);
-        } else if ((bits.u & QUIET_BIT_F64) != 0) {
+        } else if ((bits & QUIET_BIT_F64) != 0) {
             // QNaN -- Just return the original value
             return val;
         } else {
@@ -700,18 +746,19 @@ static constexpr std::array<BaseAndDec32, 32> FRES_TABLE = {{
 
     if (new_exp <= 0) {
         // Flush the denormal
-        c32 cresult(sign);
-        return cresult.f;
+        return std::bit_cast<f32>(sign);
     } else {
-        u32 temp = sign | static_cast<u32>(new_exp) << EXPONENT_SHIFT_F32 | new_mantissa;
-        c32 cresult(temp);
-        return cresult.f;
+        u32 tmp = sign | static_cast<u32>(new_exp) << EXPONENT_SHIFT_F32 | new_mantissa;
+        return std::bit_cast<f32>(tmp);
     }
 }
 
-/// CREDIT: Hanachan
 /// @addr{0x80085040}
-[[nodiscard]] static inline constexpr f32 frsqrt(f32 x) {
+/// @brief Computes the reciprocal square root
+/// @param x The value
+/// @return `1 / sqrt(x)`
+/// @details Refines the @ref frsqrte() estimate with one Newton-Raphson step. Credit to Hanachan.
+[[nodiscard]] inline constexpr f32 frsqrt(f32 x) {
     // frsqrte instruction
     f64 est = frsqrte(x);
 
@@ -724,12 +771,25 @@ static constexpr std::array<BaseAndDec32, 32> FRES_TABLE = {{
 }
 
 /// @addr{0x8022F80C}
-[[nodiscard]] static inline constexpr f32 sqrt(f32 x) {
+/// @brief Computes the square root using @ref frsqrt()
+/// @param x The value
+/// @return The square root, or zero if `x` isn't positive
+[[nodiscard]] inline constexpr f32 sqrt(f32 x) {
     return x > 0.0f ? x * frsqrt(x) : 0.0f;
 }
 
 /// @addr{0x800867C0}
-static inline constexpr u32 FindRootsQuadratic(f32 a, f32 b, f32 c, f32 &root1, f32 &root2) {
+/// @brief Finds the real roots of \f$ax^2 + bx + c = 0\f$
+/// @param a The coefficient of \f$x^2\f$
+/// @param b The coefficient of \f$x\f$
+/// @param c The constant term
+/// @param root1 Set to the first root, if there is one
+/// @param root2 Set to the second root, if there are two
+/// @return The number of roots: 0, 1 or 2
+/// @details A discriminant within `EPSILON` of zero counts as one root. The roots aren't sorted,
+/// and outputs for roots that weren't found are unchanged.
+/// @pre `a` must not be zero
+inline constexpr u32 FindRootsQuadratic(f32 a, f32 b, f32 c, f32 &root1, f32 &root2) {
     constexpr f32 EPSILON = 0.0002f;
 
     if (b == 0.0f) {
@@ -769,8 +829,11 @@ static inline constexpr u32 FindRootsQuadratic(f32 a, f32 b, f32 c, f32 &root1, 
     return 0;
 }
 
-/// @brief Fused Newton-Raphson operation.
-[[nodiscard]] static inline constexpr f32 finv(f32 x) {
+/// @brief Computes the reciprocal
+/// @param x The value
+/// @return `1 / x`
+/// @details Refines the @ref fres() estimate with one fused Newton-Raphson step.
+[[nodiscard]] inline constexpr f32 finv(f32 x) {
     f32 inv = fres(x);
     f32 invDouble = inv + inv;
     f32 invSquare = inv * inv;
@@ -778,21 +841,20 @@ static inline constexpr u32 FindRootsQuadratic(f32 a, f32 b, f32 c, f32 &root1, 
 }
 
 /// @addr{0x80085070}
-/// @brief Evaluates a cubic Hermite curve at a given parameter @p t.
+/// @brief Evaluates a cubic Hermite curve
+/// @param p0 The start value
+/// @param m0 The start tangent
+/// @param p1 The end value
+/// @param m1 The end tangent
+/// @param t The interpolation parameter, from 0 to 1
+/// @return The value at `t`
 /// @details Computes \f[H(t) = h_0(t)\,p_0 + h_1(t)\,p_1 + h_2(t)\,m_0 + h_3(t)\,m_1\f] where the
 /// cubic Hermite basis functions are:
 /// \f[h_0(\theta) = 2\theta^3 - 3\theta^2 + 1\f]
 /// \f[h_1(\theta) = -2\theta^3 + 3\theta^2\f]
 /// \f[h_2(\theta) = \theta^3 - 2\theta^2 + \theta\f]
 /// \f[h_3(\theta) = \theta^3 - \theta^2\f]
-///
-/// @param p0 Start value.
-/// @param m0 Start tangent.
-/// @param p1 End value.
-/// @param m1 End tangent.
-/// @param t Interpolation parameter in the domain [0, 1]
-/// @return Interpolated value at @p t.
-[[nodiscard]] static inline constexpr f32 Hermite(f32 p0, f32 m0, f32 p1, f32 m1, f32 t) {
+[[nodiscard]] inline constexpr f32 Hermite(f32 p0, f32 m0, f32 p1, f32 m1, f32 t) {
     f32 t2 = t * t;
     f32 t2_less_t = t2 - t;
     f32 h3 = t2_less_t * t;

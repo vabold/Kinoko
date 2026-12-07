@@ -125,7 +125,7 @@ struct Vector2f {
     }
 
     /// @addr{0x80243A78}
-    /// @brief Scales the vector to unit length using `Mathf::frsqrt`
+    /// @brief Scales the vector to unit length using @ref Mathf::frsqrt()
     /// @details Leaves the vector unchanged if its squared length is at most `f32` epsilon.
     constexpr void normalise2() {
         f32 sqLen = dot();
@@ -429,7 +429,7 @@ struct Vector3f {
 
     /// @addr{0x8019AC24}
     /// @brief Computes the unit vector, as the paired-singles version does
-    /// @return The vector scaled by the `Mathf::frsqrt` of @ref ps_squareMag()
+    /// @return The vector scaled by the @ref Mathf::frsqrt() of @ref ps_squareMag()
     /// @pre The vector must not be zero
     [[nodiscard]] constexpr EGG::Vector3f ps_normalize() const {
         return *this * EGG::Mathf::frsqrt(ps_squareMag());
@@ -448,7 +448,7 @@ struct Vector3f {
     }
 
     /// @addr{0x80243B6C}
-    /// @brief Scales the vector to unit length using `Mathf::frsqrt`
+    /// @brief Scales the vector to unit length using @ref Mathf::frsqrt()
     /// @details Leaves the vector unchanged if its squared length is at most `f32` epsilon.
     constexpr void normalise2() {
         f32 sqLen = squaredLength();
