@@ -245,7 +245,7 @@ public:
     /// @param forward The forward axis of the local coordinate system
     /// @param up The reference up axis from an existing coordinate system
     /// @details Like @ref makeOrthonormalBasis(), but normalises `forward` itself, normalises with
-    /// `Mathf::frsqrt`, and sets the translation to zero.
+    /// @ref Mathf::frsqrt(), and sets the translation to zero.
     constexpr void makeOrthonormalBasisLocal(Vector3f forward, Vector3f up) {
         forward.normalise2();
         EGG::Vector3f right = up.cross(forward);
@@ -442,7 +442,7 @@ public:
     /// @brief Inverts the affine transform, as the paired-singles version does
     /// @param out The matrix to write the inverse to
     /// @return Whether the matrix is invertible
-    /// @details Uses `Mathf::finv` for the reciprocal of the determinant.
+    /// @details Uses @ref Mathf::finv() for the reciprocal of the determinant.
     /// @warning `out` is unchanged if the matrix isn't invertible.
     constexpr bool ps_inverse(Matrix34f &out) const {
         f32 fVar14 = Mathf::fms(mtx[0][1], mtx[1][2], mtx[1][1] * mtx[0][2]);

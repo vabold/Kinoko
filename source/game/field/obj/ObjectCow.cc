@@ -434,7 +434,7 @@ void ObjectCowFollower::enterWait() {
 void ObjectCowFollower::enterFreeRoam() {
     constexpr f32 BASE_WALK_DISTANCE = 400.0f;
     constexpr f32 WALK_DISTANCE_VARIANCE = 300.0f;
-    constexpr f32 AVG_ANGLE = DEG2RAD360 * 10.0f;
+    constexpr f32 AVG_ANGLE = DEG2RAD * 20.0f;
     STATIC_ASSERT(AVG_ANGLE == 0.34906584f);
 
     m_bStopping = false;
