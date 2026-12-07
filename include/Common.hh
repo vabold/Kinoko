@@ -334,7 +334,7 @@ inline constexpr const char *COURSE_NAMES[59] = {
         "ring_mission",
         "winningrun_demo",
         "loser_demo",
-        "draw_demo",
+        "draw_dmeo",
         "ending_demo",
 };
 
