@@ -17,7 +17,7 @@ u16 Disposer::getLinkOffset() {
 /// @brief Constructor
 /// @details Registers this object with the heap that contains it, if there is one.
 Disposer::Disposer() {
-    m_heap = Heap::findContainHeap(this);
+    m_heap = Heap::FindContainHeap(this);
     if (m_heap) {
         m_heap->appendDisposer(this);
     }

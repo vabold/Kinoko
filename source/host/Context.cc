@@ -51,7 +51,6 @@ Context::Context() {
     m_statics.m_archiveList = EGG::Archive::s_archiveList;
     m_statics.m_heapList = EGG::Heap::s_heapList;
     m_statics.m_currentHeap = EGG::Heap::s_currentHeap;
-    m_statics.m_allocatableHeap = EGG::Heap::s_allocatableHeap;
     m_statics.m_heapForCreateScene = EGG::SceneManager::s_heapForCreateScene;
     m_statics.m_heapOptionFlg = EGG::SceneManager::s_heapOptionFlg;
     m_statics.m_boxColMgr = Field::BoxColManager::s_instance;
@@ -176,7 +175,6 @@ bool Context::operator==(const Context &rhs) const {
     ret = ret && m_statics.m_archiveList == rhs.m_statics.m_archiveList;
     ret = ret && m_statics.m_heapList == rhs.m_statics.m_heapList;
     ret = ret && m_statics.m_currentHeap == rhs.m_statics.m_currentHeap;
-    ret = ret && m_statics.m_allocatableHeap == rhs.m_statics.m_allocatableHeap;
     ret = ret && m_statics.m_heapForCreateScene == rhs.m_statics.m_heapForCreateScene;
     ret = ret && m_statics.m_heapOptionFlg == rhs.m_statics.m_heapOptionFlg;
     ret = ret && m_statics.m_boxColMgr == rhs.m_statics.m_boxColMgr;
@@ -225,7 +223,6 @@ void Context::SetActiveContext(const Context &rhs) {
     EGG::Archive::s_archiveList = rhs.m_statics.m_archiveList;
     EGG::Heap::s_heapList = rhs.m_statics.m_heapList;
     EGG::Heap::s_currentHeap = rhs.m_statics.m_currentHeap;
-    EGG::Heap::s_allocatableHeap = rhs.m_statics.m_allocatableHeap;
     EGG::SceneManager::s_heapForCreateScene = rhs.m_statics.m_heapForCreateScene;
     EGG::SceneManager::s_heapOptionFlg = rhs.m_statics.m_heapOptionFlg;
     Field::BoxColManager::s_instance = rhs.m_statics.m_boxColMgr;
@@ -266,13 +263,13 @@ size_t Context::RootHeapSize() {
     ASSERT(rootHeap);
 
     // Heaps are nested, but the last byte before the heap end will always belong to a leaf heap
-    auto *lastHeap = EGG::Heap::findContainHeap(static_cast<char *>(rootHeap->getEndAddress()) - 1);
+    auto *lastHeap = EGG::Heap::FindContainHeap(static_cast<char *>(rootHeap->getEndAddress()) - 1);
     ASSERT(lastHeap);
 
     void *usedEnd = nullptr;
 
-    auto *expHeap = EGG::Heap::dynamicCastToExp(lastHeap);
-    auto *frmHeap = EGG::Heap::dynamicCastToFrm(lastHeap);
+    auto *expHeap = EGG::Heap::DynamicCastToExp(lastHeap);
+    auto *frmHeap = EGG::Heap::DynamicCastToFrm(lastHeap);
     ASSERT(expHeap || frmHeap);
     if (expHeap) {
         auto *expHeapHead = expHeap->dynamicCastHandleToExp();

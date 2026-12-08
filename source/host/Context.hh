@@ -77,7 +77,6 @@ private:
         Abstract::Memory::MEMList m_archiveList; ///< `EGG::Archive::s_archiveList`
         Abstract::Memory::MEMList m_heapList;    ///< `EGG::Heap::s_heapList`
         EGG::Heap *m_currentHeap;                ///< `EGG::Heap::s_currentHeap`
-        EGG::Heap *m_allocatableHeap;            ///< `EGG::Heap::s_allocatableHeap`
         EGG::Heap *m_heapForCreateScene;         ///< `EGG::SceneManager::s_heapForCreateScene`
         u16 m_heapOptionFlg;                     ///< `EGG::SceneManager::s_heapOptionFlg`
         Field::BoxColManager *m_boxColMgr;       ///< `Field::BoxColManager::s_instance`

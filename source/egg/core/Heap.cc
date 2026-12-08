@@ -6,8 +6,10 @@ using namespace Abstract::Memory;
 namespace Kinoko::EGG {
 
 /// @addr{0x802296E8}
+/// @brief Constructor
+/// @param handle The low-level heap to wrap
+/// @details Adds the heap to @ref s_heapList.
 Heap::Heap(MEMiHeapHead *handle) : m_handle(handle), m_children(Disposer::getLinkOffset()) {
-    m_block = nullptr;
     m_parentHeap = nullptr;
     m_name = "NoName";
     m_flags.makeAllZero();
@@ -16,11 +18,16 @@ Heap::Heap(MEMiHeapHead *handle) : m_handle(handle), m_children(Disposer::getLin
 }
 
 /// @addr{0x80229780}
+/// @brief Destructor
+/// @details Removes the heap from @ref s_heapList.
 Heap::~Heap() {
     s_heapList.remove(this);
 }
 
 /// @addr{0x80229C5C}
+/// @brief Destroys every @ref Disposer in the heap
+/// @details Each disposer's destructor removes it from @ref m_children, so this loops until the
+/// list is empty.
 void Heap::dispose() {
     Disposer *node = nullptr;
     while ((node = reinterpret_cast<Disposer *>(m_children.getFirst()))) {
@@ -30,13 +37,9 @@ void Heap::dispose() {
     ASSERT(!m_children.m_headObject && !m_children.m_tailObject);
 }
 
-Heap *Heap::becomeAllocatableHeap() {
-    Heap *oldHeap = s_allocatableHeap;
-    s_allocatableHeap = this;
-    return oldHeap;
-}
-
 /// @addr{0x80229D74}
+/// @brief Makes this heap the current heap
+/// @return The previous current heap
 Heap *Heap::becomeCurrentHeap() {
     Heap *oldHeap = s_currentHeap;
     s_currentHeap = this;
@@ -44,21 +47,16 @@ Heap *Heap::becomeCurrentHeap() {
 }
 
 /// @addr{0x80229814}
-void *Heap::alloc(size_t size, int align, Heap *pHeap) {
+/// @brief Allocates a block of memory
+/// @param size The size of the block in bytes
+/// @param align The alignment of the block. A negative alignment allocates from the end of the heap
+/// @param pHeap The heap to allocate from, or `nullptr` to use @ref s_currentHeap
+/// @return A pointer to the block, or `nullptr` if the allocation failed
+/// @details Logs a warning and returns `nullptr` if:
+/// - `pHeap` is `nullptr` and the allocation from @ref s_currentHeap fails.
+/// - `pHeap` and @ref s_currentHeap are both `nullptr`.
+void *Heap::Alloc(size_t size, int align, Heap *pHeap) {
     Heap *currentHeap = s_currentHeap;
-
-    if (s_allocatableHeap) {
-        if (currentHeap && !pHeap) {
-            pHeap = currentHeap;
-        }
-
-        if (pHeap != s_allocatableHeap) {
-            WARN("HEAP ALLOC FAIL (%p, %s): Allocatable heap is %p (%s)", pHeap, pHeap->getName(),
-                    s_allocatableHeap, s_allocatableHeap->getName());
-
-            return nullptr;
-        }
-    }
 
     if (pHeap) {
         return pHeap->alloc(size, align);
@@ -93,7 +91,11 @@ void *Heap::alloc(size_t size, int align, Heap *pHeap) {
 }
 
 /// @addr{0x80229B84}
-void Heap::free(void *block, Heap *pHeap) {
+/// @brief Frees a block of memory
+/// @param block A pointer to the block. Does nothing if `nullptr`
+/// @param pHeap The heap the block was allocated from, or `nullptr` to find it from the block
+/// @details If `pHeap` is `nullptr` and no heap contains the block, the block isn't freed.
+void Heap::Free(void *block, Heap *pHeap) {
     // Deleting nullptr should be no-op
     if (!block) {
         return;
@@ -105,7 +107,7 @@ void Heap::free(void *block, Heap *pHeap) {
             return;
         }
 
-        pHeap = findHeap(handle);
+        pHeap = FindHeap(handle);
         if (!pHeap) {
             return;
         }
@@ -114,7 +116,10 @@ void Heap::free(void *block, Heap *pHeap) {
     pHeap->free(block);
 }
 
-Heap *Heap::findHeap(MEMiHeapHead *handle) {
+/// @brief Finds the heap that wraps a low-level heap
+/// @param handle The low-level heap
+/// @return The heap, or `nullptr` if none wraps `handle`
+Heap *Heap::FindHeap(MEMiHeapHead *handle) {
     Heap *node = nullptr;
     while ((node = reinterpret_cast<Heap *>(s_heapList.getNext(node)))) {
         if (node->m_handle == handle) {
@@ -126,22 +131,43 @@ Heap *Heap::findHeap(MEMiHeapHead *handle) {
 }
 
 /// @addr{0x80229ADC}
-Heap *Heap::findContainHeap(const void *block) {
+/// @brief Finds the heap that contains a block of memory
+/// @param block A pointer to the block
+/// @return The heap, or `nullptr` if no heap contains the block
+/// @details If heaps are nested, this returns the innermost heap that contains the block.
+Heap *Heap::FindContainHeap(const void *block) {
     MEMiHeapHead *handle = MEMiHeapHead::findContainHeap(block);
-    return handle ? findHeap(handle) : nullptr;
+    return handle ? FindHeap(handle) : nullptr;
 }
 
+/// @brief Gets the offset of @ref m_link within the class
+/// @return The offset in bytes
+/// @details `offsetof` isn't guaranteed to work on classes that aren't standard-layout, and Heap
+/// has virtual functions. Instead of hardcoding an offset, we derive it ourselves.
+u16 Heap::GetLinkOffset() {
+    auto offset = reinterpret_cast<uintptr_t>(&static_cast<Heap *>(nullptr)->m_link);
+    return static_cast<u16>(offset);
+}
+
+/// @brief Allocates a block of memory
+/// @param size The size of the block in bytes
+/// @param align The alignment of the block. A negative alignment allocates from the end of the heap
+/// @param pHeap The heap to allocate from, or `nullptr` to use the current heap
+/// @return A pointer to the block, or `nullptr` if the allocation failed
+/// @see Heap::Alloc()
 void *egg_alloc(size_t size, s32 align, Heap *pHeap) {
-    return Heap::alloc(size, align, pHeap);
+    return Heap::Alloc(size, align, pHeap);
 }
 
+/// @brief Frees a block of memory
+/// @param block A pointer to the block. Does nothing if `nullptr`
+/// @param pHeap The heap the block was allocated from, or `nullptr` to find it from the block
+/// @see Heap::Free()
 void egg_free(void *block, Heap *pHeap) {
-    Heap::free(block, pHeap);
+    Heap::Free(block, pHeap);
 }
+
+MEMList Heap::s_heapList = MEMList(Heap::GetLinkOffset());
+Heap *Heap::s_currentHeap = nullptr;
 
 } // namespace Kinoko::EGG
-
-MEMList EGG::Heap::s_heapList = MEMList(EGG::Heap::getOffset()); ///< @addr{0x80384320}
-
-EGG::Heap *EGG::Heap::s_currentHeap = nullptr;     ///< @addr{0x80386EA0}
-EGG::Heap *EGG::Heap::s_allocatableHeap = nullptr; ///< @addr{0x80386EA8}
