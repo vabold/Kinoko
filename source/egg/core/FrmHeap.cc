@@ -20,6 +20,7 @@ Heap::Kind FrmHeap::getHeapKind() const {
 }
 
 /// @copydoc Heap::alloc()
+/// @details Kinoko panics if allocations from the heap are disabled.
 void *FrmHeap::alloc(size_t size, s32 align) {
     if (tstDisableAllocation()) {
         PANIC("HEAP ALLOC FAIL (%p, %s): Heap is locked", this, m_name);

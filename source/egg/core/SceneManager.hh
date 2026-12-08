@@ -13,88 +13,81 @@ class Context;
 
 namespace EGG {
 
-/// @brief Manages the scene stack and transitions between scenes.
+/// @brief Manages the stack of scenes and the transitions between them
+/// @details Scenes are created through a @ref SceneCreator. Each new scene gets its own heap,
+/// allocated from its parent scene's heap, or from @ref s_rootHeap for a root scene.
 class SceneManager {
+    /// @brief Saves and restores @ref s_heapForCreateScene and @ref s_heapOptionFlg, and the
+    /// contents of @ref s_rootHeap, when switching contexts
     friend class Host::Context;
 
 public:
-    /*------------*
-        Lifecycle
-     *------------*/
+    SceneManager(SceneCreator *creator);
+    ~SceneManager();
 
-    SceneManager(SceneCreator *creator = nullptr);
-    virtual ~SceneManager();
-
-    /*----------*
-        Virtual
-     *----------*/
-
-    virtual void calc();
-    virtual void calcCurrentScene();
-
-    /*----------*
-        Methods
-     *----------*/
-
-    void createChildScene(int nextSceneId, Scene *parent);
-    void createScene(int nextSceneId, Scene *parent);
-    void destroyScene(Scene *scene);
-
+    void calc();
+    void createChildScene(int id, Scene *parent);
     void changeScene(int nextSceneId);
     void changeSiblingScene(int nextSceneId);
-    void changeSiblingScene();
-    void incomingCurrentScene();
-    void outgoingParentScene(Scene *parent);
+    void createScene(int id, Scene *parent);
+    void destroyScene(Scene *scene);
     void reinitCurrentScene();
 
-    bool destroyCurrentSceneNoIncoming(bool destroyRootIfNoParent);
-    bool destroyToSelectSceneId(int nextSceneId);
-    [[nodiscard]] Scene *findParentScene(int id) const;
-    void setupNextSceneId();
+    /// @beginSetters
 
-    /*----------*
-        Getters
-     *----------*/
-
-    [[nodiscard]] Scene *currentScene() const {
-        return m_currentScene;
-    }
-
-    [[nodiscard]] int currentSceneId() const {
-        return m_currentSceneId;
-    }
-
-    [[nodiscard]] static Heap *heapForCreateScene() {
-        return s_heapForCreateScene;
-    }
-
-    /*----------*
-        Setters
-     *----------*/
-
+    /// @brief Sets the ID of the scene to change to next
+    /// @param id The scene ID
     void setNextSceneId(int id) {
         m_nextSceneId = id;
     }
 
+    /// @brief Sets the heap that root scenes' heaps are allocated from
+    /// @param heap The root heap
     static void SetRootHeap(Heap *heap) {
         s_rootHeap = heap;
     }
 
+    /// @endSetters
+
+    /// @beginGetters
+
+    /// @brief Gets the current scene
+    /// @return The scene at the top of the stack, or `nullptr` if there is none
+    [[nodiscard]] Scene *currentScene() const {
+        return m_currentScene;
+    }
+
+    /// @brief Gets the ID of the current scene
+    /// @return The scene ID, or -1 if there is no current scene
+    [[nodiscard]] int currentSceneId() const {
+        return m_currentSceneId;
+    }
+
+    /// @brief Gets the heap for the scene being created
+    /// @return The heap that @ref createScene() most recently created
+    [[nodiscard]] static Heap *HeapForCreateScene() {
+        return s_heapForCreateScene;
+    }
+
+    /// @endGetters
+
 private:
-    /*----------*
-        Members
-     *----------*/
+    void calcCurrentScene();
+    void changeSiblingScene();
+    void outgoingParentScene(Scene *parent);
+    bool destroyCurrentSceneNoIncoming(bool destroyRootIfNoParent);
+    void setupNextSceneId();
 
-    SceneCreator *m_creator;
-    Scene *m_currentScene;
-    int m_nextSceneId;
-    int m_currentSceneId;
-    int m_prevSceneId;
+    SceneCreator *const m_creator; ///< Creates and destroys scenes by ID
+    Scene *m_currentScene;         ///< The scene at the top of the stack
+    int m_nextSceneId;             ///< The ID of the scene to change to next
+    int m_currentSceneId;          ///< The ID of @ref m_currentScene
+    int m_prevSceneId;             ///< The ID of the previous current scene
 
-    static Heap *s_heapForCreateScene;
-    static u16 s_heapOptionFlg;
+    static Heap *s_heapForCreateScene; ///< The heap @ref createScene() most recently created
+    static u16 s_heapOptionFlg;        ///< The option flags for new scene heaps
 
-    static Heap *s_rootHeap;
+    static Heap *s_rootHeap; ///< The heap that root scenes' heaps are allocated from
 };
 
 } // namespace EGG
