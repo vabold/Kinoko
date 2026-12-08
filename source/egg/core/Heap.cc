@@ -102,7 +102,7 @@ void Heap::Free(void *block, Heap *pHeap) {
     }
 
     if (!pHeap) {
-        MEMiHeapHead *handle = MEMiHeapHead::findContainHeap(block);
+        MEMiHeapHead *handle = MEMiHeapHead::FindContainHeap(block);
         if (!handle) {
             return;
         }
@@ -136,7 +136,7 @@ Heap *Heap::FindHeap(MEMiHeapHead *handle) {
 /// @return The heap, or `nullptr` if no heap contains the block
 /// @details If heaps are nested, this returns the innermost heap that contains the block.
 Heap *Heap::FindContainHeap(const void *block) {
-    MEMiHeapHead *handle = MEMiHeapHead::findContainHeap(block);
+    MEMiHeapHead *handle = MEMiHeapHead::FindContainHeap(block);
     return handle ? FindHeap(handle) : nullptr;
 }
 

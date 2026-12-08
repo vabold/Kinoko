@@ -72,7 +72,7 @@ FrmHeap *FrmHeap::Create(void *startAddress, size_t size, u16 opt) {
 
     void *handleStart = AddOffset(startAddress, sizeof(FrmHeap));
     MEMiFrmHeapHead *handle =
-            MEMiFrmHeapHead::create(handleStart, addrRange - sizeof(FrmHeap), opt);
+            MEMiFrmHeapHead::Create(handleStart, addrRange - sizeof(FrmHeap), opt);
     if (handle) {
         heap = new (startAddress) FrmHeap(handle);
     }
