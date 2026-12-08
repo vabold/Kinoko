@@ -178,7 +178,7 @@ void GameScene::checkMemory() {
     // The scene is the first, always group ID 0 allocation to happen in the scene's heap
     Abstract::Memory::MEMiExpBlockHead *blockHead =
             static_cast<Abstract::Memory::MEMiExpBlockHead *>(
-                    SubOffset(this, sizeof(Abstract::Memory::MEMiExpBlockHead)));
+                    Abstract::Memory::SubOffset(this, sizeof(Abstract::Memory::MEMiExpBlockHead)));
     size_t initialAllocSize = blockHead->m_size;
     ASSERT(defaultSize >= initialAllocSize);
 
@@ -210,7 +210,7 @@ void GameScene::getMemoryLeakTags() {
     }
 
     EGG::Heap::DynamicCastToExp(m_heap)->dynamicCastHandleToExp()->visitAllocated(ViewTags,
-            GetAddrNum(&tags));
+            Abstract::Memory::GetAddrNum(&tags));
 
     DEBUG("TAGGED MEMORY BLOCKS:");
     printf("[%d", tags[0]);
@@ -225,7 +225,7 @@ void GameScene::getMemoryLeakTags() {
 size_t GameScene::getMemoryLeakTagCount() {
     size_t count = 0;
     EGG::Heap::DynamicCastToExp(m_heap)->dynamicCastHandleToExp()->visitAllocated(IncreaseTagCount,
-            GetAddrNum(&count));
+            Abstract::Memory::GetAddrNum(&count));
     return count;
 }
 
@@ -236,7 +236,7 @@ size_t GameScene::getMemoryLeakTagCount() {
 void GameScene::ViewTags(void *block, Abstract::Memory::MEMiHeapHead * /*heap*/, uintptr_t param) {
     Abstract::Memory::MEMiExpBlockHead *blockHead =
             static_cast<Abstract::Memory::MEMiExpBlockHead *>(
-                    SubOffset(block, sizeof(Abstract::Memory::MEMiExpBlockHead)));
+                    Abstract::Memory::SubOffset(block, sizeof(Abstract::Memory::MEMiExpBlockHead)));
     owning_span<u32> *span = reinterpret_cast<owning_span<u32> *>(param);
     for (auto &tag : *span) {
         if (tag == 0) {
