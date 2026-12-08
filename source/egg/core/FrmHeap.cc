@@ -4,16 +4,62 @@ namespace Kinoko::EGG {
 
 using namespace Abstract::Memory;
 
-FrmHeap::FrmHeap(MEMiHeapHead *handle) : Heap(handle) {}
-
-FrmHeap::~FrmHeap() {
-    dispose();
-    dynamicCastHandleToFrm()->destroy();
+/// @copydoc Heap::destroy()
+void FrmHeap::destroy() {
+    Heap *pParent = getParentHeap();
+    this->~FrmHeap();
+    if (pParent) {
+        pParent->free(this);
+    }
 }
 
-FrmHeap *FrmHeap::create(void *startAddress, size_t size, u16 opt) {
+/// @copybrief Heap::getHeapKind()
+/// @return @ref Kind::Frame
+Heap::Kind FrmHeap::getHeapKind() const {
+    return Kind::Frame;
+}
+
+/// @copydoc Heap::alloc()
+void *FrmHeap::alloc(size_t size, s32 align) {
+    if (tstDisableAllocation()) {
+        PANIC("HEAP ALLOC FAIL (%p, %s): Heap is locked", this, m_name);
+    }
+
+    return dynamicCastHandleToFrm()->alloc(size, align);
+}
+
+/// @brief Does nothing
+/// @param block Unused
+/// @details A frame heap can only free everything after a point at its head or tail, not a single
+/// block, so freeing by block isn't supported.
+void FrmHeap::free(void * /* block */) {}
+
+/// @copydoc Heap::getAllocatableSize()
+u32 FrmHeap::getAllocatableSize(s32 align) const {
+    return dynamicCastHandleToFrm()->getAllocatableSize(align);
+}
+
+/// @brief Gets the low-level heap as a frame heap
+/// @return @ref m_handle as a @ref Abstract::Memory::MEMiFrmHeapHead
+MEMiFrmHeapHead *FrmHeap::dynamicCastHandleToFrm() {
+    return reinterpret_cast<MEMiFrmHeapHead *>(m_handle);
+}
+
+/// @brief Gets the low-level heap as a frame heap
+/// @return @ref m_handle as a @ref Abstract::Memory::MEMiFrmHeapHead
+const MEMiFrmHeapHead *FrmHeap::dynamicCastHandleToFrm() const {
+    return reinterpret_cast<MEMiFrmHeapHead *>(m_handle);
+}
+
+/// @brief Creates a frame heap in a block of memory
+/// @param startAddress The start of the memory
+/// @param size The size of the memory in bytes
+/// @param opt The low-level heap's option flags
+/// @return The heap, or `nullptr` if the memory is too small
+/// @details The heap object is placed at the start of the memory, and the rest is managed by the
+/// heap.
+FrmHeap *FrmHeap::Create(void *startAddress, size_t size, u16 opt) {
     FrmHeap *heap = nullptr;
-    void *buffer = startAddress;
 
     void *endAddress = RoundDown(AddOffset(startAddress, size), 4);
     startAddress = RoundUp(startAddress, 4);
@@ -28,17 +74,22 @@ FrmHeap *FrmHeap::create(void *startAddress, size_t size, u16 opt) {
             MEMiFrmHeapHead::create(handleStart, addrRange - sizeof(FrmHeap), opt);
     if (handle) {
         heap = new (startAddress) FrmHeap(handle);
-        heap->registerHeapBuffer(buffer);
     }
 
     return heap;
 }
 
-FrmHeap *FrmHeap::create(size_t size, Heap *pHeap, u16 opt) {
+/// @brief Creates a frame heap inside another heap
+/// @param size The size of the heap in bytes, or `std::numeric_limits<size_t>::max()` to use all
+/// of the parent heap's free memory
+/// @param pHeap The parent heap, or `nullptr` to use the current heap
+/// @param opt The low-level heap's option flags
+/// @return The heap, or `nullptr` if it couldn't be created
+FrmHeap *FrmHeap::Create(size_t size, Heap *pHeap, u16 opt) {
     FrmHeap *heap = nullptr;
 
     if (!pHeap) {
-        pHeap = Heap::getCurrentHeap();
+        pHeap = Heap::GetCurrentHeap();
     }
 
     if (size == std::numeric_limits<size_t>::max()) {
@@ -47,7 +98,7 @@ FrmHeap *FrmHeap::create(size_t size, Heap *pHeap, u16 opt) {
 
     void *block = pHeap->alloc(size, 4);
     if (block) {
-        heap = create(block, size, opt);
+        heap = Create(block, size, opt);
         if (heap) {
             heap->setParentHeap(pHeap);
         } else {
@@ -58,32 +109,15 @@ FrmHeap *FrmHeap::create(size_t size, Heap *pHeap, u16 opt) {
     return heap;
 }
 
-void FrmHeap::destroy() {
-    Heap *pParent = getParentHeap();
-    this->~FrmHeap();
-    if (pParent) {
-        pParent->free(this);
-    }
-}
+/// @brief Constructor
+/// @param handle The low-level heap to wrap
+FrmHeap::FrmHeap(MEMiHeapHead *handle) : Heap(handle) {}
 
-void *FrmHeap::alloc(size_t size, s32 align) {
-    return dynamicCastHandleToFrm()->alloc(size, align);
-}
-
-// Frame heaps can only free to the heap start or heap end depending on flags
-// Freeing by block is invalid because we don't recover the free memory, so this is no-op
-void FrmHeap::free(void *) {}
-
-u32 FrmHeap::getAllocatableSize(s32 align) const {
-    return dynamicCastHandleToFrm()->getAllocatableSize(align);
-}
-
-MEMiFrmHeapHead *FrmHeap::dynamicCastHandleToFrm() {
-    return reinterpret_cast<MEMiFrmHeapHead *>(m_handle);
-}
-
-const MEMiFrmHeapHead *FrmHeap::dynamicCastHandleToFrm() const {
-    return reinterpret_cast<MEMiFrmHeapHead *>(m_handle);
+/// @brief Destructor
+/// @details Destroys every @ref Disposer in the heap, then the low-level heap.
+FrmHeap::~FrmHeap() {
+    dispose();
+    dynamicCastHandleToFrm()->destroy();
 }
 
 } // namespace Kinoko::EGG

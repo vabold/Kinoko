@@ -68,7 +68,7 @@ void RootScene::init() {
 /// @brief Logs the memory used by each group in the scene's heap
 /// @details Warns if any memory besides the scene itself was allocated without a group ID.
 void RootScene::checkMemory() {
-    EGG::ExpHeap *heap = EGG::Heap::dynamicCastToExp(m_heap);
+    EGG::ExpHeap *heap = EGG::Heap::DynamicCastToExp(m_heap);
     ASSERT(heap);
 
     heap->calcGroupSize(&m_groupSizeRecord);

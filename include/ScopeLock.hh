@@ -23,7 +23,7 @@ public:
     /// @param newID The group to tag allocations with until the lock goes out of scope
     ScopeLock([[maybe_unused]] GroupID newID) {
 #ifdef BUILD_DEBUG
-        EGG::ExpHeap *heap = EGG::Heap::dynamicCastToExp(EGG::Heap::getCurrentHeap());
+        EGG::ExpHeap *heap = EGG::Heap::DynamicCastToExp(EGG::Heap::GetCurrentHeap());
         ASSERT(heap);
         GroupID prevID = static_cast<GroupID>(heap->getGroupID());
 
@@ -39,7 +39,7 @@ public:
     /// @details Resets the current heap's group ID to @ref GroupID::None.
     ~ScopeLock() {
 #ifdef BUILD_DEBUG
-        EGG::ExpHeap *heap = EGG::Heap::dynamicCastToExp(EGG::Heap::getCurrentHeap());
+        EGG::ExpHeap *heap = EGG::Heap::DynamicCastToExp(EGG::Heap::GetCurrentHeap());
         ASSERT(heap);
         heap->setGroupID(static_cast<u16>(GroupID::None));
 #endif

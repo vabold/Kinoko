@@ -6,46 +6,44 @@
 
 namespace Kinoko::EGG {
 
-/// @brief High-level implementation of a memory heap for managing dynamic memory allocation.
-/// Allocation may occur anywhere within the memory space the heap is created from.
-/// @details Due to requesting chunks from a provided memory block, internal fragmentation is
-/// non-existent, but external fragmentation is still possible. Allocating temporary blocks from the
-/// tail, and scene-permanent blocks from the head, is recommended. The memory overhead per
-/// allocation is `sizeof(Abstract::Memory::MEMiExpBlockHead)`.
-class ExpHeap : public Heap {
+/// @brief An expanded heap, which can allocate and free blocks anywhere in the memory it manages
+/// @details Because blocks are carved out of the heap's memory exactly, there is no internal
+/// fragmentation, but external fragmentation is still possible. Allocating temporary blocks from
+/// the tail and long-lived blocks from the head is recommended. Each allocation has an overhead of
+/// `sizeof(Abstract::Memory::MEMiExpBlockHead)`.
+class ExpHeap final : public Heap {
 public:
-    /// @brief Memory blocks have group IDs assigned to them (default 0).
-    /// This class is a record of the total sum of those blocks' sizes, categorized by group ID.
-    /// Used for memory profiling.
-    /// @details Interfaces with the expanded heap via `ExpHeap::calcGroupSize`.
+    /// @brief The total size of the allocated blocks in each group, for memory profiling
+    /// @details Every block is tagged with a group ID (0 by default). Filled in by
+    /// @ref ExpHeap::calcGroupSize().
     class GroupSizeRecord {
     public:
         GroupSizeRecord();
         void reset();
-        [[nodiscard]] size_t getGroupSize(u16 groupID) const;
         void addSize(u16 groupID, size_t size);
 
+        /// @beginGetters
+
+        [[nodiscard]] size_t getGroupSize(u16 groupID) const;
+
+        /// @brief Gets the number of groups
+        /// @return The number of groups
         [[nodiscard]] constexpr size_t size() const {
             return m_entries.size();
         }
 
+        /// @endGetters
+
     private:
-        std::array<size_t, 256> m_entries;
+        std::array<size_t, 256> m_entries; ///< The total size of the blocks in each group
     };
 
-    ~ExpHeap() override;
     void destroy() override;
-
-    /// @addr{0x80226EFC}
-    [[nodiscard]] Kind getHeapKind() const override {
-        return Heap::Kind::Expanded;
-    }
-
+    [[nodiscard]] Kind getHeapKind() const override;
     [[nodiscard]] void *alloc(size_t size, s32 align) override;
     void free(void *block) override;
     [[nodiscard]] u32 getAllocatableSize(s32 align = 4) const override;
 
-    static void addGroupSize(void *block, Abstract::Memory::MEMiHeapHead *heap, uintptr_t param);
     void calcGroupSize(GroupSizeRecord *record);
 
     void setGroupID(u16 groupID);
@@ -54,11 +52,14 @@ public:
     [[nodiscard]] Abstract::Memory::MEMiExpHeapHead *dynamicCastHandleToExp();
     [[nodiscard]] const Abstract::Memory::MEMiExpHeapHead *dynamicCastHandleToExp() const;
 
-    [[nodiscard]] static ExpHeap *create(void *startAddress, size_t size, u16 opt);
-    [[nodiscard]] static ExpHeap *create(size_t size, Heap *heap, u16 opt);
+    static void AddGroupSize(void *block, Abstract::Memory::MEMiHeapHead *heap, uintptr_t param);
+
+    [[nodiscard]] static ExpHeap *Create(void *startAddress, size_t size, u16 opt);
+    [[nodiscard]] static ExpHeap *Create(size_t size, Heap *heap, u16 opt);
 
 private:
     ExpHeap(Abstract::Memory::MEMiHeapHead *handle);
+    ~ExpHeap() override;
 };
 
 } // namespace Kinoko::EGG

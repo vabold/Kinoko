@@ -58,14 +58,14 @@ void SceneManager::createScene(int id, Scene *parent) {
     }
 
 #ifdef BUILD_DEBUG
-    ExpHeap *newHeap = ExpHeap::create(-1, parentHeap, s_heapOptionFlg);
+    ExpHeap *newHeap = ExpHeap::Create(-1, parentHeap, s_heapOptionFlg);
 #else
     Heap *newHeap = nullptr;
     if (parentHeap == s_rootHeap) {
         // The RootScene needs to have ExpHeap or else we can't delete the child FrmHeap
-        newHeap = ExpHeap::create(-1, parentHeap, s_heapOptionFlg);
+        newHeap = ExpHeap::Create(-1, parentHeap, s_heapOptionFlg);
     } else {
-        newHeap = FrmHeap::create(-1, parentHeap, s_heapOptionFlg);
+        newHeap = FrmHeap::Create(-1, parentHeap, s_heapOptionFlg);
     }
 #endif
     s_heapForCreateScene = newHeap;

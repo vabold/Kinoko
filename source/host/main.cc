@@ -46,7 +46,7 @@ static EGG::Heap *s_rootHeap = nullptr; ///< The root heap, which spans `s_memor
 /// @details The root heap becomes the current heap and the scene manager's root heap.
 static void InitMemory() {
     s_memorySpace = malloc(MEMORY_SPACE_SIZE);
-    s_rootHeap = EGG::ExpHeap::create(s_memorySpace, MEMORY_SPACE_SIZE, DEFAULT_OPT);
+    s_rootHeap = EGG::ExpHeap::Create(s_memorySpace, MEMORY_SPACE_SIZE, DEFAULT_OPT);
     s_rootHeap->setName("EGGRoot");
     s_rootHeap->becomeCurrentHeap();
 
