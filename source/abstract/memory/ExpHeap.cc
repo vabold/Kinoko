@@ -1,16 +1,26 @@
 #include "ExpHeap.hh"
 
+#include <cstdlib>
 #include <limits>
 #include <new> // placement new
 
 namespace Kinoko::Abstract::Memory {
 
+/// @brief Constructor
+/// @param start The start of the region
+/// @param end The end of the region, exclusive
 Region::Region(void *start, void *end) : start(start), end(end) {}
 
+/// @brief Gets the size of the region
+/// @return The size in bytes
 uintptr_t Region::getRange() const {
     return GetAddrNum(end) - GetAddrNum(start);
 }
 
+/// @brief Inserts a block after another block
+/// @param block The block to insert
+/// @param prev The block to insert it after, or `nullptr` to insert it at the head
+/// @return The inserted block
 MEMiExpBlockHead *MEMiExpBlockList::insert(MEMiExpBlockHead *block, MEMiExpBlockHead *prev) {
     MEMiExpBlockHead *next;
 
@@ -33,10 +43,17 @@ MEMiExpBlockHead *MEMiExpBlockList::insert(MEMiExpBlockHead *block, MEMiExpBlock
     return block;
 }
 
+/// @brief Adds a block to the end of the list
+/// @param block The block to add
+/// @return The added block
 MEMiExpBlockHead *MEMiExpBlockList::append(MEMiExpBlockHead *block) {
     return insert(block, m_tail);
 }
 
+/// @brief Removes a block from the list
+/// @param block The block to remove, which must be in this list
+/// @return The block that was before it, or `nullptr` if it was the head
+/// @details Leaves the removed block's links unchanged.
 MEMiExpBlockHead *MEMiExpBlockList::remove(MEMiExpBlockHead *block) {
     MEMiExpBlockHead *prev = block->m_link.m_prev;
     MEMiExpBlockHead *next = block->m_link.m_next;
@@ -56,6 +73,11 @@ MEMiExpBlockHead *MEMiExpBlockList::remove(MEMiExpBlockHead *block) {
     return prev;
 }
 
+/// @brief Constructor
+/// @param region The block's region, including the header
+/// @param signature "FR" for a free block or "UD" for a used block
+/// @details Clears the attributes and links. The block's size is the region's size minus the
+/// header.
 MEMiExpBlockHead::MEMiExpBlockHead(const Region &region, u16 signature) {
     m_signature = signature;
     m_attribute.val = 0;
@@ -66,28 +88,45 @@ MEMiExpBlockHead::MEMiExpBlockHead(const Region &region, u16 signature) {
     m_link.m_next = nullptr;
 }
 
+/// @brief Creates a free block's header at the start of a region
+/// @param region The block's region, including the header
+/// @return The header
 MEMiExpBlockHead *MEMiExpBlockHead::createFree(const Region &region) {
     constexpr u16 FREE_BLOCK_SIGNATURE = 0x4652; // FR
     return new (region.start) MEMiExpBlockHead(region, FREE_BLOCK_SIGNATURE);
 }
 
+/// @brief Creates a used block's header at the start of a region
+/// @param region The block's region, including the header
+/// @return The header
 MEMiExpBlockHead *MEMiExpBlockHead::createUsed(const Region &region) {
     constexpr u16 USED_BLOCK_SIGNATURE = 0x5544; // UD
     return new (region.start) MEMiExpBlockHead(region, USED_BLOCK_SIGNATURE);
 }
 
+/// @brief Gets all of the memory that belongs to the block
+/// @return The region from the unused alignment bytes before the header to the end of the block's
+/// memory
 Region MEMiExpBlockHead::getRegion() const {
     return Region(SubOffset(this, m_attribute.fields.alignment), getMemoryEnd());
 }
 
+/// @brief Gets the start of the block's memory
+/// @return The address directly after the header
 void *MEMiExpBlockHead::getMemoryStart() const {
     return AddOffset(this, sizeof(MEMiExpBlockHead));
 }
 
+/// @brief Gets the end of the block's memory
+/// @return The address just past the block's last byte
 void *MEMiExpBlockHead::getMemoryEnd() const {
     return AddOffset(getMemoryStart(), m_size);
 }
 
+/// @brief Constructor
+/// @param end The end of the heap's memory, exclusive
+/// @param opt The heap's options for filling memory
+/// @details The heap's memory starts directly after this header, and starts out as one free block.
 MEMiExpHeapHead::MEMiExpHeapHead(void *end, u16 opt)
     : MEMiHeapHead(EXP_HEAP_SIGNATURE, AddOffset(this, sizeof(MEMiExpHeapHead)), end, opt) {
     m_groupId = 0;
@@ -106,10 +145,18 @@ MEMiExpHeapHead::MEMiExpHeapHead(void *end, u16 opt)
 }
 
 /// @addr{0x80198D58}
+/// @brief Destructor
 MEMiExpHeapHead::~MEMiExpHeapHead() = default;
 
 /// @addr{0x80198CA8}
-MEMiExpHeapHead *MEMiExpHeapHead::create(void *startAddress, size_t size, u16 flag) {
+/// @brief Creates an expanded heap in a region of memory
+/// @param startAddress The start of the region
+/// @param size The size of the region in bytes
+/// @param flag The heap's options for filling memory, as @ref MEMiHeapHead::eOptFlag bits
+/// @return The heap, whose header is at the start of the region, or `nullptr` if the region is too
+/// small
+/// @details The region is shrunk to 4-byte alignment at both ends first.
+MEMiExpHeapHead *MEMiExpHeapHead::Create(void *startAddress, size_t size, u16 flag) {
     void *endAddress = AddOffset(startAddress, size);
 
     startAddress = RoundUp(startAddress, 4);
@@ -129,11 +176,18 @@ MEMiExpHeapHead *MEMiExpHeapHead::create(void *startAddress, size_t size, u16 fl
     return new (startAddress) MEMiExpHeapHead(endAddress, flag);
 }
 
+/// @brief Destroys the heap
+/// @details Doesn't free the heap's memory, which belongs to whoever called @ref Create().
 void MEMiExpHeapHead::destroy() {
     this->~MEMiExpHeapHead();
 }
 
 /// @addr{0x80198D88}
+/// @brief Allocates a block
+/// @param size The block's size in bytes. It's rounded up to a multiple of 4, and 0 is treated as 1
+/// @param align The block's alignment. A positive value allocates from the head and a negative
+/// value allocates from the tail, aligned to its absolute value
+/// @return The block, or `nullptr` if there isn't enough space
 void *MEMiExpHeapHead::alloc(size_t size, s32 align) {
     if (size == 0) {
         size = 1;
@@ -151,6 +205,9 @@ void *MEMiExpHeapHead::alloc(size_t size, s32 align) {
 }
 
 /// @addr{0x80199038}
+/// @brief Frees a block
+/// @param block The block, or `nullptr` to do nothing
+/// @details The block's memory is merged with any free blocks next to it.
 void MEMiExpHeapHead::free(void *block) {
     if (!block) {
         return;
@@ -165,6 +222,9 @@ void MEMiExpHeapHead::free(void *block) {
 }
 
 /// @addr{0x80199180}
+/// @brief Gets the size of the largest block that can be allocated
+/// @param align The block's alignment. Its sign is ignored
+/// @return The size in bytes
 u32 MEMiExpHeapHead::getAllocatableSize(s32 align) const {
     // Doesn't matter which direction it can be allocated from, take absolute value
     align = std::abs(align);
@@ -192,6 +252,10 @@ u32 MEMiExpHeapHead::getAllocatableSize(s32 align) const {
 }
 
 /// @addr{0x801992A8}
+/// @brief Calls a function for each used block, in allocation order
+/// @param visitor The function to call
+/// @param param A value to pass to `visitor`
+/// @details `visitor` may free the block it's passed.
 void MEMiExpHeapHead::visitAllocated(Visitor visitor, uintptr_t param) {
     for (MEMiExpBlockHead *block = m_usedBlocks.m_head; block;) {
         MEMiExpBlockHead *next = block->m_link.m_next;
@@ -200,21 +264,10 @@ void MEMiExpHeapHead::visitAllocated(Visitor visitor, uintptr_t param) {
     }
 }
 
-/// @addr{0x8019934C}
-u16 MEMiExpHeapHead::getGroupID() const {
-    return m_groupId;
-}
-
-/// @addr{0x80199258}
-void MEMiExpHeapHead::setGroupID(u16 groupID) {
-    m_groupId = groupID;
-}
-
-/// @brief Helper function which finds the end of the used heap region (including the tail head)
-/// @return Pointer to the end of the used heap region (including the tail head)
-/// @details This is used by @ref Host::Context to discern the minimum `memcpy` size required to
-/// preserve the entire state of the heap. Falls back to @ref getHeapHead() if the tail block is not
-/// found.
+/// @brief Finds the end of the heap's used memory
+/// @return The end of the last free block's header if that block reaches the heap's end, or the
+/// heap's end otherwise
+/// @details @ref Host::Context uses this to copy only as much of the heap as it needs.
 void *MEMiExpHeapHead::calcUsedEnd() {
     MEMiExpBlockHead *tail = m_freeBlocks.m_tail;
     if (tail && tail->getMemoryEnd() == getHeapEnd()) {
@@ -225,6 +278,11 @@ void *MEMiExpHeapHead::calcUsedEnd() {
 }
 
 /// @addr{0x8019899C}
+/// @brief Allocates a block from the free block closest to the head
+/// @param size The block's size in bytes
+/// @param alignment The block's alignment
+/// @return The block, or `nullptr` if no free block is big enough
+/// @details With @ref eAttribute::BestFitAlloc, uses the smallest free block that fits instead.
 void *MEMiExpHeapHead::allocFromHead(size_t size, s32 alignment) {
     MEMiExpBlockHead *found = nullptr;
     u32 blockSize = -1;
@@ -261,6 +319,12 @@ void *MEMiExpHeapHead::allocFromHead(size_t size, s32 alignment) {
 }
 
 /// @addr{0x80198A78}
+/// @brief Allocates a block from the free block closest to the tail
+/// @param size The block's size in bytes
+/// @param alignment The block's alignment
+/// @return The block, or `nullptr` if no free block is big enough
+/// @details The block is placed at the end of the free block. With @ref eAttribute::BestFitAlloc,
+/// uses the smallest free block that fits instead.
 void *MEMiExpHeapHead::allocFromTail(size_t size, s32 alignment) {
     MEMiExpBlockHead *found = nullptr;
     u32 blockSize = -1;
@@ -297,6 +361,15 @@ void *MEMiExpHeapHead::allocFromTail(size_t size, s32 alignment) {
 }
 
 /// @addr{0x80198798}
+/// @brief Allocates a used block inside a free block
+/// @param block The free block
+/// @param address Where the used block's memory starts
+/// @param size The used block's size in bytes
+/// @param direction 0 if allocating from the head, 1 if from the tail
+/// @return `address`
+/// @details The memory before and after the used block becomes new free blocks, unless there isn't
+/// room for a block's header and 4 bytes. Leftover bytes before the used block are recorded in its
+/// @ref MEMiExpBlockHead::m_attribute, and leftover bytes after it are added to its size.
 void *MEMiExpHeapHead::allocUsedBlockFromFreeBlock(MEMiExpBlockHead *block, void *address, u32 size,
         s32 direction) {
     // The left region represents the free block created to the left of the new memory block
@@ -340,7 +413,12 @@ void *MEMiExpHeapHead::allocUsedBlockFromFreeBlock(MEMiExpBlockHead *block, void
     return address;
 }
 
-// @addr{0x80198B40}
+/// @addr{0x80198B40}
+/// @brief Returns a freed block's memory to the free list
+/// @param initialRegion The freed block's region, including its header
+/// @return `true` if the memory was added to the free list, `false` if it was too small for a free
+/// block's header
+/// @details Merges the memory with the free blocks directly before and after it, if there are any.
 bool MEMiExpHeapHead::recycleRegion(const Region &initialRegion) {
     MEMiExpBlockHead *block = nullptr;
     Region region = initialRegion;
