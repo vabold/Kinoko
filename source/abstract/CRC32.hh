@@ -1,11 +1,18 @@
 #pragma once
 
-#include "Common.hh"
+#include <Common.hh>
 
 namespace Kinoko::Abstract {
 
 /// @addr{0x801D1CA0}
-[[nodiscard]] constexpr u32 CalcCRC32(u8 *data, u32 size) {
+/// @brief Computes the CRC-32 checksum of a buffer
+/// @param data The buffer to compute the checksum of
+/// @param size The size of the buffer in bytes
+/// @return The checksum
+/// @details Computes the standard reflected CRC-32 (polynomial 0xEDB88320) with an initial value
+/// and final XOR of 0xFFFFFFFF, the same checksum as zlib's `crc32()`. Each byte is processed a
+/// nibble at a time with a 16-entry lookup table.
+[[nodiscard]] constexpr u32 CalcCRC32(const u8 *data, u32 size) {
     /// @addr{0x80252F50}
     constexpr u32 LOOKUP_TABLE[16] = {
             0x00000000,
