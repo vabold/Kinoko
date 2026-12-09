@@ -12,7 +12,9 @@ class ObjectDossunTsuibiHolder;
 /// @note If a Thwomp is positioned such that there is no floor beneath it, then
 /// the init function will be stuck in an infinite loop, causing the race to never start.
 class ObjectDossun : public ObjectCollidable {
-    friend ObjectDossunTsuibiHolder;
+    /// @brief Allows the holder class to set each Thwomp's animation state and timers when starting
+    /// a stomp
+    friend class ObjectDossunTsuibiHolder;
 
 public:
     ObjectDossun(const System::MapdataGeoObj &params);

@@ -165,7 +165,8 @@ bool ObjectAurora::checkSphereCachedFullPush(f32 radius, const EGG::Vector3f &po
 /// @tparam T The collision info object type, either @ref CollisionInfoPartial or @ref
 /// CollisionInfo
 /// @param radius The radius of the collision sphere
-/// @param pos The current position of the object
+/// @param pos The position of the sphere to check
+/// @param prevPos The previous position of the sphere (unused)
 /// @param mask The collision flags
 /// @param info Pointer to the collision info struct
 /// @param maskOut Pointer to the output collision flags

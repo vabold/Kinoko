@@ -138,6 +138,7 @@ bool ObjectCrab::calcRail() {
 }
 
 /// @brief Manages the crab's still/pause state machine
+/// @return The result of the crab's current state phase
 /// @details If the crab is not still, then it returns @ref StateResult::Walking. Otherwise:
 /// - Start phase -> Snaps the crab to the rail, resetting its rotation and advances to @ref
 /// StatePhase::Middle.

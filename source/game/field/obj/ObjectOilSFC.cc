@@ -18,6 +18,7 @@ ObjectOilSFC::~ObjectOilSFC() = default;
 /// @copybrief ObjectCollidable::onCollision()
 /// @param kartObj The kart object involved in the collision
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
+/// @param reactionOnObj The reaction that should be applied to the object upon collision (unused)
 /// @param hitDepth The depth of the collision along each axis
 /// @return @ref Kart::Reaction::SpinTwice if the player is on the ground, otherwise @ref
 /// Kart::Reaction::None

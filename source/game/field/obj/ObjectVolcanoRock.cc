@@ -62,6 +62,7 @@ const char *ObjectVolcanoRock::getKclName() const {
 /// @addr{0x8081A60C}
 /// @copybrief ObjectKCL::getUpdatedMatrix()
 /// @param timeOffset The time offset used to calculate the current frame's transformation
+/// @return Const ref to the updated transformation matrix
 /// @details The transformation matrix maintains a rotation of @ref m_initialRot and a
 /// translation based on @ref calcPos() for the current frame.
 const EGG::Matrix34f &ObjectVolcanoRock::getUpdatedMatrix(u32 timeOffset) {

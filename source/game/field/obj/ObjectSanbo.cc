@@ -56,12 +56,11 @@ EGG::Vector3f ObjectSanbo::calcInitForward() const {
 
 /// @addr{0x8077A5F8}
 /// @brief Runs every frame to update the Pokey's position
-/// @details If the Pokey is at a standstill, decrements @ref m_standstillTimer until it reaches
-/// zero, at which point the Pokey will start walking again. If the Pokey is moving, then it updates
-/// the Pokey's position along the rail, applies a downward gravitational force of `2.0f`, and
-/// checks for floor collision. If the Pokey reached the end of the rail, then sets @ref
-/// m_standstill to `true` and sets @ref m_standstillTimer based on the current rail point's first
-/// setting.
+/// @details If the Pokey is at a standstill, decrements @ref m_stillTimer until it reaches zero, at
+/// which point the Pokey will start walking again. If the Pokey is moving, then it updates the
+/// Pokey's position along the rail, applies a downward gravitational force of `2.0f`, and checks
+/// for floor collision. If the Pokey reached the end of the rail, then sets @ref m_standstill to
+/// `true` and sets @ref m_stillTimer based on the current rail point's first setting.
 void ObjectSanbo::calcMove() {
     constexpr f32 GRAVITY = 2.0f;
 

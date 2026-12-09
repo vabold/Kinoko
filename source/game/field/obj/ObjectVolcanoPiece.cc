@@ -449,6 +449,7 @@ void ObjectVolcanoPiece::setMovingObjVel(const EGG::Vector3f &v) {
 /// @addr{0x8080595C}
 /// @copybrief ObjectKCL::getUpdatedMatrix()
 /// @param timeOffset The time offset used to calculate the current frame's transformation
+/// @return Const ref to the updated transformation matrix
 /// @details Calls @ref calcShakeAndFall() to compute the current transformation matrix based on
 /// the piece's current state.
 const EGG::Matrix34f &ObjectVolcanoPiece::getUpdatedMatrix(u32 timeOffset) {

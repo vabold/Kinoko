@@ -6,6 +6,7 @@ namespace Kinoko::Field {
 
 /// @addr{0x8080761C}
 /// @copybrief ObjectKCL::ObjectKCL(const System::MapdataGeoObj &)
+/// @param params The parameters used to initialize the object
 /// @details Initializes @ref m_type based on param setting 1. Caches the mushroom's initial
 /// position and rotation to @ref m_initPos and @ref m_initRot respectively. Initializes @ref
 /// m_restFrame to 0, @ref m_pulseFrame to 1, and @ref m_pulseAmplitude to `0.1f`.
@@ -79,7 +80,7 @@ const char *ObjectKinoko::getKclName() const {
 /// @copydoc ObjectKinoko::ObjectKinoko(const System::MapdataGeoObj &)
 /// @details Initializes @ref m_period to param setting 3, with a minimum value of `2`. Sets @ref
 /// m_waitDuration to param setting 5 and @ref m_amplitude to param setting 2. Computes @ref
-/// m_angFreq as @ref F_TAU divided by @ref m_period. Finally, initializes @ref m_waitFrame to zero
+/// m_angFreq as `2 * pi` divided by @ref m_period. Finally, initializes @ref m_waitFrame to zero
 /// and sets @ref m_oscFrame to param setting 4.
 ObjectKinokoUd::ObjectKinokoUd(const System::MapdataGeoObj &params)
     : ObjectKinoko(params),
@@ -168,6 +169,7 @@ void ObjectKinokoBend::calcOscillation() {
 
 /// @addr{Inlined at 0x80821FE8}
 /// @copybrief ObjectKCL::ObjectKCL(const System::MapdataGeoObj &)
+/// @param params The parameters used to initialize the object
 /// @details Initializes @ref m_type based on param setting 1.
 ObjectKinokoNm::ObjectKinokoNm(const System::MapdataGeoObj &params)
     : ObjectKCL(params), m_type(static_cast<KinokoType>(params.setting(0))) {}

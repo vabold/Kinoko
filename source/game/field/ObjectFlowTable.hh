@@ -29,7 +29,6 @@ struct SObjectCollisionSet {
     u8 _62[0x6a - 0x62]; ///< Unused in Kinoko
     s16 mode;            ///< The collision mode of the object, maps to @ref CollisionMode
 
-    /// @brief Collision parameters, interpreted based on @ref mode
     union {
         /// @brief Valid when @ref mode is @ref CollisionMode::Sphere
         struct {
@@ -48,7 +47,7 @@ struct SObjectCollisionSet {
             s16 y; ///< The half-width of the box along the y-axis
             s16 z; ///< The half-width of the box along the z-axis
         } box;
-    } params;
+    } params; ///< Collision parameters, interpreted based on @ref mode
 
     u8 _72[0x74 - 0x72]; ///< Unused in Kinoko
 };

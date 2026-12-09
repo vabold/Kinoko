@@ -57,7 +57,7 @@ enum class eStatus {
 
     InAction = 32,       ///< Currently in a @ref Action
     TriggerRespawn = 33, ///< The kart's position needs to be snapped to the respawn point
-    CannonStart = 35,    /// Entering a cannon
+    CannonStart = 35,    ///< Entering a cannon
     InCannon = 36,       ///< Currently in a cannon, cleared once dropping from the cannon
     TrickStart = 37,     ///< Starting a trick this frame
     InATrick = 38,       ///< Currently performing a trick mid-air

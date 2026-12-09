@@ -6,6 +6,7 @@ namespace Kinoko::Field {
 
 /// @addr{0x8082C234}
 /// @copybrief ObjectCollidable::ObjectCollidable(const System::MapdataGeoObj &)
+/// @param params The parameters used to initialize the object
 /// @details Calculates @ref m_initPosY based on hard-coded offsets. Initializes @ref m_frame to
 /// zero. Finally, assigns this instance to the @ref ObjectDirector.
 ObjectPsea::ObjectPsea(const System::MapdataGeoObj &params)
