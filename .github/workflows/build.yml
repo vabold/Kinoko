@@ -43,31 +43,6 @@ jobs:
             samples
             tools
             STATUS.md
-  format:
-    name: Format
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout (Push)
-        if: github.event_name == 'push'
-        uses: actions/checkout@v5
-      - name: Checkout (Pull Request)
-        if: github.event_name == 'pull_request_target'
-        uses: actions/checkout@v5
-        with:
-          allow-unsafe-pr-checkout: true
-          ref: "refs/pull/${{ github.event.number }}/merge"
-      - name: Download llvm
-        run: wget https://apt.llvm.org/llvm.sh
-      - name: Install clang-format
-        run: |
-          chmod u+x llvm.sh
-          sudo ./llvm.sh 23
-          sudo apt install clang-format-23
-      - name: Format Kinoko
-        run: |
-          dirs="include source"
-          find $dirs -regex '.*\.\(c\|h\|cc\|hh\)' | xargs clang-format-23 --dry-run -Werror
-
   verify:
     name: Verify
     runs-on: ubuntu-latest

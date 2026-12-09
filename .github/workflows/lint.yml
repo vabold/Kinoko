@@ -1,0 +1,53 @@
+name: Lint
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Download llvm
+        run: wget https://apt.llvm.org/llvm.sh
+      - name: Install clang-format
+        run: |
+          chmod u+x llvm.sh
+          sudo ./llvm.sh 23
+          sudo apt install clang-format-23
+      - name: Format Kinoko
+        run: |
+          dirs="include source"
+          find $dirs -regex '.*\.\(c\|h\|cc\|hh\)' | xargs clang-format-23 --dry-run -Werror
+
+  doxygen:
+    name: Doxygen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Install Doxygen
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y graphviz
+          curl https://www.doxygen.nl/files/doxygen-1.18.0.linux.bin.tar.gz --output doxygen-1.18.0.linux.bin.tar.gz
+          tar xzf doxygen-1.18.0.linux.bin.tar.gz
+          cd doxygen-1.18.0
+          sudo make install
+      # Unlike the website build, only extract documented entities so that undocumented ones warn.
+      # Every warning is printed to the log and fails the job once Doxygen finishes.
+      - name: Check for warnings
+        run: |
+          (
+            cat Doxyfile
+            echo "EXTRACT_ALL = NO"
+            echo "WARN_IF_UNDOCUMENTED = YES"
+            echo "WARN_AS_ERROR = FAIL_ON_WARNINGS"
+            echo "WARN_LOGFILE ="
+            echo "QUIET = YES"
+            echo "OUTPUT_DIRECTORY = $RUNNER_TEMP/doxygen"
+          ) | doxygen -
