@@ -1,10 +1,20 @@
 #include "ResAnmChr.hh"
 
+#include "abstract/g3d/ResDic.hh"
+
 // Credit: kiwi515/ogws
 
 namespace Kinoko::Abstract::g3d {
 
 /// @addr{0x80055540}
+/// @brief Samples one node of the animation
+/// @param frame The frame to sample
+/// @param idx The index of the node in the animation's dictionary of nodes
+/// @return The node's transform on `frame`
+/// @details Copies the node's transform flags into the result, then calls the sampling function
+/// for the node's combination of scale, rotation and translation tracks.
+/// @warning Kinoko only implements nodes that have a scale track and nothing else. For any other
+/// node, only @ref ChrAnmResult::flags is set.
 ChrAnmResult ResAnmChr::getAnmResult(f32 frame, size_t idx) const {
     s32 offset = parse<s32>(m_rawData->toChrDataDic);
     ResDic dic = ResDic(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(m_rawData) + offset));
@@ -31,142 +41,178 @@ ChrAnmResult ResAnmChr::getAnmResult(f32 frame, size_t idx) const {
     return result;
 }
 
-/// @brief Animation keyframe
+/// @brief An iterator over a track's keyframes
+/// @tparam TData The keyframe type, @ref ResAnmChr::Frm48Data or @ref ResAnmChr::Frm96Data
+/// @tparam TDerived The derived iterator type, which @ref operator+() returns
 template <typename TData, typename TDerived>
 class CResAnmChrFrmBase {
 public:
-    CResAnmChrFrmBase(const TData *pPtr) : mPtr(pPtr) {}
+    /// @brief Constructor
+    /// @param ptr The keyframe to start at
+    CResAnmChrFrmBase(const TData *ptr) : m_ptr(ptr) {}
 
+    /// @brief Moves to the next keyframe
     void operator++(int) {
-        mPtr++;
+        m_ptr++;
     }
 
+    /// @brief Moves to the previous keyframe
     void operator--(int) {
-        mPtr--;
+        m_ptr--;
     }
 
+    /// @brief Gets an iterator to a later keyframe
+    /// @param n The number of keyframes to move forward
+    /// @return An iterator to the keyframe `n` after this one
     [[nodiscard]] TDerived operator+(int n) {
-        return TDerived(mPtr + n);
+        return TDerived(m_ptr + n);
     }
 
 protected:
-    const TData *mPtr;
+    const TData *m_ptr; ///< The current keyframe
 };
 
+/// @brief An iterator over a track's keyframes, specialized for each keyframe type
+/// @tparam T The keyframe type
 template <typename T>
-class CResAnmChrFrm : public CResAnmChrFrmBase<T, CResAnmChrFrm<T>> {};
+class CResAnmChrFrm;
 
+/// @brief An iterator over a track's 6-byte keyframes
 template <>
 class CResAnmChrFrm<ResAnmChr::Frm48Data>
     : public CResAnmChrFrmBase<ResAnmChr::Frm48Data, CResAnmChrFrm<ResAnmChr::Frm48Data>> {
 public:
-    CResAnmChrFrm(const ResAnmChr::Frm48Data *pPtr) : CResAnmChrFrmBase(pPtr) {}
+    /// @brief Constructor
+    /// @param ptr The keyframe to start at
+    CResAnmChrFrm(const ResAnmChr::Frm48Data *ptr) : CResAnmChrFrmBase(ptr) {}
 
+    /// @brief Gets the keyframe's frame, in fixed point
+    /// @return The frame, in steps of 1/32
     [[nodiscard]] s16 GetFrame() const {
-        return parse<s16>(mPtr->frame);
+        return parse<s16>(m_ptr->frame);
     }
 
+    /// @brief Gets the keyframe's frame
+    /// @return The frame
     [[nodiscard]] f32 GetFrameF32() const {
-        return static_cast<f32>(parse<s16>(mPtr->frame)) * (1.0f / 32.0f);
+        return static_cast<f32>(GetFrame()) * (1.0f / 32.0f);
     }
 
+    /// @brief Gets the keyframe's value
+    /// @param pFVSData The track the keyframe belongs to
+    /// @return The track's @ref ResAnmChr::FVS48Data::scale times the keyframe's value, plus the
+    /// track's @ref ResAnmChr::FVS48Data::offset
     [[nodiscard]] f32 GetValue(const ResAnmChr::FVSData *pFVSData) const {
         f32 x = parse<f32>(pFVSData->fvs48.scale);
-        f32 y = static_cast<f32>(parse<u16>(mPtr->value));
+        f32 y = static_cast<f32>(parse<u16>(m_ptr->value));
         f32 z = parse<f32>(pFVSData->fvs48.offset);
 
         return EGG::Mathf::fma(x, y, z);
     }
 
+    /// @brief Gets the value's rate of change per frame at the keyframe
+    /// @return The slope
     [[nodiscard]] f32 GetSlope() const {
-        return static_cast<f32>(parse<s16>(mPtr->slope)) * (1.0f / 256.0f);
+        return static_cast<f32>(parse<s16>(m_ptr->slope)) * (1.0f / 256.0f);
     }
 };
 
+/// @brief An iterator over a track's 12-byte keyframes
 template <>
 class CResAnmChrFrm<ResAnmChr::Frm96Data>
     : public CResAnmChrFrmBase<ResAnmChr::Frm96Data, CResAnmChrFrm<ResAnmChr::Frm96Data>> {
 public:
-    CResAnmChrFrm(const ResAnmChr::Frm96Data *pPtr) : CResAnmChrFrmBase(pPtr) {}
+    /// @brief Constructor
+    /// @param ptr The keyframe to start at
+    CResAnmChrFrm(const ResAnmChr::Frm96Data *ptr) : CResAnmChrFrmBase(ptr) {}
 
+    /// @brief Gets the keyframe's frame
+    /// @return The frame
     [[nodiscard]] f32 GetFrame() const {
-        return parse<f32>(mPtr->frame);
+        return parse<f32>(m_ptr->frame);
     }
 
+    /// @brief Gets the keyframe's frame
+    /// @return The frame, the same as @ref GetFrame()
     [[nodiscard]] f32 GetFrameF32() const {
-        return parse<f32>(mPtr->frame);
+        return parse<f32>(m_ptr->frame);
     }
 
+    /// @brief Gets the keyframe's value
+    /// @return The value
     [[nodiscard]] f32 GetValue(const ResAnmChr::FVSData * /*pFVSData*/) const {
-        return parse<f32>(mPtr->value);
+        return parse<f32>(m_ptr->value);
     }
 
+    /// @brief Gets the value's rate of change per frame at the keyframe
+    /// @return The slope
     [[nodiscard]] f32 GetSlope() const {
-        return parse<f32>(mPtr->slope);
+        return parse<f32>(m_ptr->slope);
     }
 };
 
-/// @brief Animation traits
+/// @brief The keyframe type and helpers for one track format, specialized for each format
+/// @tparam T The track format, @ref ResAnmChr::FVS48Data or @ref ResAnmChr::FVS96Data
 template <typename T>
-class CAnmFmtTraits {};
+class CAnmFmtTraits;
 
+/// @brief The keyframe type and helpers for tracks of 6-byte keyframes
 template <>
 class CAnmFmtTraits<ResAnmChr::FVS48Data> {
 public:
-    typedef ResAnmChr::Frm48Data TFrmData;
-    typedef s16 TFrame;
+    typedef ResAnmChr::Frm48Data TFrmData; ///< The keyframe type
+    typedef s16 TFrame;                    ///< The type of a keyframe's frame
 
+    /// @brief Gets an iterator to one of a track's keyframes
+    /// @param pFVSData The track
+    /// @param index The index of the keyframe
+    /// @return An iterator to the keyframe
     [[nodiscard]] static CResAnmChrFrm<TFrmData> GetKeyFrame(const ResAnmChr::FVSData *pFVSData,
             int index) {
         return CResAnmChrFrm<TFrmData>(&pFVSData->fvs48.frameValues[index]);
     }
 
+    /// @brief Converts a frame to the keyframes' fixed point
+    /// @param frame The frame
+    /// @return The frame, in steps of 1/32
     [[nodiscard]] static TFrame QuantizeFrame(f32 frame) {
         return static_cast<TFrame>(frame * 32.0f);
     }
 };
 
+/// @brief The keyframe type and helpers for tracks of 12-byte keyframes
 template <>
 class CAnmFmtTraits<ResAnmChr::FVS96Data> {
 public:
-    typedef ResAnmChr::Frm96Data TFrmData;
-    typedef f32 TFrame;
+    typedef ResAnmChr::Frm96Data TFrmData; ///< The keyframe type
+    typedef f32 TFrame;                    ///< The type of a keyframe's frame
 
+    /// @brief Gets an iterator to one of a track's keyframes
+    /// @param pFVSData The track
+    /// @param index The index of the keyframe
+    /// @return An iterator to the keyframe
     [[nodiscard]] static CResAnmChrFrm<TFrmData> GetKeyFrame(const ResAnmChr::FVSData *pFVSData,
             int index) {
         return CResAnmChrFrm<TFrmData>(&pFVSData->fvs96.frameValues[index]);
     }
 
+    /// @brief Converts a frame to the keyframes' frame type
+    /// @param frame The frame
+    /// @return `frame`, unchanged
     [[nodiscard]] static TFrame QuantizeFrame(f32 frame) {
         return frame;
     }
 };
 
-/// @brief Calculate frame values (FVS) result
-template <typename T>
-[[nodiscard]] f32 CalcResultFVS(f32 frame, const ResAnmChr::NodeData *nodeData,
-        const ResAnmChr::NodeData::AnmData *anmData, bool constant) {
-    if (constant) {
-        return parse<f32>(anmData->constValue);
-    }
-
-    const ResAnmChr::AnmData *pFVSAnmData = reinterpret_cast<const ResAnmChr::AnmData *>(
-            reinterpret_cast<uintptr_t>(nodeData) + parse<s32>(anmData->toResAnmChrAnmData));
-
-    return CalcAnimationFVS<CAnmFmtTraits<T>>(frame, &pFVSAnmData->fvs);
-}
-
-[[nodiscard]] inline f32 CalcResult48(f32 frame, const ResAnmChr::NodeData *nodeData,
-        const ResAnmChr::NodeData::AnmData *anmData, bool constant) {
-    return CalcResultFVS<ResAnmChr::FVS48Data>(frame, nodeData, anmData, constant);
-}
-
-[[nodiscard]] inline f32 CalcResult96(f32 frame, const ResAnmChr::NodeData *nodeData,
-        const ResAnmChr::NodeData::AnmData *anmData, bool constant) {
-    return CalcResultFVS<ResAnmChr::FVS96Data>(frame, nodeData, anmData, constant);
-}
-
-/// @brief Frame values (FVS) implementation
+/// @brief Samples a track of keyframes
+/// @tparam TTraits The @ref CAnmFmtTraits for the track's format
+/// @param frame The frame to sample
+/// @param pFVSData The track
+/// @return The track's value on `frame`
+/// @details Before the first keyframe or after the last, returns that keyframe's value. Otherwise,
+/// guesses which keyframe comes just before `frame` by assuming the keyframes are evenly spaced,
+/// then steps from that guess to the right one. The value is then interpolated between that
+/// keyframe and the next with a cubic Hermite spline.
 template <typename TTraits>
 [[nodiscard]] f32 CalcAnimationFVS(f32 frame, const ResAnmChr::FVSData *pFVSData) {
     auto first = TTraits::GetKeyFrame(pFVSData, 0);
@@ -226,7 +272,57 @@ template <typename TTraits>
     return EGG::Mathf::fma(frameDelta * tMinus1, tanInterp, EGG::Mathf::fma(t, scaledCurve, v0));
 }
 
-const ResAnmChr::NodeData::AnmData *GetAnmScale(f32 frame, EGG::Vector3f &result,
+/// @brief Samples one track of a node
+/// @tparam T The track's format, @ref ResAnmChr::FVS48Data or @ref ResAnmChr::FVS96Data
+/// @param frame The frame to sample
+/// @param nodeData The node
+/// @param anmData The track
+/// @param constant Whether the track is a constant value
+/// @return The track's value on `frame`
+template <typename T>
+[[nodiscard]] f32 CalcResultFVS(f32 frame, const ResAnmChr::NodeData *nodeData,
+        const ResAnmChr::NodeData::AnmData *anmData, bool constant) {
+    if (constant) {
+        return parse<f32>(anmData->constValue);
+    }
+
+    const ResAnmChr::AnmData *pFVSAnmData = reinterpret_cast<const ResAnmChr::AnmData *>(
+            reinterpret_cast<uintptr_t>(nodeData) + parse<s32>(anmData->toResAnmChrAnmData));
+
+    return CalcAnimationFVS<CAnmFmtTraits<T>>(frame, &pFVSAnmData->fvs);
+}
+
+/// @brief Samples one track of a node, whose keyframes are stored in 6 bytes
+/// @param frame The frame to sample
+/// @param nodeData The node
+/// @param anmData The track
+/// @param constant Whether the track is a constant value
+/// @return The track's value on `frame`
+[[nodiscard]] inline f32 CalcResult48(f32 frame, const ResAnmChr::NodeData *nodeData,
+        const ResAnmChr::NodeData::AnmData *anmData, bool constant) {
+    return CalcResultFVS<ResAnmChr::FVS48Data>(frame, nodeData, anmData, constant);
+}
+
+/// @brief Samples one track of a node, whose keyframes are stored in 12 bytes
+/// @param frame The frame to sample
+/// @param nodeData The node
+/// @param anmData The track
+/// @param constant Whether the track is a constant value
+/// @return The track's value on `frame`
+[[nodiscard]] inline f32 CalcResult96(f32 frame, const ResAnmChr::NodeData *nodeData,
+        const ResAnmChr::NodeData::AnmData *anmData, bool constant) {
+    return CalcResultFVS<ResAnmChr::FVS96Data>(frame, nodeData, anmData, constant);
+}
+
+/// @brief Samples a node's scale
+/// @param frame The frame to sample
+/// @param result The sampled scale
+/// @param nodeData The node
+/// @param anmData The node's first scale track
+/// @return The node's track after its scale tracks
+/// @details A uniform scale has one track, used for all three components. Otherwise, there is one
+/// track per component. If the scale's format is unknown, `result` is set to zero.
+static const ResAnmChr::NodeData::AnmData *GetAnmScale(f32 frame, EGG::Vector3f &result,
         const ResAnmChr::NodeData *nodeData, const ResAnmChr::NodeData::AnmData *anmData) {
     u32 flags = parse<u32>(nodeData->flags);
 
@@ -269,11 +365,18 @@ const ResAnmChr::NodeData::AnmData *GetAnmScale(f32 frame, EGG::Vector3f &result
     return anmData;
 }
 
-void GetAnmResult_Stub(f32 /*frame*/, ChrAnmResult & /*result*/,
+/// @brief The sampling function for combinations of tracks that Kinoko doesn't implement
+/// @details Leaves the result unchanged.
+static void GetAnmResult_Stub(f32 /*frame*/, ChrAnmResult & /*result*/,
         const ResAnmChr::InfoData & /*infoData*/, const ResAnmChr::NodeData * /*nodeData*/) {}
 
-void GetAnmResult_S(f32 frame, ChrAnmResult &result, const ResAnmChr::InfoData & /*infoData*/,
-        const ResAnmChr::NodeData *nodeData) {
+/// @brief The sampling function for a node with a scale track and nothing else
+/// @param frame The frame to sample
+/// @param result The result, whose @ref ChrAnmResult::s and @ref ChrAnmResult::rt are set
+/// @param nodeData The node
+/// @details Sets the rotation and translation to the identity.
+static void GetAnmResult_S(f32 frame, ChrAnmResult &result,
+        const ResAnmChr::InfoData & /*infoData*/, const ResAnmChr::NodeData *nodeData) {
     GetAnmScale(frame, result.s, nodeData, nodeData->anms);
     result.rt = EGG::Matrix34f::ident;
 }
