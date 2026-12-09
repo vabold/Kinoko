@@ -8,7 +8,8 @@
 namespace Kinoko::Field {
 
 /// @addr{0x806DDDD8}
-/// @copybrief ObjectProjectileLauncher::ObjectProjectileLauncher(const System::MapdataGeoObj &)
+/// @copybrief ObjectProjectileLauncher::ObjectProjectileLauncher()
+/// @param params The parameters used to initialize the object
 /// @details Sets @ref m_revolutionSpeed based on param setting 1 and @ref m_startFrame based on
 /// param setting 2.
 ObjectSunDS::ObjectSunDS(const System::MapdataGeoObj &params)

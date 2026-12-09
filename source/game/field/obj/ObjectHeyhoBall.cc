@@ -68,6 +68,9 @@ ObjectBase::LoadFlags ObjectHeyhoBall::loadFlags() const {
 
 /// @addr{0x806D0880}
 /// @copybrief ObjectCollidable::onCollision()
+/// @param kartObj The kart object involved in the collision (unused)
+/// @param reactionOnKart The reaction that should be applied to the kart upon collision (unused)
+/// @param reactionOnObj The reaction that should be applied to the object upon collision (unused)
 /// @param hitDepth The depth of the collision between the kart and the object
 /// @return @ref Kart::Reaction::ExplosionLoseItem if the explosion recently occurred, @ref
 /// Kart::Reaction::SpinTwice if the explosion has dissipated a bit, otherwise @ref
@@ -91,6 +94,7 @@ Kart::Reaction ObjectHeyhoBall::onCollision(Kart::KartObject * /*kartObj*/,
 
 /// @addr{0x806D10A4}
 /// @brief Init callback function called by @ref ObjectHeyhoShipManager::init()
+/// @param pos The ship's position
 /// @details Caches the ship's position to @ref m_shipPos. Computes the XZ-plane direction from the
 /// ship to the cannonball's target landing position. Derives the cannonball's @ref m_xzSpeed and
 /// @ref m_initYSpeed such that it takes @ref m_airtime frames to land after being launched.

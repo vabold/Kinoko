@@ -285,7 +285,8 @@ void ObjectKCL::setMovingObjVel(const EGG::Vector3f &v) {
 
 /// @addr{0x807FEAC0}
 /// @brief Computes an updated collision transformation matrix for the current frame
-/// @return Const ref to the updated transformation matrix.
+/// @param timeOffset The time offset used to calculate the current frame's transformation (unused)
+/// @return Const ref to the updated transformation matrix
 const EGG::Matrix34f &ObjectKCL::getUpdatedMatrix(u32 /*timeOffset*/) {
     calcTransform();
     return transform();

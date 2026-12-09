@@ -65,8 +65,10 @@ ObjectBase::LoadFlags ObjectDokan::loadFlags() const {
 
 /// @addr{0x80778C0C}
 /// @copybrief ObjectCollidable::onCollision()
+/// @param kartObj The kart object involved in the collision (unused)
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
 /// @param reactionOnObj The reaction that should be applied to the object upon collision
+/// @param hitDepth The depth of the collision along each axis (unused)
 /// @return For time trials, always returns @ref Kart::Reaction::Wall3.
 Kart::Reaction ObjectDokan::onCollision(Kart::KartObject * /*kartObj*/,
         Kart::Reaction reactionOnKart, Kart::Reaction reactionOnObj, EGG::Vector3f & /*hitDepth*/) {

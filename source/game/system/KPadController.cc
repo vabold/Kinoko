@@ -14,6 +14,7 @@ KPadController::KPadController() : m_connected(false) {}
 KPadController::~KPadController() = default;
 
 /// @brief Resets the state of the controller
+/// @param driftIsAuto `true` for auto transmission, `false` for manual (unused)
 /// @details No-op for the base class.
 void KPadController::reset(bool /*driftIsAuto*/) {}
 

@@ -112,7 +112,10 @@ ObjectBase::LoadFlags ObjectKoopaBall::loadFlags() const {
 
 /// @addr{0x80771BF4}
 /// @copybrief ObjectCollidable::onCollision()
+/// @param kartObj The kart object involved in the collision (unused)
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
+/// @param reactionOnObj The reaction that should be applied to the object upon collision (unused)
+/// @param hitDepth The depth of the collision along each axis (unused)
 /// @return @ref Kart::Reaction::ExplosionLoseItem if the fireball is exploding, otherwise @ref
 /// Kart::Reaction::Sideways.
 /// @details Throws the player upwards and removes items if the fireball is exploding, otherwise

@@ -213,6 +213,7 @@ bool ObjectEscalator::checkSphereCachedFullPush(f32 radius, const EGG::Vector3f 
 /// @addr{0x80800A10}
 /// @copybrief ObjectKCL::getUpdatedMatrix()
 /// @param timeOffset The time offset used to calculate the current frame's transformation
+/// @return Const ref to the updated transformation matrix
 const EGG::Matrix34f &ObjectEscalator::getUpdatedMatrix(u32 timeOffset) {
     u32 t = System::RaceManager::Instance()->timer() - timeOffset;
     m_workMatrix.makeRT(rot(), m_initialPos + m_stepDims * calcWrappedStepCount(t));

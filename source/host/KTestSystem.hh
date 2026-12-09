@@ -80,9 +80,6 @@ private:
     /// @brief Deleted move constructor
     KTestSystem(KTestSystem &&) = delete;
 
-    template <IntegralType T>
-    void checkDesync(const T &t0, const T &t1, const char *name);
-
     template <typename T>
     void checkDesync(const T &t0, const T &t1, const char *name);
 

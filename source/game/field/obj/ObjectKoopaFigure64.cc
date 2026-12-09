@@ -111,7 +111,9 @@ ObjectBase::LoadFlags ObjectKoopaFigure64::loadFlags() const {
 
 /// @addr{0x806DB168}
 /// @copybrief ObjectCollidable::onCollision()
+/// @param kartObj The kart object involved in the collision (unused)
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
+/// @param reactionOnObj The reaction that should be applied to the object upon collision (unused)
 /// @param hitDepth The depth of the collision along each axis
 /// @return @ref Kart::Reaction::FireSpin
 /// @details This is only called as a result of the player colliding with the fire that the

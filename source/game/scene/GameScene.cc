@@ -13,7 +13,7 @@ namespace Kinoko::Scene {
 /// @brief Constructor
 /// @details Sets the heap's name to `"DefaultGameSceneHeap"` for logging purposes and sets
 /// @ref m_nextSceneId to -1. In debug builds, also records the memory currently used in the
-/// scene's heap in @ref m_totalMemoryUsed.
+/// scene's heap in `m_totalMemoryUsed`.
 GameScene::GameScene() {
     m_heap->setName("DefaultGameSceneHeap");
     m_nextSceneId = -1;

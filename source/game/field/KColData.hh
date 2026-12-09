@@ -111,12 +111,14 @@ public:
         return m_prismCache[idx];
     }
 
-    /// @brief One-indexed array of each prism's geometry. Entry 0 is unused.
+    /// @brief Gets the array of each prism's geometry
+    /// @return A span of the one-indexed array of each prism's geometry. Entry 0 is unused.
     [[nodiscard]] std::span<const KCollisionPrismGeometry> prismGeometry() const {
         return m_prismGeometry.view();
     }
 
-    /// @brief One-indexed array of each prism's KCL attribute. Entry 0 is unused.
+    /// @brief Gets the array of each prism's KCL attribute
+    /// @return A span of the one-indexed array of each prism's KCL attribute. Entry 0 is unused.
     [[nodiscard]] std::span<const u16> prismAttributes() const {
         return m_prismAttributes.view();
     }

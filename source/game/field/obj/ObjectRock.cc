@@ -215,7 +215,10 @@ const EGG::Vector3f &ObjectRock::getCollisionTranslation() const {
 
 /// @addr{0x80770068}
 /// @copybrief ObjectCollidable::onCollision()
+/// @param kartObj The kart object involved in the collision (unused)
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
+/// @param reactionOnObj The reaction that should be applied to the object upon collision (unused)
+/// @param hitDepth The depth of the collision along each axis (unused)
 /// @return @ref Kart::Reaction::None if the rock is small, otherwise @ref
 /// Kart::Reaction::Sideways.
 /// @details Collision with small rocks breaks the rock without affecting the player.

@@ -94,6 +94,8 @@ const char *ObjectTruckWagonCart::getKclName() const {
 /// @copybrief ObjectCollidable::onCollision()
 /// @param kartObj The kart object involved in the collision
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
+/// @param reactionOnObj The reaction that should be applied to the object upon collision (unused)
+/// @param hitDepth The depth of the collision along each axis (unused)
 /// @return @ref Kart::Reaction::Wall if the kart's speed is below 50%, otherwise @ref
 /// Kart::Reaction::Sideways.
 Kart::Reaction ObjectTruckWagonCart::onCollision(Kart::KartObject *kartObj,

@@ -11,6 +11,7 @@ class ObjectProjectileLauncher : public ObjectCollidable {
 public:
     /// @addr{Inlined in 0x806DDDD8} @addr{Inlined in 0x806D18FC}
     /// @copybrief ObjectCollidable::ObjectCollidable(const System::MapdataGeoObj &)
+    /// @param params The parameters used to initialize the object
     /// @details Registers the object to the list of managed objects in @ref ObjectDirector.
     ObjectProjectileLauncher(const System::MapdataGeoObj &params) : ObjectCollidable(params) {
         registerManagedObject();

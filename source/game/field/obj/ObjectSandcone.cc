@@ -9,6 +9,7 @@ namespace Kinoko::Field {
 
 /// @addr{0x80686F84}
 /// @copybrief ObjectKCL::ObjectKCL(const System::MapdataGeoObj &)
+/// @param params The parameters used to initialize the object
 /// @details Sets @ref m_flowRate based on param setting 1 divided by `100.0f`, @ref
 /// m_finalHeightDelta based on param setting 2, and @ref m_startFrame based on param setting 3.
 /// Caches the sandcone's initial position and rotation to @ref m_initMat. We take creative liberty

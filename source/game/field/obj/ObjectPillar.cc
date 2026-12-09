@@ -73,7 +73,10 @@ ObjectId ObjectPillarC::id() const {
 
 /// @addr{0x807FED5C}
 /// @copybrief ObjectCollidable::onCollision()
+/// @param kartObj The kart object involved in the collision (unused)
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
+/// @param reactionOnObj The reaction that should be applied to the object upon collision (unused)
+/// @param hitDepth The depth of the collision along each axis (unused)
 /// @return @ref Kart::Reaction::Wall if the pillar has not started falling, otherwise @ref
 /// Kart::Reaction::Sideways
 Kart::Reaction ObjectPillarC::onCollision(Kart::KartObject * /*kartObj*/,
@@ -85,6 +88,7 @@ Kart::Reaction ObjectPillarC::onCollision(Kart::KartObject * /*kartObj*/,
 
 /// @addr{0x807FED80}
 /// @copybrief ObjectKCL::ObjectKCL(const System::MapdataGeoObj &)
+/// @param params The parameters used to initialize the object
 /// @details Initializes the pillar to the @ref State::Upright state. Sets @ref m_fallStart based on
 /// param setting 1 and sets @ref m_targetRot by converting param setting 2 from degrees to
 /// radians. Caches the object's initial X-axis rotation to @ref m_initRotX and initializes @ref

@@ -9,6 +9,7 @@ namespace Kinoko::Field {
 
 /// @addr{0x807FD938}
 /// @copybrief ObjectKCL::ObjectKCL(const System::MapdataGeoObj &)
+/// @param params The parameters used to initialize the object
 /// @details Caches the object's initial position and rotation to @ref m_initialPos and @ref
 /// m_initialRot respectively. Computes @ref m_timeOffset by doubling param setting 4. Computes
 /// @ref m_period as the max of `2` and param setting 3. Sets @ref m_restFrames based on

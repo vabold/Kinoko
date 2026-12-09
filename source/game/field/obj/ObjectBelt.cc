@@ -44,6 +44,11 @@ f32 ObjectBelt::getCollisionRadius() const {
 
 /// @addr{0x807FD750}
 /// @copybrief ObjectDrivable::checkPointPartial()
+/// @param pos The point to check (unused)
+/// @param prevPos The previous position of the point (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkPointPartial(const EGG::Vector3f & /*pos*/, const EGG::Vector3f & /*prevPos*/,
         KCLTypeMask /*mask*/, CollisionInfoPartial * /*info*/, KCLTypeMask * /*maskOut*/) {
@@ -52,6 +57,11 @@ bool ObjectBelt::checkPointPartial(const EGG::Vector3f & /*pos*/, const EGG::Vec
 
 /// @addr{0x807FD758}
 /// @copybrief ObjectDrivable::checkPointPartialPush()
+/// @param pos The point to check (unused)
+/// @param prevPos The previous position of the point (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkPointPartialPush(const EGG::Vector3f & /*pos*/,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask /*mask*/, CollisionInfoPartial * /*info*/,
@@ -61,6 +71,11 @@ bool ObjectBelt::checkPointPartialPush(const EGG::Vector3f & /*pos*/,
 
 /// @addr{0x807FD760}
 /// @copybrief ObjectDrivable::checkPointFull()
+/// @param pos The point to check (unused)
+/// @param prevPos The previous position of the point (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkPointFull(const EGG::Vector3f & /*pos*/, const EGG::Vector3f & /*prevPos*/,
         KCLTypeMask /*mask*/, CollisionInfo * /*info*/, KCLTypeMask * /*maskOut*/) {
@@ -77,6 +92,13 @@ bool ObjectBelt::checkPointFullPush(const EGG::Vector3f &pos, const EGG::Vector3
 
 /// @addr{0x807FD728}
 /// @copybrief ObjectDrivable::checkSpherePartial()
+/// @param radius The radius of the sphere to check (unused)
+/// @param pos The position of the sphere to check (unused)
+/// @param prevPos The previous position of the sphere (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
+/// @param timeOffset Optional time offset (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkSpherePartial(f32 /*radius*/, const EGG::Vector3f & /*pos*/,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask /*mask*/, CollisionInfoPartial * /*info*/,
@@ -86,6 +108,13 @@ bool ObjectBelt::checkSpherePartial(f32 /*radius*/, const EGG::Vector3f & /*pos*
 
 /// @addr{0x807FD730}
 /// @copybrief ObjectDrivable::checkSpherePartialPush()
+/// @param radius The radius of the sphere to check (unused)
+/// @param pos The position of the sphere to check (unused)
+/// @param prevPos The previous position of the sphere (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
+/// @param timeOffset Optional time offset (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkSpherePartialPush(f32 /*radius*/, const EGG::Vector3f & /*pos*/,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask /*mask*/, CollisionInfoPartial * /*info*/,
@@ -95,6 +124,13 @@ bool ObjectBelt::checkSpherePartialPush(f32 /*radius*/, const EGG::Vector3f & /*
 
 /// @addr{0x807FD738}
 /// @copybrief ObjectDrivable::checkSphereFull()
+/// @param radius The radius of the sphere to check (unused)
+/// @param pos The position of the sphere to check (unused)
+/// @param prevPos The previous position of the sphere (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
+/// @param timeOffset Optional time offset (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkSphereFull(f32 /*radius*/, const EGG::Vector3f & /*pos*/,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask /*mask*/, CollisionInfo * /*info*/,
@@ -113,6 +149,11 @@ bool ObjectBelt::checkSphereFullPush(f32 /*radius*/, const EGG::Vector3f &pos,
 
 /// @addr{0x807FD6F4}
 /// @copybrief ObjectDrivable::checkPointCachedPartial()
+/// @param pos The point to check (unused)
+/// @param prevPos The previous position of the point (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkPointCachedPartial(const EGG::Vector3f & /*pos*/,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask /*mask*/, CollisionInfoPartial * /*info*/,
@@ -122,6 +163,11 @@ bool ObjectBelt::checkPointCachedPartial(const EGG::Vector3f & /*pos*/,
 
 /// @addr{0x807FD6FC}
 /// @copybrief ObjectDrivable::checkPointCachedPartialPush()
+/// @param pos The point to check (unused)
+/// @param prevPos The previous position of the point (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkPointCachedPartialPush(const EGG::Vector3f & /*pos*/,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask /*mask*/, CollisionInfoPartial * /*info*/,
@@ -131,6 +177,11 @@ bool ObjectBelt::checkPointCachedPartialPush(const EGG::Vector3f & /*pos*/,
 
 /// @addr{0x807FD704}
 /// @copybrief ObjectDrivable::checkPointCachedFull()
+/// @param pos The point to check (unused)
+/// @param prevPos The previous position of the point (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkPointCachedFull(const EGG::Vector3f & /*pos*/,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask /*mask*/, CollisionInfo * /*info*/,
@@ -149,6 +200,13 @@ bool ObjectBelt::checkPointCachedFullPush(const EGG::Vector3f &pos,
 
 /// @addr{0x807FD6CC}
 /// @copybrief ObjectDrivable::checkSphereCachedPartial()
+/// @param radius The radius of the sphere to check (unused)
+/// @param pos The position of the sphere to check (unused)
+/// @param prevPos The previous position of the sphere (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
+/// @param timeOffset Optional time offset (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkSphereCachedPartial(f32 /*radius*/, const EGG::Vector3f & /*pos*/,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask /*mask*/, CollisionInfoPartial * /*info*/,
@@ -158,6 +216,13 @@ bool ObjectBelt::checkSphereCachedPartial(f32 /*radius*/, const EGG::Vector3f & 
 
 /// @addr{0x807FD6D4}
 /// @copybrief ObjectDrivable::checkSphereCachedPartialPush()
+/// @param radius The radius of the sphere to check (unused)
+/// @param pos The position of the sphere to check (unused)
+/// @param prevPos The previous position of the sphere (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
+/// @param timeOffset Optional time offset (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkSphereCachedPartialPush(f32 /*radius*/, const EGG::Vector3f & /*pos*/,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask /*mask*/, CollisionInfoPartial * /*info*/,
@@ -167,6 +232,13 @@ bool ObjectBelt::checkSphereCachedPartialPush(f32 /*radius*/, const EGG::Vector3
 
 /// @addr{0x807FD6DC}
 /// @copybrief ObjectDrivable::checkSphereCachedFull()
+/// @param radius The radius of the sphere to check (unused)
+/// @param pos The position of the sphere to check (unused)
+/// @param prevPos The previous position of the sphere (unused)
+/// @param mask The KCL flags to check collision against (unused)
+/// @param info Out parameter for retrieving collision information (unused)
+/// @param maskOut The KCL flags that were hit during the collision check (unused)
+/// @param timeOffset Optional time offset (unused)
 /// @return `false`, as this class only implements full push collision checks
 bool ObjectBelt::checkSphereCachedFull(f32 /*radius*/, const EGG::Vector3f & /*pos*/,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask /*mask*/, CollisionInfo * /*info*/,

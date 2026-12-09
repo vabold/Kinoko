@@ -126,6 +126,8 @@ ObjectBase::LoadFlags ObjectPylon::loadFlags() const {
 /// @addr{0x8082DBEC}
 /// @copybrief ObjectCollidable::onCollision()
 /// @param kartObj The kart object involved in the collision
+/// @param reactionOnKart The reaction that should be applied to the kart upon collision (unused)
+/// @param reactionOnObj The reaction that should be applied to the object upon collision (unused)
 /// @param hitDepth The depth of the collision along each axis
 /// @return @ref Kart::Reaction::WeakWall or @ref Kart::Reaction::None, depending on the @ref
 /// m_state of the Pylon, the collision, and the kart's speed

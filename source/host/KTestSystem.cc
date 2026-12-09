@@ -287,58 +287,41 @@ KTestSystem::~KTestSystem() {
     EGG::egg_delete(m_sceneMgr);
 }
 
-/// @brief Compares an integer value against the expected value and reports a mismatch
-/// @tparam T The integral type of the values
-/// @param t0 The expected value
-/// @param t1 The observed value
-/// @param name The name of the value, used in the report
-/// @details On a mismatch, reports both values and sets @ref m_sync to `false`. The failed
-/// test case is only reported for the first mismatch.
-template <IntegralType T>
-void KTestSystem::checkDesync(const T &t0, const T &t1, const char *name) {
-    if (t0 == t1) {
-        return;
-    }
-
-    if (m_sync) {
-        REPORT("Test Case Failed: %s [%d / %d]", getCurrentTestCase().name.c_str(), m_currentFrame,
-                m_frameCount);
-    }
-
-    REPORT("DESYNC! Name: %s", name);
-    REPORT("Expected: %d", t0);
-    REPORT("Observed: %d", t1);
-
-    m_sync = false;
-}
-
 /// @brief Compares a value against the expected value and reports a mismatch
-/// @tparam T The type of the values, which must be convertible to `std::string`
+/// @tparam T The type of the values, either an integral type or a type convertible to
+/// `std::string`
 /// @param t0 The expected value
 /// @param t1 The observed value
 /// @param name The name of the value, used in the report
-/// @details On a mismatch, reports both values and sets @ref m_sync to `false`. The failed
-/// test case is only reported for the first mismatch.
+/// @details On a mismatch, reports both values and sets @ref m_sync to `false`. Integers are
+/// reported directly, and other types are converted to `std::string` first. The failed test case
+/// is only reported for the first mismatch.
 template <typename T>
 void KTestSystem::checkDesync(const T &t0, const T &t1, const char *name) {
     if (t0 == t1) {
         return;
     }
 
-    m_sceneMgr->currentScene()->heap()->enableAllocation();
-
     if (m_sync) {
         REPORT("Test Case Failed: %s [%d / %d]", getCurrentTestCase().name.c_str(), m_currentFrame,
                 m_frameCount);
     }
 
     REPORT("DESYNC! Name: %s", name);
-    std::string s0(t0);
-    std::string s1(t1);
-    REPORT("Expected: %s", s0.c_str());
-    REPORT("Observed: %s", s1.c_str());
 
-    m_sceneMgr->currentScene()->heap()->disableAllocation();
+    if constexpr (IntegralType<T>) {
+        REPORT("Expected: %d", t0);
+        REPORT("Observed: %d", t1);
+    } else {
+        m_sceneMgr->currentScene()->heap()->enableAllocation();
+
+        std::string s0(t0);
+        std::string s1(t1);
+        REPORT("Expected: %s", s0.c_str());
+        REPORT("Observed: %s", s1.c_str());
+
+        m_sceneMgr->currentScene()->heap()->disableAllocation();
+    }
 
     m_sync = false;
 }

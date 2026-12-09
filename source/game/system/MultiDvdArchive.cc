@@ -6,14 +6,15 @@
 
 namespace Kinoko::System {
 
-static size_t SUFFIX_SIZE = 8;
+/// @brief The size of each sub-archive's suffix buffer, in bytes
+static constexpr size_t SUFFIX_SIZE = 8;
 
 /// @addr{0x8052A538}
 /// @brief Constructor
 /// @param archiveCount The number of sub-archives to manage
 /// @details Allocates arrays for the sub-archives and the file starts, file sizes, suffixes, and
 /// formats for each sub-archive. Each sub-archive defaults to the `.szs` suffix and
-/// @ref Format::Double.
+/// `Format::Double`.
 MultiDvdArchive::MultiDvdArchive(u16 archiveCount)
     : m_archives(archiveCount),
       m_fileStarts(archiveCount),

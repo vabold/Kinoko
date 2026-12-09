@@ -146,6 +146,8 @@ f32 ObjectPress::getCollisionRadius() const {
 /// @copybrief ObjectCollidable::onCollision()
 /// @param kartObj The kart object involved in the collision
 /// @param reactionOnKart The reaction that should be applied to the kart upon collision
+/// @param reactionOnObj The reaction that should be applied to the object upon collision (unused)
+/// @param hitDepth The depth of the collision along each axis (unused)
 /// @return @ref Kart::Reaction::LongCrushLoseItem if the kart should be crushed, otherwise @ref
 /// Kart::Reaction::Wall.
 /// @details Checks if the kart is within `430.0f` units of the press's position. If so, and the
