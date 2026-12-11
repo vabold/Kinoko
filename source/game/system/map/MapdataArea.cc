@@ -232,10 +232,12 @@ void MapdataAreaAccessor::sort() {
     }
 
     for (size_t i = 1; i < size(); ++i) {
+        MapdataAreaBase *entry = m_sortedEntries[i];
         size_t j = i;
-        for (; j > 0 && m_sortedEntries[j - 1]->priority() < m_sortedEntries[i]->priority(); --j) {
+        for (; j > 0 && m_sortedEntries[j - 1]->priority() < entry->priority(); --j) {
             m_sortedEntries[j] = m_sortedEntries[j - 1];
         }
+        m_sortedEntries[j] = entry;
     }
 }
 

@@ -321,14 +321,14 @@ bool KColData::checkSphereSingle(f32 *distOut, EGG::Vector3f *fnrmOut, u16 *flag
 
     while (*++m_prismIter != 0) {
         if (m_prismCacheIter != m_prismCache.data()) {
-            u16 *puVar10 = m_prismCacheIter - 1;
-            while (*m_prismIter != *puVar10) {
-                if (puVar10-- < m_prismCache.data()) {
+            u16 *cacheIter = m_prismCacheIter;
+            do {
+                if (--cacheIter < m_prismCache.data()) {
                     break;
                 }
-            }
+            } while (*m_prismIter != *cacheIter);
 
-            if (puVar10 >= m_prismCache.data()) {
+            if (cacheIter >= m_prismCache.data()) {
                 continue;
             }
         }
