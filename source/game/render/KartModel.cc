@@ -146,7 +146,7 @@ void KartModel::calcLeanAngle() {
         m_leanWobble = -m_leanAmplitude;
     }
 
-    f32 dVar13 = m_leanWobble;
+    f32 dVar13;
 
     if (isBike()) {
         if (state()->isDrifting()) {

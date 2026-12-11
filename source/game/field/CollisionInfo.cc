@@ -76,8 +76,7 @@ void CollisionInfo::reset() {
 /// @param mask KCL base type of the colliding tri
 void CollisionInfo::update(f32 dist, const EGG::Vector3f &offset, const EGG::Vector3f &fnrm,
         KCLTypeMask mask) {
-    bbox.min = bbox.min.minimize(offset);
-    bbox.max = bbox.max.maximize(offset);
+    updateBBox(offset);
 
     if (mask.on(KCLMask::FLOOR)) {
         updateFloor(dist, fnrm);

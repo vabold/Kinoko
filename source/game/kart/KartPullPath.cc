@@ -275,7 +275,6 @@ bool KartPullPath::calcArea() {
             m_maxPullSpeed = static_cast<f32>(area->param(1));
         }
     } else {
-        m_areaId = -1;
         m_currentIdx = -1;
         m_incomingIdx = -1;
         m_pullDirection = EGG::Vector3f::zero;

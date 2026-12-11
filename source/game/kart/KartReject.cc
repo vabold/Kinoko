@@ -190,8 +190,7 @@ bool KartReject::calcRejection() {
             continue;
         }
 
-        EGG::Vector3f tangentUp = (tangentOff - move()->up()) * 1.0f;
-        move()->setUp(move()->up() + tangentUp);
+        move()->setUp(move()->up() + (tangentOff - move()->up()));
         move()->setSmoothedUp(move()->up());
 
         bool isSteepTangent = tangentOff.dot(EGG::Vector3f::ey) < -0.17f;

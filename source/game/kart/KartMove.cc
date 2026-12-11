@@ -904,7 +904,7 @@ void KartMove::startHop() {
     m_outsideDriftBonus = 0.0f;
 
     EGG::Vector3f nextExtVel = extVel();
-    nextExtVel.y = 0.0f + m_hopVelY;
+    nextExtVel.y = m_hopVelY;
     dynamics()->setExtVel(nextExtVel);
 
     EGG::Vector3f totalForce = dynamics()->totalForce();
@@ -1562,7 +1562,7 @@ void KartMove::calcSpeed() {
         speedLimit = std::max(speedLimit, 100.0f);
     }
 
-    m_lastDir = (m_speed > 0.0f) ? 1.0f * m_dir : -1.0f * m_dir;
+    m_lastDir = (m_speed > 0.0f) ? m_dir : -m_dir;
 
     f32 wallColSeverity = 1.0f;
     speedLimit *= calcWallCollisionSpeedFactor(wallColSeverity);
