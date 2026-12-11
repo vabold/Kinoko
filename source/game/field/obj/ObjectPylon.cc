@@ -159,12 +159,8 @@ Kart::Reaction ObjectPylon::onCollision(Kart::KartObject *kartObj,
         return Kart::Reaction::WeakWall;
     }
 
-    if (canChangeState && m_state == State::Hit) {
-        return Kart::Reaction::WeakWall;
-    }
-
     if (m_state == State::Hit) {
-        return Kart::Reaction::None;
+        return canChangeState ? Kart::Reaction::WeakWall : Kart::Reaction::None;
     }
 
     f32 speedRatio = kartObj->speedRatioCapped();
@@ -416,16 +412,19 @@ void ObjectPylon::calcComeBack() {
     u32 t = System::RaceManager::Instance()->timer();
     u32 stateFrames = t - m_stateStartFrame;
 
+    // OPT: These resets occur in both branches below, so we move them outside for better
+    // readability.
+    m_numBounces = 0;
+    m_vel.setZero();
+    m_angVel.setZero();
+    setScale(m_initScale);
+    setRot(m_initRot);
+
     if (stateFrames > COME_BACK_DURATION) {
-        m_numBounces = 0;
         m_state = State::Idle;
         m_stateStartFrame = t;
-        m_vel.setZero();
-        m_angVel.setZero();
 
         setPos(EGG::Vector3f(m_initPos.x, m_initPos.y - COME_BACK_VEL, m_initPos.z));
-        setScale(m_initScale);
-        setRot(m_initRot);
 
         CollisionInfo info;
         KCLTypeMask mask;
@@ -443,14 +442,9 @@ void ObjectPylon::calcComeBack() {
             }
         }
     } else {
-        m_numBounces = 0;
-        m_vel.setZero();
-        m_angVel.setZero();
         setPos(m_initPos +
                 EGG::Vector3f::ey * INIT_DISPLACEMENT *
                         static_cast<f32>(COME_BACK_DURATION - stateFrames));
-        setScale(m_initScale);
-        setRot(m_initRot);
 
         CollisionInfo info;
         EGG::Vector3f colPos = pos() + EGG::Vector3f::ey * RADIUS * scale().x;

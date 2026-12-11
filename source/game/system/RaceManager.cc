@@ -268,8 +268,7 @@ MapdataCheckPoint *RaceManager::Player::calcCheckpoint(u16 checkpointId, f32 dis
     m_checkpointId = checkpointId;
 
     f32 lapProportion = courseMap->checkPathAccessor()->lapProportion();
-    MapdataCheckPath *checkPath =
-            courseMap->checkPathAccessor()->findCheckpathForCheckpoint(checkpointId);
+    MapdataCheckPath *checkPath = courseMap->findCheckpathForCheckpoint(checkpointId);
     m_checkpointFactor = checkPath->invCount() * lapProportion;
 
     m_checkpointStartLapCompletion = static_cast<f32>(checkPath->depth()) * lapProportion +

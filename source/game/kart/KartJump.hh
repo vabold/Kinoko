@@ -99,6 +99,7 @@ protected:
     virtual void init();
 
     void setupProperties();
+    void calcAngle();
 
     TrickType m_type;             ///< The type of trick being performed
     TrickVariant m_variant;       ///< The KCL-based variant of the trick being performed

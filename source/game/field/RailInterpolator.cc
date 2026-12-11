@@ -397,15 +397,14 @@ void RailSmoothInterpolator::init(f32 t, u32 idx) {
     if (idx == static_cast<u32>(m_pointCount - 1) && m_isOscillating) {
         m_nextPointIdx = m_currPointIdx - 1;
         m_forward = false;
-        m_curTangentDir = calcCubicBezierTangentDir(m_segmentT, m_transitions[m_currPointIdx]);
         m_currSegmentVel = m_currSpeed * m_transitions[m_nextPointIdx].m_lengthInv;
     } else {
         m_nextPointIdx = idx + 1 == m_pointCount ? 0 : idx + 1;
         m_forward = true;
-        m_curTangentDir = calcCubicBezierTangentDir(m_segmentT, m_transitions[m_currPointIdx]);
         m_currSegmentVel = m_currSpeed * m_transitions[m_currPointIdx].m_lengthInv;
     }
 
+    m_curTangentDir = calcCubicBezierTangentDir(m_segmentT, m_transitions[m_currPointIdx]);
     m_curPos = m_points[m_currPointIdx].pos;
     m_prevPos = m_points[m_currPointIdx].pos;
     m_currSpeed = m_baseSpeed;

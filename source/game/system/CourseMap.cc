@@ -257,6 +257,14 @@ s16 CourseMap::getCurrentAreaID(s16 i, const EGG::Vector3f &pos, MapdataAreaBase
     return -1;
 }
 
+/// @addr{0x80515CBC}
+/// @brief Finds the checkpath that contains the specified checkpoint id
+/// @param checkpointId The checkpoint id to search for
+/// @return Pointer to the checkpath containing the checkpoint id, or `nullptr` if not found
+MapdataCheckPath *CourseMap::findCheckpathForCheckpoint(u16 checkpointId) const {
+    return m_checkPath->findCheckpathForCheckpoint(checkpointId);
+}
+
 /// @addr{0x80512694}
 /// @brief Creates the singleton instance of the @ref CourseMap
 /// @return A pointer to the newly created instance

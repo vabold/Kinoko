@@ -158,14 +158,13 @@ Kart::Reaction ObjectChoropu::onCollision(Kart::KartObject * /*kartObj*/,
 /// rail, then it re-enables collision for the trailing dirt objects while disabling collision for
 /// both the mole and the hole and resetting the trailing dirt length to zero.
 void ObjectChoropu::enterDigging() {
-    if (m_isStationary) {
-        disableCollision();
-    } else {
+    disableCollision();
+
+    if (!m_isStationary) {
         for (auto *&obj : m_groundObjs) {
             obj->enableCollision();
         }
 
-        disableCollision();
         m_objHoll->disableCollision();
         m_groundLength = 0.0f;
     }
