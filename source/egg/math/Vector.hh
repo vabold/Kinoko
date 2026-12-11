@@ -340,8 +340,7 @@ struct Vector3f {
     /// @brief Computes the length, with the fused multiply-add of the paired-singles version
     /// @return The length
     [[nodiscard]] constexpr f32 ps_length() const {
-        f32 dot = Mathf::fma(z, z, x * x + y * y);
-        return dot == 0.0f ? 0.0f : Mathf::sqrt(dot);
+        return Mathf::sqrt(Mathf::fma(z, z, x * x + y * y));
     }
 
     /// @addr{0x805AEB88}
@@ -505,12 +504,7 @@ struct Vector3f {
             return EGG::Vector3f::zero;
         }
 
-        f32 _x = (rhs.z * x - rhs.x * z) * rhs.z - (rhs.x * y - rhs.y * x) * rhs.y;
-        f32 _y = (rhs.x * y - rhs.y * x) * rhs.x - (rhs.y * z - rhs.z * y) * rhs.z;
-        f32 _z = (rhs.y * z - rhs.z * y) * rhs.y - (rhs.z * x - rhs.x * z) * rhs.x;
-
-        EGG::Vector3f ret(_x, _y, _z);
-
+        EGG::Vector3f ret = rhs.cross(*this).cross(rhs);
         if (normalise) {
             ret.normalise();
         }

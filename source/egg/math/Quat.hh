@@ -163,9 +163,7 @@ struct Quatf {
     /// @details If the vectors point in opposite directions, the rotation is undefined and the
     /// quaternion is set to @ref ident.
     constexpr void makeVectorRotation(const Vector3f &from, const Vector3f &to) {
-        f32 t0 = std::max(0.0f, (from.dot(to) + 1) * 2.0f);
-        t0 = Mathf::sqrt(t0);
-
+        f32 t0 = Mathf::sqrt((from.dot(to) + 1) * 2.0f);
         if (t0 <= std::numeric_limits<f32>::epsilon()) {
             *this = Quatf::ident;
         } else {
@@ -189,13 +187,13 @@ struct Quatf {
     [[nodiscard]] constexpr Vector3f rotateVector(const Vector3f &vec) const {
         Quatf conj = conjugate();
         Quatf res = *this * vec;
-        Quatf ret;
+        Vector3f ret;
 
-        ret.v.x = (res.v.y * conj.v.z + (res.v.x * conj.w + res.w * conj.v.x)) - res.v.z * conj.v.y;
-        ret.v.y = (res.v.z * conj.v.x + (res.v.y * conj.w + res.w * conj.v.y)) - res.v.x * conj.v.z;
-        ret.v.z = (res.v.x * conj.v.y + (res.v.z * conj.w + res.w * conj.v.z)) - res.v.y * conj.v.x;
+        ret.x = (res.v.y * conj.v.z + (res.v.x * conj.w + res.w * conj.v.x)) - res.v.z * conj.v.y;
+        ret.y = (res.v.z * conj.v.x + (res.v.y * conj.w + res.w * conj.v.y)) - res.v.x * conj.v.z;
+        ret.z = (res.v.x * conj.v.y + (res.v.z * conj.w + res.w * conj.v.z)) - res.v.y * conj.v.x;
 
-        return ret.v;
+        return ret;
     }
 
     /// @addr{0x8023A404}
@@ -204,15 +202,7 @@ struct Quatf {
     /// @return The rotated vector, the vector part of `conjugate() * vec * this`
     /// @pre The quaternion must be a unit quaternion
     [[nodiscard]] constexpr Vector3f rotateVectorInv(const Vector3f &vec) const {
-        Quatf conj = conjugate();
-        Quatf res = conj * vec;
-        Quatf ret;
-
-        ret.v.x = (res.v.y * v.z + (res.v.x * w + res.w * v.x)) - res.v.z * v.y;
-        ret.v.y = (res.v.z * v.x + (res.v.y * w + res.w * v.y)) - res.v.x * v.z;
-        ret.v.z = (res.v.x * v.y + (res.v.z * w + res.w * v.z)) - res.v.y * v.x;
-
-        return ret.v;
+        return conjugate().rotateVector(vec);
     }
 
     /// @addr{0x8023A5C4}
