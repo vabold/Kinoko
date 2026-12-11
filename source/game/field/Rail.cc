@@ -37,8 +37,6 @@ void Rail::checkSphereFull() {
 
     for (size_t i = 0; i < m_points.size(); ++i) {
         CollisionInfo info;
-        info.bbox.setZero();
-
         bool hasCourseCol = CollisionDirector::Instance()->checkSphereFull(100.0f, m_points[i].pos,
                 EGG::Vector3f::inf, KCLMask::FLOOR, &info, nullptr, 0);
 

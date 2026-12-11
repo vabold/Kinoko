@@ -73,17 +73,13 @@ const MapdataPointInfo *MapdataAreaBase::getPointInfo() const {
 /// @param data Pointer to the raw area data
 /// @param index Index of the entry in the AREA section of the KMP
 /// @details Initializes @ref m_dimensions to half of `10000.0f` units times @ref m_scale along
-/// the X and Z axes, and the full `10000.0f` units times @ref m_scale along the Y axis. Initializes
-/// @ref m_ellipseRatio and @ref m_ellipseRadiusSq to zero since these members are not used for
-/// box-shaped areas. Computes @ref m_boundingRadiusSq by getting the squared length of @ref
-/// m_dimensions. Initializes the world orientation vectors based on the area's @ref m_rotation.
+/// the X and Z axes, and the full `10000.0f` units times @ref m_scale along the Y axis. Computes
+/// @ref m_boundingRadiusSq by getting the squared length of @ref m_dimensions. Initializes the
+/// world orientation vectors based on the area's @ref m_rotation.
 MapdataAreaBox::MapdataAreaBox(const SData *data, s16 index) : MapdataAreaBase(data, index) {
     m_dimensions.x = 0.5f * (10000.0f * m_scale.x);
     m_dimensions.y = 10000.0f * m_scale.y;
     m_dimensions.z = 0.5f * (10000.0f * m_scale.z);
-
-    m_ellipseRatio = 0.0f;
-    m_ellipseRadiusSq = 0.0f;
     m_boundingRadiusSq = m_dimensions.squaredLength();
 
     EGG::Quatf rotation = EGG::Quatf::FromRPY(DEG2RAD * m_rotation.x, DEG2RAD * m_rotation.y,

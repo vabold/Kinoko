@@ -428,8 +428,6 @@ s16 CourseMap::findSectorBetweenSides(const EGG::Vector3f &pos, MapdataCheckPoin
 /// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::findSectorOutsideSector(const EGG::Vector3f &pos, MapdataCheckPoint *checkpoint,
         f32 &distanceRatio) {
-    s16 id = -1;
-
     // Step 1: Starting at next checkpoint(s), search backwards
     for (size_t i = 0; i < checkpoint->nextCount(); ++i) {
         MapdataCheckPoint *next = checkpoint->nextPoint(i);
@@ -441,7 +439,7 @@ s16 CourseMap::findSectorOutsideSector(const EGG::Vector3f &pos, MapdataCheckPoi
                 continue;
             }
 
-            id = findRecursiveSector(pos, 1, true, prev, distanceRatio, false);
+            s16 id = findRecursiveSector(pos, 1, true, prev, distanceRatio, false);
 
             if (id != -1) {
                 return id;
@@ -460,7 +458,7 @@ s16 CourseMap::findSectorOutsideSector(const EGG::Vector3f &pos, MapdataCheckPoi
                 continue;
             }
 
-            id = findRecursiveSector(pos, 1, false, next, distanceRatio, false);
+            s16 id = findRecursiveSector(pos, 1, false, next, distanceRatio, false);
 
             if (id != -1) {
                 return id;
@@ -470,7 +468,7 @@ s16 CourseMap::findSectorOutsideSector(const EGG::Vector3f &pos, MapdataCheckPoi
 
     // Step 3: If step 2 fails, start at next checkpoint(s) and search forwards
     for (size_t i = 0; i < checkpoint->nextCount(); ++i) {
-        id = findRecursiveSector(pos, 1, false, checkpoint->nextPoint(i), distanceRatio, false);
+        s16 id = findRecursiveSector(pos, 1, false, checkpoint->nextPoint(i), distanceRatio, false);
 
         if (id != -1) {
             return id;
@@ -479,14 +477,14 @@ s16 CourseMap::findSectorOutsideSector(const EGG::Vector3f &pos, MapdataCheckPoi
 
     // Step 4: If step 3 fails, start at prev checkpoint(s) and search backwards
     for (size_t i = 0; i < checkpoint->prevCount(); ++i) {
-        id = findRecursiveSector(pos, 1, true, checkpoint->prevPoint(i), distanceRatio, false);
+        s16 id = findRecursiveSector(pos, 1, true, checkpoint->prevPoint(i), distanceRatio, false);
 
         if (id != -1) {
             return id;
         }
     }
 
-    return id;
+    return -1;
 }
 
 /// @brief Fallback search with no depth limit, used if the local search fails

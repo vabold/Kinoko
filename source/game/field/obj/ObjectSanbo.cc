@@ -96,8 +96,6 @@ void ObjectSanbo::checkSphere() {
     constexpr EGG::Vector3f POS_OFFSET = EGG::Vector3f(0.0f, RADIUS, 0.0f);
 
     CollisionInfo colInfo;
-    colInfo.bbox.setZero();
-
     EGG::Vector3f norm = m_up;
 
     if (CollisionDirector::Instance()->checkSphereFull(RADIUS, pos() + POS_OFFSET,

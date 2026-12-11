@@ -60,9 +60,7 @@ void ObjectDossun::init() {
         m_vel -= STOMP_ACCEL;
         setPos(EGG::Vector3f(pos().x, m_vel + pos().y, pos().z));
 
-        info.reset();
         EGG::Vector3f colPos = pos() + STOMP_POS_OFFSET;
-
         hasCol = colDir->checkSphereFull(STOMP_RADIUS, colPos, EGG::Vector3f::inf, KCLMask::FLOOR,
                 &info, nullptr, 0);
     } while (!hasCol);
