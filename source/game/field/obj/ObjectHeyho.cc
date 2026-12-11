@@ -224,7 +224,6 @@ void ObjectHeyho::calcJump() {
                     m.setAxisRotation(static_cast<f32>(frame) *
                                     (static_cast<f32>(-SPIN_RATE) * DEG2RAD),
                             m_up);
-                    m.setBase(3, EGG::Vector3f::zero);
                     m_forward = m.ps_multVector(m_forward);
                 }
             }

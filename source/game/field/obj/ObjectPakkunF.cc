@@ -120,7 +120,7 @@ void ObjectPakkunF::calcCollisionTransform() {
     rotMat.makeR(rot());
 
     // Probably always evaluates to the identity matrix in time trials
-    EGG::Matrix34f damageRotMat = EGG::Matrix34f::ident;
+    EGG::Matrix34f damageRotMat;
     damageRotMat.setAxisRotation(0.0f, EGG::Vector3f::ey);
 
     EGG::Matrix34f transformMat;

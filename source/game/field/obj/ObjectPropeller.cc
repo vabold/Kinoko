@@ -71,7 +71,6 @@ void ObjectPropeller::calcCollisionTransform() {
 
     for (u32 i = 0; i < m_blades.size(); ++i) {
         EGG::Matrix34f mat;
-        mat.setBase(3, EGG::Vector3f::zero);
         mat.setAxisRotation(static_cast<f32>(i * 120) * DEG2RAD, m_axis);
         calcTransform();
         mat = mat.multiplyTo(transform());
@@ -146,7 +145,6 @@ void ObjectPropeller::initAngVel() {
 /// the updated rotation.
 void ObjectPropeller::calcAngleAndRot() {
     m_angle += m_angVel * 0.5f;
-    m_curRot = EGG::Matrix34f::ident;
     m_curRot.setAxisRotation(m_angle * DEG2RAD, m_axis);
     EGG::Matrix34f transform = m_curRot.multiplyTo(m_initMat);
     transform.setBase(3, pos());
