@@ -66,7 +66,6 @@ void ObjectFirebar::calc() {
     size_t spokeCount = std::min<size_t>(m_spokes, m_fireballs.size());
     for (size_t spoke = 0; spoke < spokeCount; ++spoke) {
         EGG::Matrix34f mat;
-        mat.setBase(3, EGG::Vector3f::zero);
         mat.setAxisRotation((m_currAngle + m_fireballs[spoke]->angle()) * DEG2RAD, m_axis);
 
         for (size_t i = spoke; i < m_fireballs.size(); i += m_spokes) {
