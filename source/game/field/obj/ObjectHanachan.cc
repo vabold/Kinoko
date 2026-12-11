@@ -487,10 +487,8 @@ void ObjectHanachan::clearChain() {
 void ObjectHanachan::calcRailAlignmentMotion() {
     constexpr u16 MISALIGNMENT_CORRECTION_DURATION = 80;
 
-    bool becameUnaligned = m_prevRailAlignment == RailAlignment::Aligned &&
-            m_railAlignment != RailAlignment::Aligned;
-
-    if (becameUnaligned && m_railAlignment == RailAlignment::MisalignedLeft) {
+    if (m_prevRailAlignment == RailAlignment::Aligned &&
+            m_railAlignment == RailAlignment::MisalignedLeft) {
         m_leftMisalignFrame = m_currentFrame;
     }
 

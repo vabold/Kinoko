@@ -254,8 +254,8 @@ bool KartPullPath::calcArea() {
     auto *courseMap = System::CourseMap::Instance();
 
     s16 prevAreaId = m_areaId;
-    m_areaId = System::CourseMap::Instance()->getCurrentAreaID(m_areaId, pos(),
-            System::MapdataAreaBase::Type::MovingRoad);
+    m_areaId =
+            courseMap->getCurrentAreaID(m_areaId, pos(), System::MapdataAreaBase::Type::MovingRoad);
 
     if (m_areaId >= 0) {
         // OPT: The base game also checks `prevAreaId < 0` here. Since `m_areaId >= 0`, a negative
@@ -264,11 +264,10 @@ bool KartPullPath::calcArea() {
             reset();
             auto *area = courseMap->getArea(m_areaId);
             ASSERT(area);
-            auto *pointInfo = area->getPointInfo();
-            ASSERT(pointInfo);
-            m_pointInfo = pointInfo;
-            if (pointInfo->pointCount() > 2) {
-                setTrackerPointInfo(pointInfo);
+            m_pointInfo = area->getPointInfo();
+            ASSERT(m_pointInfo);
+            if (m_pointInfo->pointCount() > 2) {
+                setTrackerPointInfo(m_pointInfo);
             } else {
                 m_incomingIdx = 0;
                 calcPointChange();

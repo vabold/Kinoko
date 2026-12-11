@@ -540,10 +540,10 @@ void ObjectCowFollower::calcFollowLeader() {
             m_interpRate = ACCEL_INTERP_RATE;
             m_tangentAccel = ACCEL;
         }
-    }
 
-    if (dist < DIST_THRESHOLD) {
-        m_bStopping = true;
+        if (dist < DIST_THRESHOLD) {
+            m_bStopping = true;
+        }
     }
 }
 

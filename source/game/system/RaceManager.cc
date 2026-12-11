@@ -211,7 +211,7 @@ void RaceManager::Player::calc() {
     if (m_checkpointFactor < 0.0f || m_checkpointId != checkpointId) {
         checkpoint = calcCheckpoint(checkpointId, distanceRatio);
     } else {
-        checkpoint = CourseMap::Instance()->getCheckPoint(m_checkpointId);
+        checkpoint = courseMap->getCheckPoint(m_checkpointId);
     }
 
     m_raceCompletion = static_cast<f32>(m_currentLap) +

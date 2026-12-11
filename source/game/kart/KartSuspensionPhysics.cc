@@ -247,9 +247,9 @@ void KartSuspensionPhysics::setInitialState() {
 
     const EGG::Vector3f worldPos = fullRot().rotateVector(relPos) + pos();
     const EGG::Vector3f down = fullRot().rotateVector(-EGG::Vector3f::ey);
-
-    m_tirePhysics->setPos(worldPos + m_bspWheel->maxTravel * down);
-    m_tirePhysics->setLastPos(worldPos + m_bspWheel->maxTravel * down);
+    const EGG::Vector3f tirePos = worldPos + m_bspWheel->maxTravel * down;
+    m_tirePhysics->setPos(tirePos);
+    m_tirePhysics->setLastPos(tirePos);
     m_tirePhysics->setLastTopDiff(m_tirePhysics->pos() - worldPos);
     m_tirePhysics->setWheelEdgePos(m_tirePhysics->pos() +
             (m_tirePhysics->effectiveRadius() * move()->totalScale() * down));
