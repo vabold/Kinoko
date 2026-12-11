@@ -448,8 +448,7 @@ std::pair<EGG::Vector3f, EGG::Vector3f> KartObjectProxy::getCannonPosRot() {
     auto *cannon = System::CourseMap::Instance()->getCannonPoint(state()->cannonPointId());
     const EGG::Vector3f &cannonPos = cannon->pos();
 
-    EGG::Matrix34f rotMat;
-    rotMat.makeR(cannon->rot() * DEG2RAD);
+    EGG::Matrix34f rotMat = EGG::Matrix34f::fromR(cannon->rot() * DEG2RAD);
 
     EGG::Vector3f forwardDir = rotMat.multVector33(EGG::Vector3f::ez);
     EGG::Vector3f distance_to_cannon = this->pos() - cannonPos;

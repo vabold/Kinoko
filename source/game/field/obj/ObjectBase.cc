@@ -385,8 +385,7 @@ EGG::Vector3f ObjectBase::RotateXZByYaw(f32 angle, const EGG::Vector3f &v) {
 /// @return The rotated vector
 EGG::Vector3f ObjectBase::RotateAxisAngle(f32 angle, const EGG::Vector3f &axis,
         const EGG::Vector3f &v1) {
-    EGG::Matrix34f mat;
-    mat.setAxisRotation(angle, axis);
+    EGG::Matrix34f mat = EGG::Matrix34f::fromAxisRotation(angle, axis);
     return mat.ps_multVector(v1);
 }
 

@@ -48,8 +48,8 @@ void ObjectPillarC::calcCollisionTransform() {
         return;
     }
 
-    EGG::Matrix34f mat;
-    mat.makeT(EGG::Vector3f(0.0f, 2.0f * (HEIGHT * scale().y) / 3.0f, 0.0f));
+    EGG::Matrix34f mat =
+            EGG::Matrix34f::fromT(EGG::Vector3f(0.0f, 2.0f * (HEIGHT * scale().y) / 3.0f, 0.0f));
 
     calcTransform();
 

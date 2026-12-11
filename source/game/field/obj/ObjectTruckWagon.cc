@@ -62,8 +62,7 @@ void ObjectTruckWagonCart::calcCollisionTransform() {
     }
 
     f32 yOffset = m_currentStateId == 1 ? OFFSET_SUSPENDED : OFFSET_ROLLING;
-    EGG::Matrix34f mat;
-    mat.makeT(EGG::Vector3f(0.0f, yOffset, 0.0f));
+    EGG::Matrix34f mat = EGG::Matrix34f::fromT(EGG::Vector3f(0.0f, yOffset, 0.0f));
 
     calcTransform();
     col->transform(transform().multiplyTo(mat), scale(), m_vel);
@@ -228,8 +227,7 @@ void ObjectTruckWagonCart::calcSuspended() {
     EGG::Vector3f tanXZ = m_railInterpolator->curTangentDir();
     tanXZ.y = 0.0f;
     tanXZ.normalise2();
-    EGG::Matrix34f mat;
-    mat.setAxisRotation(m_pitch, tanXZ);
+    EGG::Matrix34f mat = EGG::Matrix34f::fromAxisRotation(m_pitch, tanXZ);
 
     m_up = m_up.interpolate(INTERP_RATE, mat.ps_multVector(EGG::Vector3f::ey));
     m_tangent = m_tangent.interpolate(INTERP_RATE, tanXZ);

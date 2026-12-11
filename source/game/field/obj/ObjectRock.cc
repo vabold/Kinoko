@@ -151,8 +151,7 @@ void ObjectRock::calcCollisionTransform() {
         tangDir.normalise();
         EGG::Matrix34f basis = OrthonormalBasis(tangDir);
 
-        EGG::Matrix34f mat;
-        mat.makeR(EGG::Vector3f(m_angRad, 0.0f, 0.0f));
+        EGG::Matrix34f mat = EGG::Matrix34f::fromR(EGG::Vector3f(m_angRad, 0.0f, 0.0f));
         mat = basis.multiplyTo(mat);
         mat.setBase(3, pos());
         setTransform(mat);

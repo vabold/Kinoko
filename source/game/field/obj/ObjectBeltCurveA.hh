@@ -22,7 +22,12 @@ private:
     const bool m_startForward;   ///< Whether the belts start moving forward or backward
     const u16 m_dirChange1Frame; ///< Frame of first direction change
     const u16 m_dirChange2Frame; ///< Frame of second direction change
-    EGG::Matrix34f m_initRt;     ///< The initial rotation matrix
+
+    /// @brief The initial rotation matrix
+    /// @details This is always the same for every instance of this object, so we can use a single
+    /// shared copy instead of a per-object member.
+    static inline const EGG::Matrix34f INIT_RT =
+            EGG::Matrix34f::fromR(EGG::Vector3f(0.0f, HALF_PI, 0.0f));
 };
 
 } // namespace Kinoko::Field

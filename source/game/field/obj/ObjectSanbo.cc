@@ -47,8 +47,7 @@ ObjectBase::LoadFlags ObjectSanbo::loadFlags() const {
 /// @brief Helper function to initialize @ref m_initForward
 /// @return The normalized forward direction of the Pokey based on its rotation matrix
 EGG::Vector3f ObjectSanbo::calcInitForward() const {
-    EGG::Matrix34f rotMat;
-    rotMat.makeR(rot());
+    EGG::Matrix34f rotMat = EGG::Matrix34f::fromR(rot());
     EGG::Vector3f forward = rotMat.base(2);
     forward.normalise();
     return forward;

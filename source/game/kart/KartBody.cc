@@ -123,8 +123,7 @@ EGG::Matrix34f KartBodyBike::wheelMatrix(u16 wheelIdx, const EGG::Matrix34f &bod
     EGG::Matrix34f tmp = bodyMat.multiplyTo(m_handleRotMat);
 
     EGG::Vector3f yRotation = EGG::Vector3f(0.0f, DEG2RAD * m_leanAngle, 0.0f);
-    EGG::Matrix34f yRotMatrix;
-    yRotMatrix.makeR(yRotation);
+    EGG::Matrix34f yRotMatrix = EGG::Matrix34f::fromR(yRotation);
     return tmp.multiplyTo(yRotMatrix);
 }
 

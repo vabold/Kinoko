@@ -115,8 +115,7 @@ void ObjectHeyho::calcCollisionTransform() {
         return;
     }
 
-    EGG::Matrix34f tm;
-    tm.makeT(EGG::Vector3f(0.0f, 100.0f, 0.0f));
+    EGG::Matrix34f tm = EGG::Matrix34f::fromT(EGG::Vector3f(0.0f, 100.0f, 0.0f));
     calcTransform();
     EGG::Matrix34f m = transform().multiplyTo(tm);
     objCol->transform(m, scale(), m_initVel);
@@ -220,8 +219,7 @@ void ObjectHeyho::calcJump() {
             if (m_color == Color::Red) {
                 s16 frame = m_spinFrame - SPIN_DELAY_FRAMES;
                 if (frame >= 0 && frame <= SPIN_DEGREES / SPIN_RATE) {
-                    EGG::Matrix34f m;
-                    m.setAxisRotation(static_cast<f32>(frame) *
+                    EGG::Matrix34f m = EGG::Matrix34f::fromAxisRotation(static_cast<f32>(frame) *
                                     (static_cast<f32>(-SPIN_RATE) * DEG2RAD),
                             m_up);
                     m_forward = m.ps_multVector(m_forward);
