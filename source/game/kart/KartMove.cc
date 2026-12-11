@@ -154,7 +154,7 @@ f32 KartMove::leanRot() const {
 /// KartPhysics and synchronizes the @ref KartPhysics::m_velocity to @ref KartDynamics::m_velocity.
 /// Sets @ref m_landingDir, @ref m_dir, and @ref m_smoothedForward based on the kart's true facing
 /// direction. Sets @ref m_up to the kart's true upward direction and saves it to @ref
-/// KartDynamics::m_up. Fiunally, calls @ref KartSuspension::setInitialState() for each tire.
+/// KartDynamics::m_up. Finally, calls @ref KartSuspension::setInitialState() for each tire.
 void KartMove::setInitialPhysicsValues(const EGG::Vector3f &position, const EGG::Vector3f &angles) {
     EGG::Quatf quaternion = EGG::Quatf::FromRPY(angles * DEG2RAD);
     EGG::Vector3f newPos = position;
@@ -425,7 +425,7 @@ void KartMove::activateMushroom() {
 /// @details If the kart is in a respawn or an action (indicated via the @ref eStatus::BeforeRespawn
 /// or @ref eStatus::InAction flags in the kart's @ref Status), the function early returns. If the
 /// player tricked on the zipper, the duration is `100` frames, otherwise it's `50` frames. During
-/// this time, the kart also has offroad invinsibility applied via @ref setOffroadInvincibility().
+/// this time, the kart also has offroad invincibility applied via @ref setOffroadInvincibility().
 /// Finally, sets the @ref eStatus::ZipperBoost flag in the kart's @ref Status.
 void KartMove::activateZipperBoost() {
     constexpr s16 BASE_DURATION = 50;
@@ -635,7 +635,7 @@ void KartMove::reset(bool preserveScale, bool preserveFloorCount) {
 
 /// @addr{0x805869DC}
 /// @brief Responds to player input to handle up/down kart tilt mid-air
-/// @details Every frame, the diving rotation decayse by 4%. If the kart is on the ground, in a
+/// @details Every frame, the diving rotation decays by 4%. If the kart is on the ground, in a
 /// cannon, in an action, or over a zipper, diving inputs are ignored. If the kart is in a side
 /// trick, upwards Y stick inputs are more sensitive towards the max dive magnitude. The Y stick
 /// magnitude is then scaled down based on how much airtime has occurred. On the first frame of
@@ -1434,7 +1434,7 @@ void KartMove::calcVehicleSpeed() {
 /// @details If the kart is in a burnout, its speed is set to 0. Otherwise, acceleration is applied
 /// to the kart's speed. If the acceleration was negative, it's first clamped to prevent the speed
 /// from going below -20. If the kart fell out-of-bounds, its speed decays by 5% each frame. If the
-/// kart is charging a stand-still mini-turbo, its speed decayse by 20% to quickly bring the kart to
+/// kart is charging a stand-still mini-turbo, its speed decays by 20% to quickly bring the kart to
 /// a stop. Otherwise, if the kart is braking, the kart's speed is clamped to 0 to induce a delay
 /// before reversing.
 ///
@@ -1719,11 +1719,11 @@ void KartMove::calcDisableBackwardsAccel() {
 
 /// @addr{0x8057B028}
 /// @brief Applies gravity-induced rolling on slopes when the kart is near stationary
-/// @details If the magnitude of the kart's @ref m_speed is `30.0f` or greater, then this function
-/// does nothing. Otherwise, takes the difference between `1.0f` and the vertical component of @ref
-/// m_smoothedUp and doubles it. This value is then multiplied by the Y-component of the kart's
-/// backwards-facing direction, clamped to `[-0.5f, 0.5f]`. Finally, adds this value to @ref
-/// m_speed.
+/// @details Does nothing unless the magnitude of @ref m_speed is less than `30.0f` and the kart is
+/// tilted but not upside down (`0.0f < m_smoothedUp.y < 1.0f`). Otherwise, takes the difference
+/// between `1.0f` and the vertical component of @ref m_smoothedUp, doubles it and caps it at
+/// `2.0f`. This value is then multiplied by the Y-component of the kart's backwards-facing
+/// direction, clamped to `[-0.5f, 0.5f]`, and added to @ref m_speed.
 void KartMove::calcSlopeAccel() {
     constexpr f32 SPEED_THRESHOLD = 30.0f;
 
@@ -2724,7 +2724,7 @@ void KartMove::clearSsmt() {
     m_flags.resetBit(eFlags::SsmtCharged, eFlags::SsmtLeeway);
 }
 
-/// @addr{Inlined at 0x80587590}
+/// @addr{0x8057F1D0}
 /// @brief Tries to activate a boost panel boost
 /// @details If the kart is in a respawn or in an action (indicated by the @ref
 /// eStatus::BeforeRespawn or @ref eStatus::InAction flags in the kart's @ref Status), the
@@ -2742,7 +2742,7 @@ void KartMove::tryStartBoostPanel() {
     setOffroadInvincibility(BOOST_PANEL_DURATION);
 }
 
-/// @addr{Inlined at 0x80587590}
+/// @addr{0x8057F630}
 /// @brief Tries to start a ramp boost
 /// @details If the kart is in a respawn or in an action (indicated by the @ref
 /// eStatus::BeforeRespawn or @ref eStatus::InAction flags in the kart's @ref Status), the
@@ -2778,9 +2778,8 @@ void KartMove::activateBoost(KartBoost::Type type, s16 frames) {
 
 /// @addr{0x80582694}
 /// @brief Computes the current boost state for the kart
-/// @details Calls @ref calcRampBoost to compute the current ramp boost state. If a boost is
-/// active, then sets the @ref eStatus::Accelerate bit in the kart's @ref Status, otherwise
-/// resets the @ref eStatus::Boost bit. Finally, calls @ref calcRampBoost().
+/// @details If a boost is active, then sets the @ref eStatus::Accelerate bit in the kart's @ref
+/// Status, otherwise resets the @ref eStatus::Boost bit. Finally, calls @ref calcRampBoost().
 void KartMove::calcBoost() {
     auto &status = KartObjectProxy::status();
 
