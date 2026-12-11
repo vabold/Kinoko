@@ -426,7 +426,11 @@ bool KColData::checkPointCollision(u16 prismIdx, f32 *distOut, EGG::Vector3f *fn
         return false;
     }
 
-    if (m_prismThickness <= dist_in_plane && 0.02f + m_prismThickness <= dist_in_plane) {
+    // OPT: In the base game, this if-statement checks two conditions:
+    // 1. `m_prismThickness <= dist_in_plane`
+    // 2. AND `0.02f + m_prismThickness <= dist_in_plane`
+    // The first check is unnecessary and can thus be removed for Kinoko, saving a few instructions.
+    if (0.02f + m_prismThickness <= dist_in_plane) {
         return false;
     }
 

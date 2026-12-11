@@ -196,9 +196,10 @@ void KartSub::calcPass0() {
 
     m_move->calcRejectRoad();
 
-    if (status.offBit(eStatus::InCannon)) {
-        collisionGroup()->setHitboxScale(m_move->totalScale());
-    }
+    // OPT: In the base game, setHitboxScale is only called here if the InCannon status bit is off.
+    // This section of code is only reached when the SkipWheelCalc bit is not set, and the two bits
+    // are always set and cleared together, so InCannon is guaranteed to be off here.
+    collisionGroup()->setHitboxScale(m_move->totalScale());
 }
 
 /// @addr{0x80596CFC}

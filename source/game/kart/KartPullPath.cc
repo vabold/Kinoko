@@ -258,7 +258,9 @@ bool KartPullPath::calcArea() {
             System::MapdataAreaBase::Type::MovingRoad);
 
     if (m_areaId >= 0) {
-        if (prevAreaId < 0 || prevAreaId != m_areaId) {
+        // OPT: The base game also checks `prevAreaId < 0` here. Since `m_areaId >= 0`, a negative
+        // `prevAreaId` already implies `prevAreaId != m_areaId`, so that check is redundant.
+        if (prevAreaId != m_areaId) {
             reset();
             auto *area = courseMap->getArea(m_areaId);
             ASSERT(area);

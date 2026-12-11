@@ -644,7 +644,9 @@ bool KartAction::calcLargeFlipAction() {
                 if (m_frame >= 40 && m_frame <= 80) {
                     decayingRot = true;
                     m_flags.setBit(eFlags::FlipBounce);
-                    status.resetBit(eStatus::LargeFlipHit);
+
+                    // OPT: The game normally clears the LargeFlipHit status bit here, but we know
+                    // it's already been cleared above if we enter this if-statement.
                 }
             }
         } else {

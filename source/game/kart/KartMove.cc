@@ -475,8 +475,8 @@ void KartMove::enterCannon() {
 
     clearDrift();
 
-    status.resetBit(eStatus::Hop, eStatus::CannonStart)
-            .setBit(eStatus::InCannon, eStatus::SkipWheelCalc);
+    // OPT: The base game normally resets the Hop bit here, but it's already cleared in clearDrift()
+    status.resetBit(eStatus::CannonStart).setBit(eStatus::InCannon, eStatus::SkipWheelCalc);
 
     const auto [cannonPos, cannonDir] = getCannonPosRot();
     m_cannonEntryPos = pos();
@@ -992,22 +992,19 @@ f32 KartMove::getWheelieSoftSpeedLimitBonus() const {
 
 /// @addr{0x80579A50}
 /// @brief Called every frame the kart is held by Lakitu after a respawn
-/// @details If the @ref eStatus::InRespawn flag is not set in the kart's @ref Status, this function
-/// early returns. The kart gradually lowers by `1.5f` units per frame with gravity disabled (via
-/// @ref KartDynamics::setNoGravity()) while held by Lakitu. When the `110` frame @ref
-/// m_timeInRespawn timer expires, Lakitu lets go of the kart; resets the @ref eStatus::InRespawn
-/// bit and sets the @ref eStatus::AfterRespawn and @ref eStatus::RespawnKillY bits, resets @ref
-/// m_timeInRespawn to zero, sets the @ref eFlags::Respawned flag in @ref m_flags, and re-enables
-/// gravity for the kart.
+/// @details The kart gradually lowers by `1.5f` units per frame with gravity disabled (via @ref
+/// KartDynamics::setNoGravity()) while held by Lakitu. When the `110` frame @ref m_timeInRespawn
+/// timer expires, Lakitu lets go of the kart; resets the @ref eStatus::InRespawn bit and sets the
+/// @ref eStatus::AfterRespawn and @ref eStatus::RespawnKillY bits, resets @ref m_timeInRespawn to
+/// zero, sets the @ref eFlags::Respawned flag in @ref m_flags, and re-enables gravity for the kart.
 void KartMove::calcInRespawn() {
     constexpr f32 LAKITU_VELOCITY = 1.5f;
     constexpr u16 RESPAWN_DURATION = 110;
 
     auto &status = KartObjectProxy::status();
 
-    if (status.offBit(eStatus::InRespawn)) {
-        return;
-    }
+    // OPT: The game normally early-returns here if the InRespawn bit is not set. However, the only
+    // caller to this function already checks that this is the case.
 
     EGG::Vector3f newPos = pos();
     newPos.y -= LAKITU_VELOCITY;
@@ -1435,7 +1432,8 @@ void KartMove::calcVehicleSpeed() {
                 }
             }
 
-            if (status.offBit(eStatus::Boost, eStatus::DriftManual, eStatus::AutoDrift)) {
+            // OPT: The game also checks for the Boost bit, but we know it's already off here
+            if (status.offBit(eStatus::DriftManual, eStatus::AutoDrift)) {
                 const auto &stats = param()->stats();
 
                 f32 x = 1.0f - EGG::Mathf::abs(m_weightedTurn) * m_speedRatioCapped;
@@ -1754,8 +1752,7 @@ void KartMove::calcSlopeAccel() {
     f32 initialVel = 1.0f - m_smoothedUp.y;
     if (EGG::Mathf::abs(m_speed) < SPEED_THRESHOLD && m_smoothedUp.y > 0.0f && initialVel > 0.0f) {
         initialVel = std::min(initialVel * 2.0f, 2.0f);
-        vel += initialVel;
-        vel *= std::clamp(-bodyForward().y, -0.5f, 0.5f);
+        vel = initialVel * std::clamp(-bodyForward().y, -0.5f, 0.5f);
     }
     m_speed += vel;
 }
@@ -2094,19 +2091,13 @@ void KartMove::calcRotCannon(const EGG::Vector3f &forward) {
 
 /// @addr{0x805852C8}
 /// @brief Called when the kart begins dropping from the cannon
-/// @details If this function was called when the kart was not in a cannon (indicated by @ref
-/// eStatus::InCannon not being set in the kart's @ref Status), this function early returns. Clears
-/// the @ref eStatus::InCannon and @ref eStatus::SkipWheelCalc flags and sets the @ref
-/// eStatus::AfterCannon flag. Finally, sets the kart's internal velocity based on @ref m_speed in
-/// the direction of @ref m_cannonDir.
+/// @details Clears the @ref eStatus::InCannon and @ref eStatus::SkipWheelCalc flags and sets the
+/// @ref eStatus::AfterCannon flag. Finally, sets the kart's internal velocity based on @ref m_speed
+/// in the direction of @ref m_cannonDir.
 void KartMove::exitCannon() {
-    auto &status = KartObjectProxy::status();
-
-    if (status.offBit(eStatus::InCannon)) {
-        return;
-    }
-
-    status.resetBit(eStatus::InCannon, eStatus::SkipWheelCalc).setBit(eStatus::AfterCannon);
+    // OPT: The game normally early-returns here if the InCannon bit is not set. However, the only
+    // caller to this function already checks that this is the case.
+    status().resetBit(eStatus::InCannon, eStatus::SkipWheelCalc).setBit(eStatus::AfterCannon);
     dynamics()->setIntVel(m_cannonDir * m_speed);
 }
 
@@ -2301,9 +2292,7 @@ void KartMove::tryEndJumpPad() {
         if (status.onBit(eStatus::GroundStart)) {
             status.resetBit(eStatus::JumpPadMushroomTrigger, eStatus::JumpPadFixedSpeed,
                     eStatus::JumpPadMushroomVelYInc);
-        }
-
-        if (status.onBit(eStatus::JumpPadMushroomVelYInc)) {
+        } else if (status.onBit(eStatus::JumpPadMushroomVelYInc)) {
             EGG::Vector3f newExtVel = extVel();
             newExtVel.y += 20.0f;
             if (m_jumpPadProperties->velY < newExtVel.y) {
@@ -2314,7 +2303,9 @@ void KartMove::tryEndJumpPad() {
         }
     }
 
-    if (status.onBit(eStatus::GroundStart) && status.offBit(eStatus::JumpPadMushroomTrigger)) {
+    // OPT: The base game also checks that eStatus::JumpPadMushroomTrigger is off, but it is always
+    // off by this point when eStatus::GroundStart is on, since it is cleared above.
+    if (status.onBit(eStatus::GroundStart)) {
         clearJumpPad();
     }
 }
@@ -2403,6 +2394,8 @@ void KartMove::calcAutoDrift() {
     }
 
     if (m_autoDriftStartFrameCounter >= AUTO_DRIFT_START_DELAY) {
+        // OPT: The base game normally calls onPreDrift() here,
+        // but it does nothing with automatic drift
         status.setBit(eStatus::DriftAuto);
 
         if (status.onBit(eStatus::TouchingGround)) {
@@ -3052,7 +3045,10 @@ f32 KartMove::calcWallCollisionSpeedFactor(f32 &wallColSeverity) {
         wallColSeverity = std::max(0.0f, dot + 1.0f);
         f32 wallSpeedFactor = status.onBit(eStatus::WallCollision) ? WALL_COLLISION_SPEED_FACTOR :
                                                                      WALL3_COLLISION_SPEED_FACTOR;
-        return std::min(1.0f, wallColSeverity * wallSpeedFactor);
+
+        // OPT: The base game clamps this to at most 1.0f, but wallColSeverity is at most 1.0f and
+        // both speed factors are less than 1.0f, so the product can never exceed 1.0f.
+        return wallColSeverity * wallSpeedFactor;
     }
 
     return 1.0f;
@@ -3166,14 +3162,11 @@ f32 KartMoveBike::getWheelieSoftSpeedLimitBonus() const {
 
 /// @addr{0x80588B30}
 /// @copybrief KartMove::onPreDrift()
-/// @details If the kart is using automatic transmission mode (indicated via the @ref
-/// eStatus::AutoDrift bit in the kart's @ref Status), cancels a wheelie via @ref
-/// cancelWheelie().
+/// @details Simply cancels wheelies via @ref cancelWheelie().
+/// @note OPT: The base game also calls this from @ref calcAutoDrift(), where it does nothing
+/// because of an @ref eStatus::AutoDrift check present in this function. Kinoko omits that call, so
+/// the check is unnecessary here.
 void KartMoveBike::onPreDrift() {
-    if (status().onBit(eStatus::AutoDrift)) {
-        return;
-    }
-
     cancelWheelie();
 }
 

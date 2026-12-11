@@ -170,7 +170,7 @@ void KartModel::calcLeanAngle() {
             targetBodyLeanAngle -= m_isInsideDrift ? 5.0f : 10.0f;
         }
     } else {
-        if (!m_isLeaningLeft && m_isLeaningRight) {
+        if (m_isLeaningRight) {
             targetBodyLeanAngle -= 5.0f;
         } else {
             targetBodyLeanAngle += 5.0f;

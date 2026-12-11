@@ -303,7 +303,9 @@ void KartHalfPipe::calcCollision(bool notAirborne) {
         }
     }
 
-    if (!hasDriverFloorCollision || status.onBit(eStatus::ZipperBypassInvisWall) ||
+    // OPT: The base game checks for eStatus::OverZipper last. Checking it first skips the floor
+    // normal check when not over a zipper.
+    if (!overZipper || !hasDriverFloorCollision || status.onBit(eStatus::ZipperBypassInvisWall) ||
             state()->airtime() <= 5) {
         return;
     }
@@ -312,9 +314,7 @@ void KartHalfPipe::calcCollision(bool notAirborne) {
         return;
     }
 
-    if (status.onBit(eStatus::OverZipper)) {
-        status.resetBit(eStatus::ZipperStick);
-    }
+    status.resetBit(eStatus::ZipperStick);
 }
 
 /// @addr{0x80574E60}

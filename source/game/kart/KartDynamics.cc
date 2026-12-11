@@ -172,7 +172,7 @@ void KartDynamics::calc(f32 maxSpeed, bool air) {
     if (angVelSum.squaredLength() > std::numeric_limits<f32>::epsilon()) {
         m_mainRot += m_mainRot.multSwap(angVelSum) * 0.5f;
 
-        if (EGG::Mathf::abs(m_mainRot.squaredNorm()) > std::numeric_limits<f32>::epsilon()) {
+        if (m_mainRot.squaredNorm() > std::numeric_limits<f32>::epsilon()) {
             m_mainRot.normalise();
         } else {
             m_mainRot = EGG::Quatf::ident;
@@ -183,7 +183,7 @@ void KartDynamics::calc(f32 maxSpeed, bool air) {
         stabilize();
     }
 
-    if (EGG::Mathf::abs(m_mainRot.squaredNorm()) > std::numeric_limits<f32>::epsilon()) {
+    if (m_mainRot.squaredNorm() > std::numeric_limits<f32>::epsilon()) {
         m_mainRot.normalise();
     } else {
         m_mainRot = EGG::Quatf::ident;

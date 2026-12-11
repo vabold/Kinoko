@@ -140,7 +140,7 @@ f32 ObjectFlamePoleFoot::getScaleY(u32 timeOffset) const {
         }
     }
 
-    if (cycleFrame >= STATE_STARTS[2] || cycleFrame >= STATE_STARTS[1]) {
+    if (cycleFrame >= STATE_STARTS[1]) {
         return m_maxScale;
     }
 
