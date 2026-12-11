@@ -328,16 +328,18 @@ void KartSuspensionPhysics::calcSuspension(const EGG::Vector3f &forward,
     }
 
     EGG::Vector3f fLinear = fRot;
-    EGG::Vector3f rotProj = fRot;
-    rotProj.y = 0.0f;
-
-    rotProj = rotProj.proj(collisionData.floorNrm);
-    fLinear.y = std::min(fLinear.y + rotProj.y, param()->stats().maxNormalForce);
 
     auto &status = KartObjectProxy::status();
 
     if (extVel().y > 5.0f || status.onBit(eStatus::JumpPadDisableYsusForce)) {
         fLinear.y = 0.0f;
+    } else {
+        // OPT: The base game computes the projected normal force outside of this if-else block
+        // before checking whether it is discarded. We only compute it when it is actually used.
+        EGG::Vector3f rotProj = fRot;
+        rotProj.y = 0.0f;
+        rotProj = rotProj.proj(collisionData.floorNrm);
+        fLinear.y = std::min(fLinear.y + rotProj.y, param()->stats().maxNormalForce);
     }
 
     dynamics()->applySuspensionWrench(m_topmostPos, fLinear, fRot,

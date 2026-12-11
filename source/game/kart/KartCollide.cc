@@ -148,8 +148,6 @@ void KartCollide::calcFloorEffect() {
     Field::KCLTypeMask mask;
     calcLeanCollision(&mask, pos(), false);
 
-    auto *colDir = Field::CollisionDirector::Instance();
-
     if (m_solidOobTimer >= 3 && m_surfaceFlags.onBit(eSurfaceFlags::SolidOOB) &&
             m_surfaceFlags.offBit(eSurfaceFlags::Wall)) {
         activateOob(true, &mask, false, false);
@@ -164,6 +162,7 @@ void KartCollide::calcFloorEffect() {
     if (status().onBit(eStatus::Wall3Collision, eStatus::WallCollision)) {
         Field::KCLTypeMask maskOut;
 
+        auto *colDir = Field::CollisionDirector::Instance();
         if (colDir->checkSphereCachedPartialPush(m_boundingRadius, pos(), EGG::Vector3f::inf,
                     Field::KCLTypeMask(Field::KColType::FallBoundary), nullptr, &maskOut, 0)) {
             calcFallBoundary(&maskOut, true);
@@ -340,7 +339,7 @@ void KartCollide::calcObjectCollision() {
                 m_movement += hitDepth;
 
                 if (newAction != Action::None) {
-                    action()->setHitDepth(objectDirector->hitDepth(i));
+                    action()->setHitDepth(hitDepth);
                     action()->start(newAction);
                 }
             }

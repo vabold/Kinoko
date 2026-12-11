@@ -69,10 +69,11 @@ void ObjectPropeller::createCollision() {
 void ObjectPropeller::calcCollisionTransform() {
     constexpr f32 BLADE_LENGTH = 250.0f;
 
+    calcTransform();
+
     for (u32 i = 0; i < m_blades.size(); ++i) {
         EGG::Matrix34f mat;
         mat.setAxisRotation(static_cast<f32>(i * 120) * DEG2RAD, m_axis);
-        calcTransform();
         mat = mat.multiplyTo(transform());
         EGG::Vector3f dir = mat.base(1);
         dir.normalise();

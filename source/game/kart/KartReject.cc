@@ -169,12 +169,12 @@ bool KartReject::calcRejection() {
     EGG::Vector3f upperPos = pos() + bodyUp() * 100.0f;
     f32 posOffset = 100.0f;
     f32 radius = posOffset;
+    auto *colDir = Field::CollisionDirector::Instance();
+    EGG::Vector3f up = mainRot().rotateVector(EGG::Vector3f::ey);
 
     for (size_t i = 0; i < 2; ++i) {
-        EGG::Vector3f lowerPos =
-                pos() + (-posOffset * scale().y) * mainRot().rotateVector(EGG::Vector3f::ey);
+        EGG::Vector3f lowerPos = pos() + (-posOffset * scale().y) * up;
 
-        auto *colDir = Field::CollisionDirector::Instance();
         if (!colDir->checkSphereFullPush(radius, lowerPos, upperPos, Field::KCLMask::REJECTABLE,
                     &colInfo, &mask, 0)) {
             if (i == 0) {

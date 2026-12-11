@@ -210,7 +210,6 @@ bool ObjectVolcanoPiece::checkCollisionImpl(f32 radius, const EGG::Vector3f &pos
         u32 timeOffset, CheckSphereFullFunc checkFunc) {
     u32 t = System::RaceManager::Instance()->timer() - timeOffset;
     State state = calcState(t);
-    update(timeOffset);
 
     if (state == State::Rest) {
         return (m_objColMgr->*checkFunc)(radius, pos, prevPos, mask, info, maskOut);
@@ -219,6 +218,11 @@ bool ObjectVolcanoPiece::checkCollisionImpl(f32 radius, const EGG::Vector3f &pos
     if (state == State::Gone) {
         return m_colMgrC && (m_colMgrC->*checkFunc)(radius, pos, prevPos, mask, info, maskOut);
     }
+
+    // OPT: Normally `update()` is called before these if-statements. However, that function early
+    // returns if `calcState()` returns Rest or Gone. For Kinoko, we move this call after the state
+    // check to prevent unnecessary calls.
+    update(timeOffset);
 
     bool hasCol = (m_objColMgr->*checkFunc)(radius, pos, prevPos, mask, info, maskOut);
     hasCol = hasCol ||

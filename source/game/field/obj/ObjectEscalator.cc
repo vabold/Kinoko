@@ -439,8 +439,8 @@ f32 ObjectEscalator::calcWrappedStepCount(s32 t) {
     };
 
     // Escalator is moving full speed after switching directions once
-    auto dist3 = [=, this](s32 t) -> f64 {
-        t = std::clamp<s32>(dtFullSpeed[0], 0, m_midDuration);
+    auto dist3 = [=, this]() -> f64 {
+        s32 t = std::clamp<s32>(dtFullSpeed[0], 0, m_midDuration);
         return static_cast<f64>(static_cast<f32>(t) * m_speed[1]);
     };
 
@@ -464,7 +464,7 @@ f32 ObjectEscalator::calcWrappedStepCount(s32 t) {
         return t * static_cast<f64>(m_speed[2]);
     };
 
-    f64 totalDist = dist6() + dist5() + dist4() + dist3(t) + dist2() + dist0(t) + dist1();
+    f64 totalDist = dist6() + dist5() + dist4() + dist3() + dist2() + dist0(t) + dist1();
     s32 result = static_cast<s32>(STEP_HEIGHT * static_cast<f32>(totalDist));
     f32 fin = static_cast<f32>(result % DISCRETE_STEP_OFFSETS);
 
@@ -516,7 +516,7 @@ f32 ObjectEscalator::calcSpeed(s32 t) {
     }
 
     // Escalator is speeding up after switching directions once
-    if (static_cast<f32>(t) < REVERSE_FRAMES_F32 + m_startFrames[0]) {
+    if (static_cast<f32>(t) < m_fullSpeedFrames[0]) {
         return m_speed[1] * (static_cast<f32>(t) - m_startFrames[0]) / REVERSE_FRAMES_F32;
     }
 
@@ -536,7 +536,7 @@ f32 ObjectEscalator::calcSpeed(s32 t) {
     }
 
     // Escalator is speeding up after switching directions twice
-    if (static_cast<f32>(t) < REVERSE_FRAMES_F32 + m_startFrames[1]) {
+    if (static_cast<f32>(t) < m_fullSpeedFrames[1]) {
         return m_speed[2] * (static_cast<f32>(t) - m_startFrames[1]) / REVERSE_FRAMES_F32;
     }
 

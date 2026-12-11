@@ -349,7 +349,6 @@ void KartSub::calcPass1() {
         }
     }
 
-    EGG::Vector3f forward = fullRot().rotateVector(EGG::Vector3f::ez);
     const auto &stats = param()->stats();
     m_suspScale = std::max(scale().y, stats.shrinkScale);
 
@@ -415,6 +414,9 @@ void KartSub::calcPass1() {
         // within this loop, we compute it once and cache it.
         collide()->setWorldInvInertiaTensor(dynamics()->calcWorldInvInertiaTensor());
 
+        // OPT: The base game computes forward before the suspension collision loop, but it's only
+        // used here and the kart's rotation doesn't change in between.
+        EGG::Vector3f forward = fullRot().rotateVector(EGG::Vector3f::ez);
         for (u16 wheelIdx = 0; wheelIdx < suspCount(); ++wheelIdx) {
             suspensionPhysics(wheelIdx)->calcSuspension(forward, vehicleCompensation);
         }

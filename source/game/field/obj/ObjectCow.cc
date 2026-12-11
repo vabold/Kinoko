@@ -98,12 +98,15 @@ void ObjectCow::calcPos() {
     EGG::Vector3f accel =
             m_tangent * m_tangentAccel + (m_tangent - m_prevTangent) * m_xzSpeed + m_upForce;
     m_velocity += accel - GRAVITY_FORCE;
-    m_xzSpeed = EGG::Mathf::sqrt(m_velocity.x * m_velocity.x + m_velocity.z * m_velocity.z);
 
     if (m_tangent.z * m_velocity.z + m_tangent.x * m_velocity.x < 0.0f) {
         m_velocity.x = 0.0f;
         m_velocity.z = 0.0f;
         m_xzSpeed = 0.0f;
+    } else {
+        // OPT: This is normally computed before the if-statement, but we can move it to an else
+        // statement for Kinoko since it's overwritten in the first block.
+        m_xzSpeed = EGG::Mathf::sqrt(m_velocity.x * m_velocity.x + m_velocity.z * m_velocity.z);
     }
 
     addPos(m_velocity);

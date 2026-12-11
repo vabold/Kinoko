@@ -690,12 +690,11 @@ void KartMove::calcDive() {
     nextAngVel2.x += m_divingRot;
     dynamics()->setAngVel2(nextAngVel2);
 
-    if (state()->airtime() < 50) {
+    if (airtime < 50) {
         return;
     }
 
     EGG::Vector3f topRotated = mainRot().rotateVector(EGG::Vector3f::ey);
-    EGG::Vector3f forwardRotated = mainRot().rotateVector(EGG::Vector3f::ez);
     f32 upDotTop = m_up.dot(topRotated);
     EGG::Vector3f upCrossTop = m_up.cross(topRotated);
     f32 crossNorm = upCrossTop.length();
@@ -706,6 +705,7 @@ void KartMove::calcDive() {
         return;
     }
 
+    EGG::Vector3f forwardRotated = mainRot().rotateVector(EGG::Vector3f::ez);
     f32 mult = std::min(1.0f, fVar1 / 20.0f);
     if (forwardRotated.y > 0.0f) {
         dynamics()->setGravity((1.0f - 0.2f * mult) * dynamics()->gravity());
@@ -1073,14 +1073,15 @@ void KartMove::calcTop() {
             m_smoothedUp += (collisionTop - m_smoothedUp) * smoothInterpRate;
             m_smoothedUp.normalise();
 
-            f32 bodyDotFront = bodyForward().dot(m_smoothedUp);
-
-            if (bodyDotFront < -0.1f) {
-                stabilizationFactor += std::min(0.2f, EGG::Mathf::abs(bodyDotFront) * 0.5f);
-            }
-
+            // OPT: The base game computes bodyDotFront before the BoostRamp check, but BoostRamp
+            // overwrites the stabilization factor, so we only compute it when not on a boost ramp.
             if (collide()->surfaceFlags().onBit(KartCollide::eSurfaceFlags::BoostRamp)) {
                 stabilizationFactor = BOOST_RAMP_STABILIZATION_FACTOR;
+            } else {
+                f32 bodyDotFront = bodyForward().dot(m_smoothedUp);
+                if (bodyDotFront < -0.1f) {
+                    stabilizationFactor += std::min(0.2f, EGG::Mathf::abs(bodyDotFront) * 0.5f);
+                }
             }
         } else {
             calcAirtimeTop();
@@ -1256,14 +1257,17 @@ void KartMove::calcRotation() {
         turn += m_outsideDriftBonus;
     }
 
-    bool forwards = status.offBit(eStatus::Brake) || m_speed > 0.0f;
-    turn *= m_realTurn;
     if (status.onBit(eStatus::ChargingSSMT)) {
         turn = m_realTurn * 0.04f;
     } else {
+        turn *= m_realTurn;
+
         if (status.onBit(eStatus::Hop) && m_hopPosY > 0.0f) {
             turn *= 1.4f;
         }
+
+        // OPT: The base game computes forwards before the SSMT check, but it's only used here
+        bool forwards = status.offBit(eStatus::Brake) || m_speed > 0.0f;
 
         if (!drifting) {
             bool noTurn = false;
@@ -1533,6 +1537,7 @@ void KartMove::calcSpeed() {
     f32 speedLimit = status.onBit(eStatus::JumpPad) ? m_jumpPadMaxSpeed : m_baseSpeed;
     const f32 boostMultiplier = m_boost.multiplier();
     const f32 boostSpdLimit = m_boost.speedLimit();
+    f32 kclBoostSpdLimit = boostSpdLimit * m_kclSpeedFactor;
     m_jumpPadBoostMultiplier = boostMultiplier;
 
     f32 scaleMultiplier = m_shockSpeedMultiplier;
@@ -1540,21 +1545,21 @@ void KartMove::calcSpeed() {
         scaleMultiplier *= CRUSH_SLOWDOWN_RATE;
     }
 
-    f32 wheelieBonus = boostMultiplier + getWheelieSoftSpeedLimitBonus();
-    speedLimit *= status.onBit(eStatus::JumpPadFixedSpeed) ?
-            1.0f :
-            scaleMultiplier * (wheelieBonus * m_kclSpeedFactor);
+    if (status.offBit(eStatus::JumpPadFixedSpeed)) {
+        f32 wheelieBonus = boostMultiplier + getWheelieSoftSpeedLimitBonus();
+        speedLimit *= scaleMultiplier * (wheelieBonus * m_kclSpeedFactor);
+    }
 
     bool ignoreScale = status.onBit(eStatus::RampBoost, eStatus::ZipperInvisibleWall,
             eStatus::OverZipper, eStatus::HalfPipeRamp);
     scaleMultiplier = ignoreScale ? 1.0f : scaleMultiplier;
-    f32 boostSpeedLimit = scaleMultiplier * (boostSpdLimit * m_kclSpeedFactor);
+    f32 boostSpeedLimit = scaleMultiplier * kclBoostSpdLimit;
 
     if (status.offBit(eStatus::JumpPad) && boostSpeedLimit > 0.0f && boostSpeedLimit > speedLimit) {
         speedLimit = boostSpeedLimit;
     }
 
-    m_jumpPadSoftSpeedLimit = boostSpdLimit * m_kclSpeedFactor;
+    m_jumpPadSoftSpeedLimit = kclBoostSpdLimit;
 
     if (status.onBit(eStatus::RampBoost)) {
         speedLimit = std::max(speedLimit, 100.0f);
@@ -1677,28 +1682,30 @@ void KartMove::calcWallCollisionStart(f32 wallColSeverity) {
         if (speedDiff > 30.0f) {
             m_flags.setBit(eFlags::WallBounce);
             EGG::Vector3f newPos = colData.relPos + pos();
-            f32 dot = -bodyUp().dot(colData.relPos) * 0.5f;
-            EGG::Vector3f scaledUp = dot * bodyUp();
+            EGG::Vector3f bodyUpDir = bodyUp();
+            f32 dot = -bodyUpDir.dot(colData.relPos) * 0.5f;
+            EGG::Vector3f scaledUp = dot * bodyUpDir;
             newPos -= scaledUp;
 
-            speedDiff = std::min(60.0f, speedDiff);
-            EGG::Vector3f scaledWallNrm = speedDiff * colData.wallNrm;
+            // OPT: The base game computes the projection and rejection before zeroing them both if
+            // the kart is boosting. We skip computing them entirely when boosting.
+            EGG::Vector3f projRejSum = EGG::Vector3f::zero;
+            if (status.offBit(eStatus::Boost)) {
+                speedDiff = std::min(60.0f, speedDiff);
+                EGG::Vector3f scaledWallNrm = speedDiff * colData.wallNrm;
 
-            auto [proj, rej] = scaledWallNrm.projAndRej(m_intVelDir);
-            proj *= 0.3f;
-            rej *= 0.9f;
+                auto [proj, rej] = scaledWallNrm.projAndRej(m_intVelDir);
+                proj *= 0.3f;
+                rej *= 0.9f;
 
-            if (status.onBit(eStatus::Boost)) {
-                proj = EGG::Vector3f::zero;
-                rej = EGG::Vector3f::zero;
+                if (bodyForward().dot(colData.wallNrm) > 0.0f) {
+                    proj = EGG::Vector3f::zero;
+                }
+                rej *= 0.9f;
+
+                projRejSum = proj + rej;
             }
 
-            if (bodyForward().dot(colData.wallNrm) > 0.0f) {
-                proj = EGG::Vector3f::zero;
-            }
-            rej *= 0.9f;
-
-            EGG::Vector3f projRejSum = proj + rej;
             f32 bumpDeviation = 0.0f;
             if (m_flags.offBit(eFlags::DriftReset) && status.onBit(eStatus::TouchingGround)) {
                 bumpDeviation = param()->stats().bumpDeviationLevel;
@@ -1964,13 +1971,12 @@ void KartMove::calcRisingWater() {
         return;
     }
 
-    f32 pos = wheelPos(0).y;
+    // OPT: The base game initializes `pos` to `wheelPos(0).y`, however this is always overwritten
+    // in the first iteration of the loop. We can clean this up as a result.
+    f32 pos = wheelEdgePos(0).y;
     u16 count = tireCount();
-    for (u16 wheelIdx = 0; wheelIdx < count; ++wheelIdx) {
-        f32 tmp = wheelEdgePos(wheelIdx).y;
-        if (wheelIdx == 0 || tmp < pos) {
-            pos = tmp;
-        }
+    for (u16 wheelIdx = 1; wheelIdx < count; ++wheelIdx) {
+        pos = std::min(pos, wheelEdgePos(wheelIdx).y);
     }
 
     if (objDir->risingWaterKillPlaneHeight() > pos) {
@@ -3392,9 +3398,8 @@ void KartMoveBike::calcWheelie() {
 
     m_wheelieRot = std::clamp(m_wheelieRot, 0.0f, m_maxWheelieRot);
 
-    f32 intVelUp = m_intVelDir.dot(EGG::Vector3f::ey);
-
     if (m_wheelieRot > 0.0f) {
+        f32 intVelUp = m_intVelDir.dot(EGG::Vector3f::ey);
         if (intVelUp <= 0.5f || m_wheelieFrames < FAILED_WHEELIE_FRAMES) {
             EGG::Vector3f nextAngVel2 = angVel2();
             nextAngVel2.x -= m_wheelieRot * (1.0f - EGG::Mathf::abs(intVelUp));
