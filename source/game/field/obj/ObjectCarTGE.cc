@@ -205,10 +205,8 @@ void ObjectCarTGE::calcCollisionTransform() {
 
     calcTransform();
     col->transform(transform(), scale(), m_vel);
-    calcTransform();
     EGG::Matrix34f mat;
     SetRotTangentHorizontal(mat, transform().base(2), EGG::Vector3f::ey);
-    calcTransform();
     mat.setBase(3, transform().base(3));
     m_auxCollision->transform(mat, scale(), m_vel);
 }

@@ -55,7 +55,6 @@ void ObjectRock::init() {
     m_vel.x = 0.0f;
     m_vel.y = m_initVelY;
     m_vel.z = 0.0f;
-    calcTransform();
 }
 
 /// @addr{0x8076F590}

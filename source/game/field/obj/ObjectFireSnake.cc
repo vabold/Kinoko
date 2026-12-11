@@ -290,7 +290,6 @@ void ObjectFireSnake::calcChildren() {
         }
 
         if (m_currentStateId == 1 && m_currentFrame < idx) {
-            calcTransform();
             kid->setTransform(transform());
         } else {
             kid->setTransform(m_prevTransforms[idx]);

@@ -162,13 +162,12 @@ void RailInterpolator::getPathLocationImpl(std::span<const T> transitions, f32 d
         return;
     }
 
-    for (s32 i = 0; i < m_pointCount; ++i) {
-        s32 currIdx = m_currPointIdx - 1;
-        if (currIdx == -1) {
-            currIdx = m_pointCount - 1;
-        }
+    // OPT: The base game computes the starting index in each iteration of the loop below, but it
+    // doesn't depend on `i`, so we compute it once outside of the loop
+    const s32 startIdx = (m_currPointIdx == 0) ? m_pointCount - 1 : m_currPointIdx - 1;
 
-        currIdx -= i;
+    for (s32 i = 0; i < m_pointCount; ++i) {
+        s32 currIdx = startIdx - i;
         if (currIdx < 0) {
             currIdx += m_pointCount;
         }
@@ -257,10 +256,14 @@ RailInterpolator::Status RailLinearInterpolator::calc() {
         status = Status::RailEnd;
 
         calcDirectionChange();
+
+        // OPT: These two members are normally recomputed after this block, but `calcNextSegment()`
+        // already computes these. They only need to be refreshed as a result of a direction change
+        // when reaching the end of the rail.
+        m_currVel = m_points[m_nextPointIdx].pos - m_points[m_currPointIdx].pos;
+        m_currVelLength = m_currVel.length();
     }
 
-    m_currVel = m_points[m_nextPointIdx].pos - m_points[m_currPointIdx].pos;
-    m_currVelLength = m_currVel.length();
     m_curTangentDir = m_currVel;
     m_currSegmentVel = m_currSpeed / m_currVelLength;
     m_curTangentDir.normalise2();
