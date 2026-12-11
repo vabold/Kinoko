@@ -365,13 +365,13 @@ void KartSub::calcPass1() {
         const EGG::Matrix34f wheelMatrix = body()->wheelMatrix(i, bodyMat);
         suspensionPhysics(i)->calcCollision(gravity, wheelMatrix);
 
-        const CollisionData &colData = tirePhysics(i)->hitboxGroup()->collisionData();
+        const CollisionData &tireColData = tirePhysics(i)->hitboxGroup()->collisionData();
 
-        speedFactor = std::min(speedFactor, colData.speedFactor);
+        speedFactor = std::min(speedFactor, tireColData.speedFactor);
 
-        if (colData.bFloor) {
-            handlingFactor += colData.rotFactor;
-            addFloor(colData, false);
+        if (tireColData.bFloor) {
+            handlingFactor += tireColData.rotFactor;
+            addFloor(tireColData, false);
         }
     }
 
@@ -379,7 +379,7 @@ void KartSub::calcPass1() {
         EGG::Vector3f vehicleCompensation = m_maxSuspOvertravel + m_minSuspOvertravel;
         dynamics()->setPos(dynamics()->pos() + vehicleCompensation);
 
-        if (!collisionData().bFloor) {
+        if (!colData.bFloor) {
             EGG::Vector3f relPos = EGG::Vector3f::zero;
             EGG::Vector3f vel = EGG::Vector3f::zero;
             EGG::Vector3f floorNrm = EGG::Vector3f::zero;
@@ -391,10 +391,10 @@ void KartSub::calcPass1() {
                     continue;
                 }
 
-                const CollisionData &colData = wheelPhysics->hitboxGroup()->collisionData();
-                relPos += colData.relPos;
-                vel += colData.vel;
-                floorNrm += colData.floorNrm;
+                const CollisionData &tireColData = wheelPhysics->hitboxGroup()->collisionData();
+                relPos += tireColData.relPos;
+                vel += tireColData.vel;
+                floorNrm += tireColData.floorNrm;
                 ++count;
             }
 
@@ -402,8 +402,7 @@ void KartSub::calcPass1() {
                 f32 scalar = (1.0f / static_cast<f32>(count));
                 floorNrm.normalise();
 
-                KartCollide::SetFloorColInfo(collisionData(), relPos * scalar, vel * scalar,
-                        floorNrm);
+                KartCollide::SetFloorColInfo(colData, relPos * scalar, vel * scalar, floorNrm);
 
                 collide()->calcRebound();
             }

@@ -116,8 +116,9 @@ void KartJump::calcInput() {
     constexpr s16 TRICK_ALLOW_TIMER = 14;
 
     System::Trick trick = inputs()->currentState().trick;
+    bool ignoreTrick = shouldIgnoreTrick();
 
-    if (!shouldIgnoreTrick() && trick != System::Trick::None) {
+    if (!ignoreTrick && trick != System::Trick::None) {
         m_nextTrick = trick;
         m_leniencyTimer = TRICK_ALLOW_TIMER;
     }
@@ -126,8 +127,7 @@ void KartJump::calcInput() {
 
     u32 airtime = state()->airtime();
     if (airtime == 0 || m_leniencyTimer < 1 || airtime > 10 ||
-            (status.offBit(eStatus::Trickable) && state()->boostRampType() < 0) ||
-            shouldIgnoreTrick()) {
+            (status.offBit(eStatus::Trickable) && state()->boostRampType() < 0) || ignoreTrick) {
         m_leniencyTimer = std::max(0, m_leniencyTimer - 1);
     } else {
         if (airtime > 2) {

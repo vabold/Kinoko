@@ -313,18 +313,17 @@ void BoxColManager::remove(BoxColUnit *&unit) {
             continue;
         }
 
-        int minLowPoint = m_highPoints[low.highPoint].minLowPoint;
+        int minLowPoint = high.minLowPoint;
 
         if (minLowPoint != lowPointIdx) {
             continue;
         }
 
-        for (BoxColLowPoint *pLowPoint = &m_lowPoints[minLowPoint];
-                pLowPoint->highPoint < low.highPoint; ++minLowPoint) {
-            ++pLowPoint;
+        while (m_lowPoints[minLowPoint].highPoint < low.highPoint) {
+            ++minLowPoint;
         }
 
-        m_highPoints[low.highPoint].minLowPoint = minLowPoint;
+        high.minLowPoint = minLowPoint;
     }
 
     unit->makeInactive();
@@ -607,32 +606,32 @@ void BoxColManager::searchImpl(BoxColUnit *unit, const BoxColFlag &flag) {
 
     for (; lowPointIdx >= minLowPoint; --lowPointIdx) {
         BoxColLowPoint &low = m_lowPoints[lowPointIdx];
+        if (low.highPoint < highPointIdx || lowPointIdx == origLowPointIdx) {
+            continue;
+        }
 
-        if (low.highPoint >= highPointIdx && lowPointIdx != origLowPointIdx) {
-            BoxColUnit &lowUnit = m_unitPool[low.unitID];
+        BoxColUnit &lowUnit = m_unitPool[low.unitID];
+        if (lowUnit.m_xMax < xMin || lowUnit.m_xMin > xMax) {
+            continue;
+        }
 
-            if (lowUnit.m_xMax < xMin || lowUnit.m_xMin > xMax) {
-                continue;
-            }
+        if (lowUnit.m_flag.off(flag) || lowUnit.m_flag.onBit(eBoxColFlag::Intangible)) {
+            continue;
+        }
 
-            if (lowUnit.m_flag.off(flag) || lowUnit.m_flag.onBit(eBoxColFlag::Intangible)) {
-                continue;
-            }
+        f32 radius = lowUnit.m_radius;
+        if (lowUnit.m_pos->z + radius < zLow || lowUnit.m_pos->z - radius > zHigh) {
+            continue;
+        }
 
-            f32 radius = lowUnit.m_radius;
-            if (lowUnit.m_pos->z + radius < zLow || lowUnit.m_pos->z - radius > zHigh) {
-                continue;
-            }
+        if (lowUnit.m_pos->x + radius < xLow || lowUnit.m_pos->x - radius > xHigh) {
+            continue;
+        }
 
-            if (lowUnit.m_pos->x + radius < xLow || lowUnit.m_pos->x - radius > xHigh) {
-                continue;
-            }
+        m_units[m_maxID++] = &lowUnit;
 
-            m_units[m_maxID++] = &lowUnit;
-
-            if (m_maxID == MAX_UNIT_COUNT) {
-                break;
-            }
+        if (m_maxID == MAX_UNIT_COUNT) {
+            break;
         }
 
         // OPT: The base game also breaks when lowPointIdx == 0, but the loop condition already ends
@@ -688,22 +687,23 @@ void BoxColManager::searchImpl(f32 radius, const EGG::Vector3f &pos, const BoxCo
 
     for (; lowPointIdx >= minLowPoint; --lowPointIdx) {
         BoxColLowPoint &low = m_lowPoints[lowPointIdx];
-        if (low.highPoint >= highPointIdx) {
-            BoxColUnit &unit = m_unitPool[low.unitID];
+        if (low.highPoint < highPointIdx) {
+            continue;
+        }
 
-            if (unit.m_xMax < xLow || unit.m_xMin > xHigh) {
-                continue;
-            }
+        BoxColUnit &unit = m_unitPool[low.unitID];
+        if (unit.m_xMax < xLow || unit.m_xMin > xHigh) {
+            continue;
+        }
 
-            if (unit.m_flag.off(flag) || unit.m_flag.onBit(eBoxColFlag::Intangible)) {
-                continue;
-            }
+        if (unit.m_flag.off(flag) || unit.m_flag.onBit(eBoxColFlag::Intangible)) {
+            continue;
+        }
 
-            m_units[m_maxID++] = &unit;
+        m_units[m_maxID++] = &unit;
 
-            if (m_maxID == MAX_UNIT_COUNT) {
-                break;
-            }
+        if (m_maxID == MAX_UNIT_COUNT) {
+            break;
         }
 
         // OPT: The base game also breaks when lowPointIdx == 0, but the loop condition already ends

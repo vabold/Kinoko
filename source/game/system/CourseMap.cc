@@ -375,57 +375,55 @@ s16 CourseMap::findSectorBetweenSides(const EGG::Vector3f &pos, MapdataCheckPoin
 
         // Step 4: If step 3 fails, start at current checkpoint and search backwards
         return searchPrevCheckpoint(pos, 0, checkpoint, distanceRatio, false, false);
-    } else {
-        // Step 1: Starting at current checkpoint, search backwards
-        id = searchPrevCheckpoint(pos, 0, checkpoint, distanceRatio, false, false);
-
-        if (id != -1) {
-            return id;
-        }
-
-        // Step 2: If step 1 fails, start at prev checkpoint(s) and search forwards
-        for (size_t i = 0; i < checkpoint->prevCount(); ++i) {
-            MapdataCheckPoint *prev = checkpoint->prevPoint(i);
-
-            for (size_t j = 0; j < prev->nextCount(); ++j) {
-                MapdataCheckPoint *next = prev->nextPoint(j);
-
-                if (next == checkpoint) {
-                    continue;
-                }
-
-                id = findRecursiveSector(pos, 1, false, next, distanceRatio, false);
-
-                if (id != -1) {
-                    return id;
-                }
-            }
-        }
-
-        // Step 3: If step 2 fails, start at next checkpoint(s) and search backwards
-        for (size_t i = 0; i < checkpoint->nextCount(); ++i) {
-            MapdataCheckPoint *next = checkpoint->nextPoint(i);
-
-            for (size_t j = 0; j < next->prevCount(); ++j) {
-                MapdataCheckPoint *prev = next->prevPoint(j);
-
-                if (prev == checkpoint) {
-                    continue;
-                }
-
-                id = findRecursiveSector(pos, 1, true, prev, distanceRatio, false);
-
-                if (id != -1) {
-                    return id;
-                }
-            }
-        }
-
-        // Step 4: If step 3 fails, start at current checkpoint and search forwards
-        return searchNextCheckpoint(pos, 0, checkpoint, distanceRatio, false, false);
     }
 
-    return id;
+    // Step 1: Starting at current checkpoint, search backwards
+    id = searchPrevCheckpoint(pos, 0, checkpoint, distanceRatio, false, false);
+
+    if (id != -1) {
+        return id;
+    }
+
+    // Step 2: If step 1 fails, start at prev checkpoint(s) and search forwards
+    for (size_t i = 0; i < checkpoint->prevCount(); ++i) {
+        MapdataCheckPoint *prev = checkpoint->prevPoint(i);
+
+        for (size_t j = 0; j < prev->nextCount(); ++j) {
+            MapdataCheckPoint *next = prev->nextPoint(j);
+
+            if (next == checkpoint) {
+                continue;
+            }
+
+            id = findRecursiveSector(pos, 1, false, next, distanceRatio, false);
+
+            if (id != -1) {
+                return id;
+            }
+        }
+    }
+
+    // Step 3: If step 2 fails, start at next checkpoint(s) and search backwards
+    for (size_t i = 0; i < checkpoint->nextCount(); ++i) {
+        MapdataCheckPoint *next = checkpoint->nextPoint(i);
+
+        for (size_t j = 0; j < next->prevCount(); ++j) {
+            MapdataCheckPoint *prev = next->prevPoint(j);
+
+            if (prev == checkpoint) {
+                continue;
+            }
+
+            id = findRecursiveSector(pos, 1, true, prev, distanceRatio, false);
+
+            if (id != -1) {
+                return id;
+            }
+        }
+    }
+
+    // Step 4: If step 3 fails, start at current checkpoint and search forwards
+    return searchNextCheckpoint(pos, 0, checkpoint, distanceRatio, false, false);
 }
 
 /// @brief Searches nearby checkpoints for the sector containing the given position, when the

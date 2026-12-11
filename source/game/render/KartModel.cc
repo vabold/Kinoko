@@ -57,16 +57,15 @@ void KartModel::calcLeaning() {
 
     bool turnInput = status.onBit(Kart::eStatus::StickLeft, Kart::eStatus::StickRight);
     if (state()->isDrifting() || (status.onBit(Kart::eStatus::ChargingSSMT) && turnInput)) {
-        if (hopStickX() == 1) {
+        s32 stickX = hopStickX();
+        if (stickX == 1) {
             m_isLeaningLeft = true;
+        } else if (stickX == -1) {
+            m_isLeaningRight = true;
+        } else if (status.offBit(Kart::eStatus::StickLeft)) {
+            m_isLeaningRight = true;
         } else {
-            if (hopStickX() == -1) {
-                m_isLeaningRight = true;
-            } else if (status.offBit(Kart::eStatus::StickLeft)) {
-                m_isLeaningRight = true;
-            } else {
-                m_isLeaningLeft = true;
-            }
+            m_isLeaningLeft = true;
         }
     }
 }

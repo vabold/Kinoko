@@ -177,9 +177,10 @@ void KartMove::setInitialPhysicsValues(const EGG::Vector3f &position, const EGG:
     physics()->setPos(pos());
     physics()->setVelocity(dynamics()->velocity());
 
-    m_landingDir = bodyForward();
-    m_dir = bodyForward();
-    m_smoothedForward = bodyForward();
+    EGG::Vector3f forward = bodyForward();
+    m_landingDir = forward;
+    m_dir = forward;
+    m_smoothedForward = forward;
     m_up = bodyUp();
     dynamics()->setUp(m_up);
 
@@ -665,13 +666,10 @@ void KartMove::calcDive() {
     }
 
     u32 airtime = state()->airtime();
-
-    if (airtime > 50) {
-        if (EGG::Mathf::abs(stickY) < 0.1f) {
-            m_divingRot += 0.05f * (-0.025f - m_divingRot);
-        }
-    } else {
+    if (airtime <= 50) {
         stickY *= (airtime / 50.0f);
+    } else if (EGG::Mathf::abs(stickY) < 0.1f) {
+        m_divingRot += 0.05f * (-0.025f - m_divingRot);
     }
 
     m_divingRot = std::clamp(m_divingRot + stickY * 0.005f, -DIVE_LIMIT, DIVE_LIMIT);
@@ -730,24 +728,21 @@ void KartMove::calcStandstillBoostRot() {
     if (status.onBit(eStatus::TouchingGround)) {
         if (System::RaceManager::Instance()->stage() == System::RaceManager::Stage::Countdown) {
             next = 0.015f * -state()->startBoostCharge();
-        } else if (status.offBit(eStatus::ChargingSSMT)) {
-            if (status.offBit(eStatus::JumpPad, eStatus::RampBoost,
-                        eStatus::SoftWallUnlockRotation)) {
-                f32 speedDiff = m_lastSpeed - m_speed;
-                scalar = std::clamp(speedDiff, -3.0f, 3.0f);
-
-                if (status.onBit(eStatus::MushroomBoost)) {
-                    next = (scalar * 0.15f) * 0.25f;
-                    if (status.onBit(eStatus::Wheelie)) {
-                        next *= 0.5f;
-                    }
-                } else {
-                    next = (scalar * 0.15f) * 0.08f;
-                }
-                scalar = m_driftingParams->boostRotFactor;
-            }
-        } else {
+        } else if (status.onBit(eStatus::ChargingSSMT)) {
             next = 0.015f * (-static_cast<f32>(m_ssmtCharge) / static_cast<f32>(MAX_SSMT_CHARGE));
+        } else if (status.offBit(eStatus::JumpPad, eStatus::RampBoost,
+                           eStatus::SoftWallUnlockRotation)) {
+            scalar = std::clamp(m_lastSpeed - m_speed, -3.0f, 3.0f);
+
+            if (status.onBit(eStatus::MushroomBoost)) {
+                next = (scalar * 0.15f) * 0.25f;
+                if (status.onBit(eStatus::Wheelie)) {
+                    next *= 0.5f;
+                }
+            } else {
+                next = (scalar * 0.15f) * 0.08f;
+            }
+            scalar = m_driftingParams->boostRotFactor;
         }
     }
 
@@ -811,19 +806,16 @@ void KartMove::calcTurn() {
         m_rawTurn = static_cast<f32>(m_hopStickX);
     }
 
-    f32 reactivity;
-    if (state()->isDrifting()) {
-        reactivity = param()->stats().driftReactivity;
-    } else {
-        reactivity = param()->stats().handlingReactivity;
-    }
+    const auto &stats = param()->stats();
+    bool isDrifting = state()->isDrifting();
+    f32 reactivity = isDrifting ? stats.driftReactivity : stats.handlingReactivity;
 
     m_weightedTurn = m_rawTurn * reactivity + m_weightedTurn * (1.0f - reactivity);
     m_weightedTurn = std::clamp(m_weightedTurn, -1.0f, 1.0f);
 
     m_realTurn = m_weightedTurn;
 
-    if (!state()->isDrifting()) {
+    if (!isDrifting) {
         return;
     }
 
@@ -1040,45 +1032,43 @@ void KartMove::calcTop() {
         m_landingDir = m_dir.perpInPlane(m_smoothedUp, true);
         m_dirDiff = m_landingDir.proj(m_landingDir);
         m_hasLandingDir = true;
-    } else {
-        if (isMidHop()) {
-            stabilizationFactor = m_driftingParams->stabilizationFactor;
-        } else if (status.onBit(eStatus::TouchingGround)) {
-            if ((m_flags.onBit(eFlags::TrickableSurface) || state()->trickableTimer() > 0) &&
-                    collisionTop.dot(m_dir) > 0.0f && m_speed > 50.0f &&
-                    collide()->surfaceFlags().onBit(KartCollide::eSurfaceFlags::NotTrickable)) {
-                collisionTop = m_up;
-            } else {
-                m_up = collisionTop;
-            }
-
-            f32 smoothInterpRate = DEFAULT_SMOOTH_INTERP_RATE;
-
-            if (status.onBit(eStatus::HalfPipeRamp) ||
-                    (status.offBit(eStatus::Boost, eStatus::RampBoost, eStatus::Wheelie,
-                             eStatus::OverZipper) &&
-                            (status.offBit(eStatus::ZipperBoost) || m_zipperBoostTimer > 15))) {
-                f32 topDotZ = DEFAULT_SMOOTH_INTERP_RATE -
-                        6.0f * (EGG::Mathf::abs(collisionTop.dot(componentZAxis())));
-                smoothInterpRate = std::clamp(topDotZ, 0.3f, DEFAULT_SMOOTH_INTERP_RATE);
-            }
-
-            m_smoothedUp += (collisionTop - m_smoothedUp) * smoothInterpRate;
-            m_smoothedUp.normalise();
-
-            // OPT: The base game computes bodyDotFront before the BoostRamp check, but BoostRamp
-            // overwrites the stabilization factor, so we only compute it when not on a boost ramp.
-            if (collide()->surfaceFlags().onBit(KartCollide::eSurfaceFlags::BoostRamp)) {
-                stabilizationFactor = BOOST_RAMP_STABILIZATION_FACTOR;
-            } else {
-                f32 bodyDotFront = bodyForward().dot(m_smoothedUp);
-                if (bodyDotFront < -0.1f) {
-                    stabilizationFactor += std::min(0.2f, EGG::Mathf::abs(bodyDotFront) * 0.5f);
-                }
-            }
+    } else if (isMidHop()) {
+        stabilizationFactor = m_driftingParams->stabilizationFactor;
+    } else if (status.onBit(eStatus::TouchingGround)) {
+        if ((m_flags.onBit(eFlags::TrickableSurface) || state()->trickableTimer() > 0) &&
+                collisionTop.dot(m_dir) > 0.0f && m_speed > 50.0f &&
+                collide()->surfaceFlags().onBit(KartCollide::eSurfaceFlags::NotTrickable)) {
+            collisionTop = m_up;
         } else {
-            calcAirtimeTop();
+            m_up = collisionTop;
         }
+
+        f32 smoothInterpRate = DEFAULT_SMOOTH_INTERP_RATE;
+
+        if (status.onBit(eStatus::HalfPipeRamp) ||
+                (status.offBit(eStatus::Boost, eStatus::RampBoost, eStatus::Wheelie,
+                         eStatus::OverZipper) &&
+                        (status.offBit(eStatus::ZipperBoost) || m_zipperBoostTimer > 15))) {
+            f32 topDotZ = DEFAULT_SMOOTH_INTERP_RATE -
+                    6.0f * (EGG::Mathf::abs(collisionTop.dot(componentZAxis())));
+            smoothInterpRate = std::clamp(topDotZ, 0.3f, DEFAULT_SMOOTH_INTERP_RATE);
+        }
+
+        m_smoothedUp += (collisionTop - m_smoothedUp) * smoothInterpRate;
+        m_smoothedUp.normalise();
+
+        // OPT: The base game computes bodyDotFront before the BoostRamp check, but BoostRamp
+        // overwrites the stabilization factor, so we only compute it when not on a boost ramp.
+        if (collide()->surfaceFlags().onBit(KartCollide::eSurfaceFlags::BoostRamp)) {
+            stabilizationFactor = BOOST_RAMP_STABILIZATION_FACTOR;
+        } else {
+            f32 bodyDotFront = bodyForward().dot(m_smoothedUp);
+            if (bodyDotFront < -0.1f) {
+                stabilizationFactor += std::min(0.2f, EGG::Mathf::abs(bodyDotFront) * 0.5f);
+            }
+        }
+    } else {
+        calcAirtimeTop();
     }
 
     dynamics()->setStabilizationFactor(stabilizationFactor);
@@ -1204,11 +1194,9 @@ void KartMove::calcDirs() {
         m_landingAngle += (angle * RAD2DEG) * fVar4;
     }
 
-    if (m_landingAngle <= 0.0f) {
-        if (m_landingAngle < 0.0f) {
-            m_landingAngle = std::min(0.0f, m_landingAngle + 2.0f);
-        }
-    } else {
+    if (m_landingAngle < 0.0f) {
+        m_landingAngle = std::min(0.0f, m_landingAngle + 2.0f);
+    } else if (m_landingAngle != 0.0f) {
         m_landingAngle = std::max(0.0f, m_landingAngle - 2.0f);
     }
 }
@@ -1398,49 +1386,46 @@ void KartMove::calcVehicleSpeed() {
         } else {
             if (status.onBit(eStatus::JumpPad) && status.offBit(eStatus::Accelerate)) {
                 m_speedDragMultiplier = 0.99f;
-            } else {
-                if (status.onBit(eStatus::OverZipper)) {
-                    m_speedDragMultiplier = 0.999f;
-                } else {
-                    if (state()->airtime() > 5) {
-                        m_speedDragMultiplier = 0.999f;
-                    }
-                }
+            } else if (status.onBit(eStatus::OverZipper) || state()->airtime() > 5) {
+                m_speedDragMultiplier = 0.999f;
             }
             m_speed *= m_speedDragMultiplier;
         }
-    } else if (status.offBit(eStatus::Boost)) {
-        if (status.offBit(eStatus::JumpPad, eStatus::RampBoost)) {
-            if (status.onBit(eStatus::Accelerate)) {
-                m_acceleration =
-                        status.onBit(eStatus::HalfPipeRamp) ? 5.0f : calcVehicleAcceleration();
-            } else {
-                if (status.offBit(eStatus::Brake) ||
-                        status.onBit(eStatus::DisableBackwardsAccel, eStatus::SoftWallPush)) {
-                    m_speed *= m_speed > 0.0f ? 0.98f : 0.95f;
-                } else if (m_drivingDirection == DrivingDirection::Braking) {
-                    m_acceleration = -1.5f;
-                } else if (m_drivingDirection == DrivingDirection::WaitingForBackwards) {
-                    if (++m_backwardsAllowCounter > 15) {
-                        m_drivingDirection = DrivingDirection::Backwards;
-                    }
-                } else if (m_drivingDirection == DrivingDirection::Backwards) {
-                    m_acceleration = -2.0f;
-                }
-            }
 
-            // OPT: The game also checks for the Boost bit, but we know it's already off here
-            if (status.offBit(eStatus::DriftManual, eStatus::AutoDrift)) {
-                const auto &stats = param()->stats();
+        return;
+    }
 
-                f32 x = 1.0f - EGG::Mathf::abs(m_weightedTurn) * m_speedRatioCapped;
-                m_speed *= stats.turningSpeed + (1.0f - stats.turningSpeed) * x;
-            }
-        } else {
-            m_acceleration = water ? calcVehicleAcceleration() : 7.0f;
-        }
-    } else {
+    if (status.onBit(eStatus::Boost)) {
         m_acceleration = water ? calcVehicleAcceleration() : m_boost.acceleration();
+        return;
+    }
+
+    if (status.onBit(eStatus::JumpPad, eStatus::RampBoost)) {
+        m_acceleration = water ? calcVehicleAcceleration() : 7.0f;
+        return;
+    }
+
+    if (status.onBit(eStatus::Accelerate)) {
+        m_acceleration = status.onBit(eStatus::HalfPipeRamp) ? 5.0f : calcVehicleAcceleration();
+    } else if (status.offBit(eStatus::Brake) ||
+            status.onBit(eStatus::DisableBackwardsAccel, eStatus::SoftWallPush)) {
+        m_speed *= m_speed > 0.0f ? 0.98f : 0.95f;
+    } else if (m_drivingDirection == DrivingDirection::Braking) {
+        m_acceleration = -1.5f;
+    } else if (m_drivingDirection == DrivingDirection::WaitingForBackwards) {
+        if (++m_backwardsAllowCounter > 15) {
+            m_drivingDirection = DrivingDirection::Backwards;
+        }
+    } else if (m_drivingDirection == DrivingDirection::Backwards) {
+        m_acceleration = -2.0f;
+    }
+
+    // OPT: The game also checks for the Boost bit, but we know it's already off here
+    if (status.offBit(eStatus::DriftManual, eStatus::AutoDrift)) {
+        const auto &stats = param()->stats();
+
+        f32 x = 1.0f - EGG::Mathf::abs(m_weightedTurn) * m_speedRatioCapped;
+        m_speed *= stats.turningSpeed + (1.0f - stats.turningSpeed) * x;
     }
 }
 
@@ -1503,10 +1488,8 @@ void KartMove::calcSpeed() {
         if (m_acceleration < 0.0f) {
             if (m_speed < MAX_REVERSE_SPEED) {
                 m_acceleration = 0.0f;
-            } else {
-                if (m_speed + m_acceleration <= MAX_REVERSE_SPEED) {
-                    m_acceleration = MAX_REVERSE_SPEED - m_speed;
-                }
+            } else if (m_speed + m_acceleration <= MAX_REVERSE_SPEED) {
+                m_acceleration = MAX_REVERSE_SPEED - m_speed;
             }
         }
 
@@ -1515,16 +1498,12 @@ void KartMove::calcSpeed() {
 
     if (status.onBit(eStatus::BeforeRespawn)) {
         m_speed *= OOB_SLOWDOWN_RATE;
-    } else {
-        if (status.onBit(eStatus::ChargingSSMT)) {
-            m_speed *= 0.8f;
-        } else {
-            if (m_drivingDirection == DrivingDirection::Braking && m_speed < 0.0f) {
-                m_speed = 0.0f;
-                m_drivingDirection = DrivingDirection::WaitingForBackwards;
-                m_backwardsAllowCounter = 0;
-            }
-        }
+    } else if (status.onBit(eStatus::ChargingSSMT)) {
+        m_speed *= 0.8f;
+    } else if (m_drivingDirection == DrivingDirection::Braking && m_speed < 0.0f) {
+        m_speed = 0.0f;
+        m_drivingDirection = DrivingDirection::WaitingForBackwards;
+        m_backwardsAllowCounter = 0;
     }
 
     f32 speedLimit = status.onBit(eStatus::JumpPad) ? m_jumpPadMaxSpeed : m_baseSpeed;
@@ -1621,10 +1600,8 @@ void KartMove::calcSpeed() {
                 m_drivingDirection =
                         m_speed > 5.0f ? DrivingDirection::Braking : DrivingDirection::Backwards;
             }
-        } else {
-            if (m_speed >= 0.0f) {
-                m_drivingDirection = DrivingDirection::Forwards;
-            }
+        } else if (m_speed >= 0.0f) {
+            m_drivingDirection = DrivingDirection::Forwards;
         }
     } else {
         m_drivingDirection = DrivingDirection::Forwards;
@@ -1667,53 +1644,55 @@ void KartMove::calcWallCollisionStart(f32 wallColSeverity) {
         m_smoothedForward = m_dir;
     }
 
-    if (status.offBit(eStatus::ZipperInvisibleWall, eStatus::OverZipper) &&
-            wallColSeverity < 0.9f) {
-        f32 speedDiff = m_lastSpeed - m_speed;
-        const CollisionData &colData = collisionData();
+    if (status.onBit(eStatus::ZipperInvisibleWall, eStatus::OverZipper) ||
+            wallColSeverity >= 0.9f) {
+        return;
+    }
 
-        if (speedDiff > 30.0f) {
-            m_flags.setBit(eFlags::WallBounce);
-            EGG::Vector3f newPos = colData.relPos + pos();
-            EGG::Vector3f bodyUpDir = bodyUp();
-            f32 dot = -bodyUpDir.dot(colData.relPos) * 0.5f;
-            EGG::Vector3f scaledUp = dot * bodyUpDir;
-            newPos -= scaledUp;
+    f32 speedDiff = m_lastSpeed - m_speed;
+    const CollisionData &colData = collisionData();
 
-            // OPT: The base game computes the projection and rejection before zeroing them both if
-            // the kart is boosting. We skip computing them entirely when boosting.
-            EGG::Vector3f projRejSum = EGG::Vector3f::zero;
-            if (status.offBit(eStatus::Boost)) {
-                speedDiff = std::min(60.0f, speedDiff);
-                EGG::Vector3f scaledWallNrm = speedDiff * colData.wallNrm;
+    if (speedDiff > 30.0f) {
+        m_flags.setBit(eFlags::WallBounce);
+        EGG::Vector3f newPos = colData.relPos + pos();
+        EGG::Vector3f bodyUpDir = bodyUp();
+        f32 dot = -bodyUpDir.dot(colData.relPos) * 0.5f;
+        EGG::Vector3f scaledUp = dot * bodyUpDir;
+        newPos -= scaledUp;
 
-                auto [proj, rej] = scaledWallNrm.projAndRej(m_intVelDir);
-                proj *= 0.3f;
-                rej *= 0.9f;
+        // OPT: The base game computes the projection and rejection before zeroing them both if
+        // the kart is boosting. We skip computing them entirely when boosting.
+        EGG::Vector3f projRejSum = EGG::Vector3f::zero;
+        if (status.offBit(eStatus::Boost)) {
+            speedDiff = std::min(60.0f, speedDiff);
+            EGG::Vector3f scaledWallNrm = speedDiff * colData.wallNrm;
 
-                if (bodyForward().dot(colData.wallNrm) > 0.0f) {
-                    proj = EGG::Vector3f::zero;
-                }
-                rej *= 0.9f;
+            auto [proj, rej] = scaledWallNrm.projAndRej(m_intVelDir);
+            proj *= 0.3f;
+            rej *= 0.9f;
 
-                projRejSum = proj + rej;
+            if (bodyForward().dot(colData.wallNrm) > 0.0f) {
+                proj = EGG::Vector3f::zero;
             }
+            rej *= 0.9f;
 
-            f32 bumpDeviation = 0.0f;
-            if (m_flags.offBit(eFlags::DriftReset) && status.onBit(eStatus::TouchingGround)) {
-                bumpDeviation = param()->stats().bumpDeviationLevel;
-            }
-
-            dynamics()->applyWrenchScaled(newPos, projRejSum, bumpDeviation);
-        } else if (wallKclType() == Field::KColType::SpecialWall && wallKclVariant() == 2) {
-            dynamics()->addForce(colData.wallNrm * 15.0f);
-            collide()->applyWeakFloorMomentScalar();
+            projRejSum = proj + rej;
         }
 
-        if (wallKclType() == Field::KColType::SpecialWall && wallKclVariant() == 0) {
-            dynamics()->addForce(colData.wallNrm * 15.0f);
-            collide()->applyWeakFloorMomentScalar();
+        f32 bumpDeviation = 0.0f;
+        if (m_flags.offBit(eFlags::DriftReset) && status.onBit(eStatus::TouchingGround)) {
+            bumpDeviation = param()->stats().bumpDeviationLevel;
         }
+
+        dynamics()->applyWrenchScaled(newPos, projRejSum, bumpDeviation);
+    } else if (wallKclType() == Field::KColType::SpecialWall && wallKclVariant() == 2) {
+        dynamics()->addForce(colData.wallNrm * 15.0f);
+        collide()->applyWeakFloorMomentScalar();
+    }
+
+    if (wallKclType() == Field::KColType::SpecialWall && wallKclVariant() == 0) {
+        dynamics()->addForce(colData.wallNrm * 15.0f);
+        collide()->applyWeakFloorMomentScalar();
     }
 }
 
@@ -2333,21 +2312,14 @@ void KartMove::clearJumpPad() {
 bool KartMove::calcPreDrift() {
     auto &status = KartObjectProxy::status();
 
-    if (status.offBit(eStatus::TouchingGround, eStatus::Hop, eStatus::DriftManual)) {
-        if (status.onBit(eStatus::StickLeft, eStatus::StickRight)) {
-            if (status.offBit(eStatus::DriftInput)) {
-                status.resetBit(eStatus::SlipdriftBuffered);
-            } else if (status.offBit(eStatus::SlipdriftBuffered)) {
-                if (m_hopStickX == 0) {
-                    if (status.onBit(eStatus::StickRight)) {
-                        m_hopStickX = -1;
-                    } else if (status.onBit(eStatus::StickLeft)) {
-                        m_hopStickX = 1;
-                    }
-                    status.setBit(eStatus::SlipdriftBuffered);
-                    onPreDrift();
-                }
-            }
+    if (status.offBit(eStatus::TouchingGround, eStatus::Hop, eStatus::DriftManual) &&
+            status.onBit(eStatus::StickLeft, eStatus::StickRight)) {
+        if (status.offBit(eStatus::DriftInput)) {
+            status.resetBit(eStatus::SlipdriftBuffered);
+        } else if (status.offBit(eStatus::SlipdriftBuffered) && m_hopStickX == 0) {
+            m_hopStickX = status.onBit(eStatus::StickRight) ? -1 : 1;
+            status.setBit(eStatus::SlipdriftBuffered);
+            onPreDrift();
         }
     }
 
@@ -2398,13 +2370,14 @@ void KartMove::calcAutoDrift() {
         status.setBit(eStatus::DriftAuto);
 
         if (status.onBit(eStatus::TouchingGround)) {
+            f32 angleDelta = 30.0f * param()->stats().driftAutomaticTightness;
             if (state()->stickX() < 0.0f) {
                 m_hopStickX = 1;
-                m_autoDriftAngle -= 30.0f * param()->stats().driftAutomaticTightness;
+                m_autoDriftAngle -= angleDelta;
 
             } else {
                 m_hopStickX = -1;
-                m_autoDriftAngle += 30.0f * param()->stats().driftAutomaticTightness;
+                m_autoDriftAngle += angleDelta;
             }
         }
 
@@ -2486,24 +2459,26 @@ void KartMove::calcManualDrift() {
         if (!isHopping && status.onBit(eStatus::TouchingGround)) {
             resetDriftAndDecayAngle();
         }
-    } else {
-        // This is a different comparison than @ref KartMove::canStartDrift().
-        bool canStartDrift = m_speed > MINIMUM_DRIFT_THRESHOLD * m_baseSpeed;
 
-        if (status.offBit(eStatus::OverZipper) &&
-                (status.offAnyBit(eStatus::DriftInput, eStatus::Accelerate) ||
-                        status.onBit(eStatus::InAction, eStatus::RejectRoadTrigger,
-                                eStatus::Wall3Collision, eStatus::WallCollision) ||
-                        !canStartDrift)) {
-            if (canStartDrift) {
-                releaseMt();
-            }
+        return;
+    }
 
-            resetDriftManual();
-            m_flags.setBit(eFlags::DriftReset);
-        } else {
-            calcDrift();
+    // This is a different comparison than @ref KartMove::canStartDrift().
+    bool canStartDrift = m_speed > MINIMUM_DRIFT_THRESHOLD * m_baseSpeed;
+
+    if (status.offBit(eStatus::OverZipper) &&
+            (status.offAnyBit(eStatus::DriftInput, eStatus::Accelerate) ||
+                    status.onBit(eStatus::InAction, eStatus::RejectRoadTrigger,
+                            eStatus::Wall3Collision, eStatus::WallCollision) ||
+                    !canStartDrift)) {
+        if (canStartDrift) {
+            releaseMt();
         }
+
+        resetDriftManual();
+        m_flags.setBit(eFlags::DriftReset);
+    } else {
+        calcDrift();
     }
 }
 
@@ -2691,24 +2666,20 @@ void KartMove::calcSsmtCharge() {
             m_flags.resetBit(eFlags::SsmtCharged, eFlags::SsmtLeeway);
             m_ssmtDisableAccelTimer = DISABLE_ACCEL_FRAMES;
             status.setBit(eStatus::DisableBackwardsAccel);
-        } else {
-            if (status.offBit(eStatus::Accelerate, eStatus::Brake)) {
-                activateBoost(KartBoost::Type::MiniTurbo, SSMT_BOOST_FRAMES);
-                m_ssmtLeewayTimer = 0;
-                m_flags.resetBit(eFlags::SsmtCharged, eFlags::SsmtLeeway);
-            }
-        }
-    } else {
-        if (status.onBit(eStatus::Accelerate) && status.offBit(eStatus::Brake)) {
+        } else if (status.offBit(eStatus::Accelerate, eStatus::Brake)) {
             activateBoost(KartBoost::Type::MiniTurbo, SSMT_BOOST_FRAMES);
             m_ssmtLeewayTimer = 0;
             m_flags.resetBit(eFlags::SsmtCharged, eFlags::SsmtLeeway);
-        } else {
-            m_ssmtLeewayTimer = LEEWAY_FRAMES;
-            m_flags.setBit(eFlags::SsmtLeeway);
-            status.setBit(eStatus::DisableBackwardsAccel);
-            m_ssmtDisableAccelTimer = LEEWAY_FRAMES;
         }
+    } else if (status.onBit(eStatus::Accelerate) && status.offBit(eStatus::Brake)) {
+        activateBoost(KartBoost::Type::MiniTurbo, SSMT_BOOST_FRAMES);
+        m_ssmtLeewayTimer = 0;
+        m_flags.resetBit(eFlags::SsmtCharged, eFlags::SsmtLeeway);
+    } else {
+        m_ssmtLeewayTimer = LEEWAY_FRAMES;
+        m_flags.setBit(eFlags::SsmtLeeway);
+        status.setBit(eStatus::DisableBackwardsAccel);
+        m_ssmtDisableAccelTimer = LEEWAY_FRAMES;
     }
 }
 
@@ -3065,18 +3036,17 @@ f32 KartMove::calcWallCollisionSpeedFactor(f32 &wallColSeverity) {
     }
 
     f32 dot = m_lastDir.dot(wallNrm);
-
-    if (dot < 0.0f) {
-        wallColSeverity = std::max(0.0f, dot + 1.0f);
-        f32 wallSpeedFactor = status.onBit(eStatus::WallCollision) ? WALL_COLLISION_SPEED_FACTOR :
-                                                                     WALL3_COLLISION_SPEED_FACTOR;
-
-        // OPT: The base game clamps this to at most 1.0f, but wallColSeverity is at most 1.0f and
-        // both speed factors are less than 1.0f, so the product can never exceed 1.0f.
-        return wallColSeverity * wallSpeedFactor;
+    if (dot >= 0.0f) {
+        return 1.0f;
     }
 
-    return 1.0f;
+    wallColSeverity = std::max(0.0f, dot + 1.0f);
+    f32 wallSpeedFactor = status.onBit(eStatus::WallCollision) ? WALL_COLLISION_SPEED_FACTOR :
+                                                                 WALL3_COLLISION_SPEED_FACTOR;
+
+    // OPT: The base game clamps this to at most 1.0f, but wallColSeverity is at most 1.0f and
+    // both speed factors are less than 1.0f, so the product can never exceed 1.0f.
+    return wallColSeverity * wallSpeedFactor;
 }
 
 /// @addr{0x80587B30}
@@ -3259,15 +3229,13 @@ void KartMoveBike::calcVehicleRotation(f32 turn) {
 
     auto &status = KartObjectProxy::status();
 
-    if (status.offBit(eStatus::ChargingSSMT)) {
-        if (!raceManager->isStageReached(System::RaceManager::Stage::Race) ||
-                EGG::Mathf::abs(m_speed) < 5.0f) {
-            leanRotInc = m_turningParams->leanRotIncCountdown;
-            leanRotCap = m_turningParams->leanRotCapCountdown;
-        }
-    } else {
+    if (status.onBit(eStatus::ChargingSSMT)) {
         leanRotInc = m_turningParams->leanRotIncSSMT;
         leanRotCap = m_turningParams->leanRotCapSSMT;
+    } else if (!raceManager->isStageReached(System::RaceManager::Stage::Race) ||
+            EGG::Mathf::abs(m_speed) < 5.0f) {
+        leanRotInc = m_turningParams->leanRotIncCountdown;
+        leanRotCap = m_turningParams->leanRotCapCountdown;
     }
 
     m_leanRotCap += 0.3f * (leanRotCap - m_leanRotCap);
@@ -3277,13 +3245,14 @@ void KartMoveBike::calcVehicleRotation(f32 turn) {
     f32 extVelXFactor = 0.0f;
     f32 leanRotMin = -m_leanRotCap;
     f32 leanRotMax = m_leanRotCap;
+    bool isDrifting = state()->isDrifting();
 
     if (status.onBit(eStatus::BeforeRespawn, eStatus::InAction, eStatus::Wheelie,
                 eStatus::OverZipper, eStatus::RejectRoadTrigger, eStatus::AirtimeOver20,
                 eStatus::SoftWallUnlockRotation, eStatus::SoftWallPush, eStatus::HWG,
                 eStatus::CannonStart, eStatus::InCannon)) {
         m_leanRot *= m_turningParams->leanRotDecayFactor;
-    } else if (!state()->isDrifting()) {
+    } else if (!isDrifting) {
         if (stickX <= 0.2f) {
             if (stickX >= -0.2f) {
                 m_leanRot *= m_turningParams->leanRotDecayFactor;
@@ -3303,6 +3272,7 @@ void KartMoveBike::calcVehicleRotation(f32 turn) {
             leanRotMin = -leanRotMax;
             leanRotMax = -m_turningParams->leanRotMinDrift;
         }
+
         if (m_hopStickX == -1) {
             if (stickX == 0.0f) {
                 m_leanRot += (0.5f - m_leanRot) * 0.05f;
@@ -3333,10 +3303,9 @@ void KartMoveBike::calcVehicleRotation(f32 turn) {
         dynamics()->setExtVel(extVel() + componentXAxis() * extVelXFactor);
     }
 
-    f32 leanRotScalar = state()->isDrifting() ? 0.065f : 0.05f;
-
     calcStandstillBoostRot();
 
+    f32 leanRotScalar = isDrifting ? 0.065f : 0.05f;
     dynamics()->setAngVel2(angVel2() +
             EGG::Vector3f(m_standStillBoostRot, turn * wheelieRotFactor(),
                     m_leanRot * leanRotScalar));
@@ -3386,10 +3355,8 @@ void KartMoveBike::calcWheelie() {
         if (status.offBit(eStatus::AutoDrift) ||
                 EGG::Mathf::abs(state()->stickX()) <= AUTO_WHEELIE_CANCEL_STICK_THRESHOLD) {
             m_autoHardStickXFrames = 0;
-        } else {
-            if (++m_autoHardStickXFrames > AUTO_WHEELIE_CANCEL_FRAMES) {
-                cancelAutoWheelie = true;
-            }
+        } else if (++m_autoHardStickXFrames > AUTO_WHEELIE_CANCEL_FRAMES) {
+            cancelAutoWheelie = true;
         }
 
         ++m_wheelieFrames;
@@ -3455,20 +3422,19 @@ void KartMoveBike::startWheelie() {
 void KartMoveBike::calcWheelieInput() {
     constexpr s16 COOLDOWN_FRAMES = 20;
 
-    bool dpadUp = inputs()->currentState().trickUp();
     auto &status = KartObjectProxy::status();
 
     if (status.offBit(eStatus::Wheelie)) {
-        if (dpadUp && status.onBit(eStatus::TouchingGround)) {
-            if (status.onBit(eStatus::DriftManual, eStatus::WallCollision, eStatus::Wall3Collision,
-                        eStatus::Hop, eStatus::DriftAuto, eStatus::InAction)) {
-                return;
-            }
+        if (!inputs()->currentState().trickUp() || status.offBit(eStatus::TouchingGround)) {
+            return;
+        }
 
-            if (m_wheelieCooldown > 0) {
-                return;
-            }
+        if (status.onBit(eStatus::DriftManual, eStatus::WallCollision, eStatus::Wall3Collision,
+                    eStatus::Hop, eStatus::DriftAuto, eStatus::InAction)) {
+            return;
+        }
 
+        if (m_wheelieCooldown <= 0) {
             startWheelie();
         }
     } else if (inputs()->currentState().trickDown() && m_wheelieCooldown <= 0) {
