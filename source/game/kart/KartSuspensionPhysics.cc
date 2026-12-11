@@ -106,12 +106,11 @@ void WheelPhysics::realign(const EGG::Vector3f &bottom, const EGG::Vector3f &veh
 /// @brief Performs the wheel's collision query and updates the wheel's position and radius
 /// @param bottom The "down" direction along the suspension axis
 /// @param topmostPos The world position of the top of the suspension
-/// @details If wheel collisions should not be skipped (indicated via the @ref
-/// eStatus::SkipWheelCalc flag in the kart's @ref Status), then calls @ref
-/// KartCollide::calcWheelCollision() to perform a collision check centered on the bottom of the
-/// wheel. If a floor or wall collision occurred, updates the wheel's @ref m_pos. If the tire
-/// collided with KCL having "wheel depth", adjusts the wheel's @ref m_targetEffectiveRadius and
-/// calls @ref KartBody::trySetTargetSinkDepth() with the corresponding sink depth.
+/// @details Calls @ref KartCollide::calcWheelCollision() to perform a collision check centered on
+/// the bottom of the wheel. If a floor or wall collision occurred, updates the wheel's @ref m_pos.
+/// If the tire collided with KCL having "wheel depth", adjusts the wheel's @ref
+/// m_targetEffectiveRadius and calls @ref KartBody::trySetTargetSinkDepth() with the corresponding
+/// sink depth.
 ///
 /// Sets @ref m_topmostPos to the provided `topmostPos`. Updates @ref m_wheelEdgePos to reflect the
 /// new wheel position. Interpolates @ref m_effectiveRadius towards @ref m_targetEffectiveRadius
@@ -124,36 +123,40 @@ void WheelPhysics::calcCollision(const EGG::Vector3f &bottom, const EGG::Vector3
     m_targetEffectiveRadius = m_bspWheel->wheelRadius;
     const auto &status = KartObjectProxy::status();
 
-    if (status.offBit(eStatus::SkipWheelCalc)) {
-        f32 nextRadius = m_bspWheel->sphereRadius;
-        f32 scalar = m_effectiveRadius * scale().y - nextRadius * move()->totalScale();
+    // OPT: In the base game, lines up to and including the Hitbox::setLastPos() call after the
+    // if-else blocks only run if the SkipWheelCalc status bit is not set. However, the base game
+    // only calls this function if the bit is off. Thus, we can remove the check in Kinoko.
+    f32 nextRadius = m_bspWheel->sphereRadius;
+    f32 scalar = m_effectiveRadius * scale().y - nextRadius * move()->totalScale();
 
-        EGG::Vector3f center = m_pos + scalar * bottom;
-        scalar = 0.3f * (nextRadius * move()->leanRot()) * move()->totalScale();
-        center += scalar * bodyRight();
+    EGG::Vector3f center = m_pos + scalar * bottom;
+    scalar = 0.3f * (nextRadius * move()->leanRot()) * move()->totalScale();
+    center += scalar * bodyRight();
 
-        if (status.onBit(eStatus::ZipperBypassInvisWall, eStatus::InCannon)) {
-            m_hitboxGroup->collisionData().reset();
-        } else {
-            m_hitboxGroup->setHitboxScale(move()->totalScale());
-            if (status.onBit(eStatus::SoftWallSuspension)) {
-                m_hitboxGroup->hitbox(0).setLastPos(dynamics()->pos());
-            }
+    // OPT: The base game also checks for the InCannon bit in this if-statement, however InCannon
+    // and SkipWheelCalc are always set and reset together. Since we know that SkipWheelCalc is not
+    // set (see above comment), we also know that InCannon is not set either.
+    if (status.onBit(eStatus::ZipperBypassInvisWall)) {
+        m_hitboxGroup->collisionData().reset();
+    } else {
+        m_hitboxGroup->setHitboxScale(move()->totalScale());
+        if (status.onBit(eStatus::SoftWallSuspension)) {
+            m_hitboxGroup->hitbox(0).setLastPos(dynamics()->pos());
+        }
 
-            collide()->calcWheelCollision(m_wheelIdx, m_hitboxGroup, m_colVel, center, nextRadius);
-            CollisionData &colData = m_hitboxGroup->collisionData();
+        collide()->calcWheelCollision(m_wheelIdx, m_hitboxGroup, m_colVel, center, nextRadius);
+        CollisionData &colData = m_hitboxGroup->collisionData();
 
-            if (colData.bFloor || colData.bWall || colData.bWall3) {
-                m_pos += colData.tangentOff;
-                if (colData.intensity > -1) {
-                    f32 sinkDepth = 3.0f * static_cast<f32>(colData.intensity);
-                    m_targetEffectiveRadius = m_bspWheel->wheelRadius - sinkDepth;
-                    body()->trySetTargetSinkDepth(sinkDepth);
-                }
+        if (colData.bFloor || colData.bWall || colData.bWall3) {
+            m_pos += colData.tangentOff;
+            if (colData.intensity > -1) {
+                f32 sinkDepth = 3.0f * static_cast<f32>(colData.intensity);
+                m_targetEffectiveRadius = m_bspWheel->wheelRadius - sinkDepth;
+                body()->trySetTargetSinkDepth(sinkDepth);
             }
         }
-        m_hitboxGroup->hitbox(0).setLastPos(center);
     }
+    m_hitboxGroup->hitbox(0).setLastPos(center);
 
     m_topmostPos = topmostPos;
     m_wheelEdgePos = m_pos + m_effectiveRadius * move()->totalScale() * bottom;

@@ -51,11 +51,11 @@ void KartReject::calc() {
         down = down.perpInPlane(move()->up(), true);
         f32 cos = down.dot(move()->lastDir());
         f32 sin = down.cross(move()->lastDir()).length();
-        f32 angle = EGG::Mathf::atan2(sin, cos);
-        angle = angle > 0.0f ? angle : -angle;
 
+        // OPT: The game normally takes the absolute value of the `atan2()` result. We know that
+        // `atan2()` returns a value >= 0 when y >= 0 and `length()` is always >= 0.
+        f32 angle = EGG::Mathf::atan2(sin, cos) * RAD2DEG;
         f32 minAngle = 60.0f;
-        angle *= RAD2DEG;
         f32 dVar11 = 1.0f;
 
         if (move()->up().dot(EGG::Vector3f::ey) < -0.7f) {

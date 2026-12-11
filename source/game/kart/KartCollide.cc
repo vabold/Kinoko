@@ -417,24 +417,11 @@ void KartCollide::applySomeFloorMoment(f32 down, f32 rate, CollisionGroup *hitbo
 
     f32 projNorm = proj.length();
     f32 rejNorm = rej.length();
-    f32 projNorm_ = projNorm;
-    f32 rejNorm_ = rejNorm;
 
-    f32 dVar7 = down * EGG::Mathf::abs(scalar);
-    if (dVar7 < EGG::Mathf::abs(projNorm)) {
-        projNorm_ = dVar7;
-        if (projNorm < 0.0f) {
-            projNorm_ = -down * EGG::Mathf::abs(scalar);
-        }
-    }
-
-    f32 dVar5 = rate * EGG::Mathf::abs(scalar);
-    if (EGG::Mathf::abs(rejNorm) > dVar5) {
-        rejNorm_ = dVar5;
-        if (rejNorm < 0.0f) {
-            rejNorm_ = -rate * EGG::Mathf::abs(scalar);
-        }
-    }
+    // projNorm and rejNorm are vector lengths and can therefore never be negative,
+    // so we can clean this up a bit compared to the base game's code.
+    f32 projNorm_ = std::min(projNorm, down * EGG::Mathf::abs(scalar));
+    f32 rejNorm_ = std::min(rejNorm, rate * EGG::Mathf::abs(scalar));
 
     // OPT: Reuse the lengths computed above rather than recomputing them in normalise(). This saves
     // 2 square root calls.
@@ -800,7 +787,7 @@ void KartCollide::applyRebound(f32 reboundScalar, f32 reboundVelAmt, bool lockXZ
     if (maxTanImpulse < EGG::Mathf::abs(tanImpulse)) {
         clampedTanImpulse = maxTanImpulse;
         if (tanImpulse < 0.0f) {
-            clampedTanImpulse = -reboundScalar * EGG::Mathf::abs(normalImpulse);
+            clampedTanImpulse = -maxTanImpulse;
         }
     }
 

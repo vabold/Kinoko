@@ -635,9 +635,8 @@ void BoxColManager::searchImpl(BoxColUnit *unit, const BoxColFlag &flag) {
             }
         }
 
-        if (lowPointIdx == 0) {
-            break;
-        }
+        // OPT: The base game also breaks when lowPointIdx == 0, but the loop condition already ends
+        // the loop there.
     }
 }
 
@@ -707,9 +706,8 @@ void BoxColManager::searchImpl(f32 radius, const EGG::Vector3f &pos, const BoxCo
             }
         }
 
-        if (lowPointIdx == 0) {
-            break;
-        }
+        // OPT: The base game also breaks when lowPointIdx == 0, but the loop condition already ends
+        // the loop there.
     }
 }
 

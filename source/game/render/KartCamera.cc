@@ -76,13 +76,11 @@ KartCamera::~KartCamera() = default;
 /// @brief Updates the camera's yaw offset from drifting
 /// @param proxy The kart that the camera follows
 /// @details While the kart is manually drifting or hopping, moves @ref m_driftYaw by 0.5 degrees
-/// per frame in the hop direction (reversed for inside-drifting bikes). The yaw is clamped to 10
-/// degrees with automatic drift or 15 degrees with manual drift, plus 10% of the camera's
-/// downward pitch. Otherwise, moves @ref m_driftYaw back towards zero by 0.5 degrees per frame
-/// with automatic drift or 1 degree per frame with manual drift.
+/// per frame in the hop direction (reversed for inside-drifting bikes). The yaw is clamped to 15
+/// degrees, plus 10% of the camera's downward pitch. Otherwise, moves @ref m_driftYaw back towards
+/// zero by 0.5 degrees per frame with automatic drift or 1 degree per frame with manual drift.
 void KartCamera::calcDriftOffset(const Kart::KartObjectProxy *proxy) {
-    constexpr f32 MAX_DRIFT_YAW_AUTOMATIC = 10.0f;
-    constexpr f32 MAX_DRIFT_YAW_MANUAL = 15.0f;
+    constexpr f32 MAX_DRIFT_YAW = 15.0f;
     constexpr f32 DOWNWARD_PITCH_SCALAR = 0.1f;
     constexpr f32 YAW_STEP_AUTOMATIC = 0.5f;
     constexpr f32 YAW_STEP_MANUAL = 1.0f;
@@ -95,8 +93,9 @@ void KartCamera::calcDriftOffset(const Kart::KartObjectProxy *proxy) {
         }
         m_driftYaw += yaw;
 
-        f32 yawMax = status.onBit(Kart::eStatus::AutoDrift) ? MAX_DRIFT_YAW_AUTOMATIC :
-                                                              MAX_DRIFT_YAW_MANUAL;
+        // OPT: The base game uses a max yaw of 10 degrees if eStatus::AutoDrift is on, but it is
+        // always off here, since only manual drift can set eStatus::DriftManual or eStatus::Hop.
+        f32 yawMax = MAX_DRIFT_YAW;
         f32 pitch = 90.0f - RAD2DEG * EGG::Mathf::acos(m_forward.dot(EGG::Vector3f::ey));
         if (pitch < 0.0f) {
             yawMax += DOWNWARD_PITCH_SCALAR * EGG::Mathf::abs(pitch);
@@ -140,12 +139,10 @@ void KartCamera::calcCamera(f32 horizInterpRate, f32 vertInterpRate, f32 fastVer
 
     f32 driftYaw = DEG2RAD * m_driftYaw;
 
-    const auto &status = proxy->status();
-    if (status.onBit(Kart::eStatus::AutoDrift)) {
-        driftYaw *= -1.0f;
-    }
-    f32 bigAirPitch = std::min(BIG_AIR_PITCH_CAP, state.m_bigAirFallPitch);
+    // OPT: Normally the game flips the sign of driftYaw here when using automatic transmission, but
+    // in that case, m_driftYaw is always zero.
 
+    f32 bigAirPitch = std::min(BIG_AIR_PITCH_CAP, state.m_bigAirFallPitch);
     EGG::Matrix34f bigAirPitchMat;
     EGG::Matrix34f yawRotMat;
     yawRotMat.setAxisRotation(driftYaw, m_right);
@@ -154,6 +151,7 @@ void KartCamera::calcCamera(f32 horizInterpRate, f32 vertInterpRate, f32 fastVer
 
     f32 pitch = 90.0f -
             RAD2DEG * EGG::Mathf::acos(std::clamp(orbitDir.dot(EGG::Vector3f::ey), -1.0f, 1.0f));
+    const auto &status = proxy->status();
 
     // If camera is looking downwards
     if (pitch > 0.0f) {

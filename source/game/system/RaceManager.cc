@@ -314,14 +314,10 @@ MapdataCheckPoint *RaceManager::Player::calcCheckpoint(u16 checkpointId, f32 dis
 /// @details Called when the player crosses the finish line backward. Resets @ref m_maxKcp to the
 /// last key checkpoint, so that crossing the finish line forward again increments the lap.
 void RaceManager::Player::decrementLap() {
-    auto *courseMap = CourseMap::Instance();
-
-    if (courseMap->getCheckPointCount() > 0 && courseMap->getCheckPathCount() > 0) {
-        m_maxKcp = courseMap->checkPointAccessor()->lastKcpType();
-    } else {
-        m_maxKcp = -1;
-    }
-
+    // OPT: The game has a failsafe to set m_maxKcp to -1 if there are zero checkpoints or
+    // checkpaths. However, calc() early returns if either of those are zero, so the check here is
+    // redundant.
+    m_maxKcp = CourseMap::Instance()->checkPointAccessor()->lastKcpType();
     --m_currentLap;
 }
 

@@ -199,8 +199,10 @@ void KartJump::setAngle(const EGG::Vector3f &left) {
 
     f32 intVelUp = m_move->intVelDir().dot(EGG::Vector3f::ey);
     EGG::Vector3f intVelRight = m_move->intVelDir().cross(EGG::Vector3f::ey);
-    f32 pitch = EGG::Mathf::abs(EGG::Mathf::atan2(intVelRight.length(), intVelUp));
-    f32 angle = 90.0f - (pitch * RAD2DEG);
+
+    // OPT: The game normally takes the absolute value of the `atan2()` result. We know that
+    // `atan2()` returns a value >= 0 when y >= 0 and `length()` is always >= 0.
+    f32 angle = 90.0f - (EGG::Mathf::atan2(intVelRight.length(), intVelUp) * RAD2DEG);
     u32 weightClass = static_cast<u32>(param()->stats().weightClass);
     f32 targetAngle = ANGLE_PROPERTIES[weightClass][static_cast<u32>(m_variant)].maxAngle;
 

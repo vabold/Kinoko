@@ -58,10 +58,12 @@ void KartItem::calc() {
                     Kart::eStatus::InCannon)) {
             m_flags.setBit(eFlags::Lockout);
         } else {
+            // OPT: The game also checks that the InAction bit is off here, but we already know it's
+            // off if we're inside this else block.
             const auto *raceMgr = System::RaceManager::Instance();
             bool canUse = m_flags.onBit(eFlags::ItemButtonActivation);
             canUse = canUse && raceMgr->isStageReached(System::RaceManager::Stage::Race);
-            canUse = canUse && status.offBit(Kart::eStatus::InAction, Kart::eStatus::Burnout);
+            canUse = canUse && status.offBit(Kart::eStatus::Burnout);
             canUse = canUse && (m_inventory.id() != ItemId::None);
 
             if (canUse) {

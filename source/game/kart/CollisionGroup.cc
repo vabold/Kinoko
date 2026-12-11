@@ -212,12 +212,9 @@ f32 CollisionGroup::computeCollisionLimits() {
     EGG::Vector3f max = EGG::Vector3f::zero;
 
     for (const auto &hitbox : m_hitboxes) {
+        // OPT: The base game also checks `bspHitbox` here to see if it's enabled, but the callers
+        // to this function only add enabled hitboxes to `m_hitboxes`, so this check is redundant.
         const BSP::Hitbox *bspHitbox = hitbox.bspHitbox();
-
-        if (bspHitbox->enable == 0) {
-            continue;
-        }
-
         max = max.maximize(bspHitbox->position.abs() + bspHitbox->radius);
     }
 

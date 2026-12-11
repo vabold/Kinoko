@@ -118,7 +118,7 @@ s16 CourseMap::findRecursiveSector(const EGG::Vector3f &pos, s16 depth, bool sea
         MapdataCheckPoint *checkpoint, f32 &distanceRatio, bool playerIsForwards) const {
     constexpr s16 MAX_DEPTH = 6;
 
-    if (depth >= 0 && depth > MAX_DEPTH) {
+    if (depth > MAX_DEPTH) {
         return -1;
     }
 
