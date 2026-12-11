@@ -87,6 +87,21 @@ public:
             KCLTypeMask *maskOut, u32 timeOffset) override;
 
 private:
+    /// @brief Function pointer type for a function that represents a full sphere collision check
+    /// @param radius The radius of the sphere to check
+    /// @param pos The current position of the sphere to check
+    /// @param prevPos The previous position of the sphere to check
+    /// @param mask The KCL flags to check collision against
+    /// @param info Pointer to the structure to store collision information
+    /// @param maskOut Pointer to a variable to store the resulting KCL flags after the check
+    typedef bool (ObjColMgr::*CheckSphereFullFunc)(f32 radius, const EGG::Vector3f &pos,
+            const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info,
+            KCLTypeMask *maskOut);
+
+    [[nodiscard]] bool checkCollisionImpl(f32 radius, const EGG::Vector3f &pos,
+            const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info,
+            KCLTypeMask *maskOut, u32 timeOffset, CheckSphereFullFunc checkFunc);
+
     void enterExpanding();
     void enterEruptingUp();
     void enterEruptingStay();

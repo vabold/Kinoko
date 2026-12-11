@@ -612,59 +612,59 @@ bool KColData::checkSphereCollision(u16 prismIdx, f32 *distOut, EGG::Vector3f *f
         return out(dist_in_plane);
     }
 
-    EGG::Vector3f edge_nor, other_edge_nor;
+    const EGG::Vector3f *edge_nor;
+    const EGG::Vector3f *other_edge_nor;
     f32 edge_dist, other_edge_dist;
-    bool swap = false;
-    bool swapNorms = false;
+    bool swapNorms;
     // > means further, < means closer, = means same distance
     if (dist_ab >= dist_ca && dist_ab > dist_bc) {
         // AB is the furthest edge
-        edge_nor = enrm2;
+        edge_nor = &enrm2;
         edge_dist = dist_ab;
         if (dist_ca >= dist_bc) {
             // CA is the second furthest edge
-            other_edge_nor = enrm1;
+            other_edge_nor = &enrm1;
             other_edge_dist = dist_ca;
             swapNorms = true;
         } else {
             // BC is the second furthest edge
-            other_edge_nor = enrm3;
+            other_edge_nor = &enrm3;
             other_edge_dist = dist_bc;
-            swap = true;
+            swapNorms = false;
         }
     } else if (dist_bc >= dist_ca) {
         // BC is the furthest edge
-        edge_nor = enrm3;
+        edge_nor = &enrm3;
         edge_dist = dist_bc;
         if (dist_ab >= dist_ca) {
             // AB is the second furthest edge
-            other_edge_nor = enrm2;
+            other_edge_nor = &enrm2;
             other_edge_dist = dist_ab;
             swapNorms = true;
         } else {
             // CA is the second furthest edge
-            other_edge_nor = enrm1;
+            other_edge_nor = &enrm1;
             other_edge_dist = dist_ca;
-            swap = true;
+            swapNorms = false;
         }
     } else {
         // CA is the furthest edge
-        edge_nor = enrm1;
+        edge_nor = &enrm1;
         edge_dist = dist_ca;
         if (dist_bc >= dist_ab) {
             // BC is the second furthest edge
-            other_edge_nor = enrm3;
+            other_edge_nor = &enrm3;
             other_edge_dist = dist_bc;
             swapNorms = true;
         } else {
             // AB is the second furthest edge
-            other_edge_nor = enrm2;
+            other_edge_nor = &enrm2;
             other_edge_dist = dist_ab;
-            swap = true;
+            swapNorms = false;
         }
     }
 
-    f32 cos = edge_nor.ps_dot(other_edge_nor);
+    f32 cos = edge_nor->ps_dot(*other_edge_nor);
     f32 sq_dist;
     if (cos * edge_dist > other_edge_dist) {
         if constexpr (Type == CollisionCheckType::Plane) {
@@ -676,17 +676,15 @@ bool KColData::checkSphereCollision(u16 prismIdx, f32 *distOut, EGG::Vector3f *f
     } else {
         f32 sq_sin = cos * cos - 1.0f;
 
-        if (swap) {
-            std::swap(edge_dist, other_edge_dist);
-        }
-
         if (swapNorms) {
             std::swap(edge_nor, other_edge_nor);
+        } else {
+            std::swap(edge_dist, other_edge_dist);
         }
 
         f32 t = (cos * edge_dist - other_edge_dist) / sq_sin;
         f32 s = edge_dist - t * cos;
-        const EGG::Vector3f corner_pos = edge_nor * t + other_edge_nor * s;
+        const EGG::Vector3f corner_pos = *edge_nor * t + *other_edge_nor * s;
 
         f32 cornerDot = corner_pos.ps_squareMag();
         if constexpr (Type == CollisionCheckType::Plane) {

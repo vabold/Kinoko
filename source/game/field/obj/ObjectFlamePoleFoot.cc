@@ -153,42 +153,50 @@ f32 ObjectFlamePoleFoot::getScaleY(u32 timeOffset) const {
 
 /// @addr{0x8067FE88}
 /// @copydoc ObjectKCL::checkCollision()
-/// @details Updates the @ref ObjColMgr transform and scale. Dispatches to the @ref ObjColMgr to
-/// check for collision. Humps become trickable once the geyser's scale is greater than `2.0f`.
+/// @details Dispatches to @ref checkCollisionImpl() with @ref ObjColMgr::checkSphereFullPush().
 bool ObjectFlamePoleFoot::checkCollision(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info, KCLTypeMask *maskOut,
         u32 timeOffset) {
-    update(timeOffset);
-    calcScale(timeOffset);
-    f32 scale = getScaleY(timeOffset);
-
-    if (!m_objColMgr->checkSphereFullPush(radius, pos, prevPos, mask, info, maskOut)) {
-        return false;
-    }
-
-    if (2.0f < scale) {
-        CollisionDirector::Instance()->setCurrentCollisionTrickable(true);
-    }
-
-    return true;
+    return checkCollisionImpl(radius, pos, prevPos, mask, info, maskOut, timeOffset,
+            &ObjColMgr::checkSphereFullPush);
 }
 
 /// @addr{0x80680218}
 /// @copydoc ObjectKCL::checkCollisionCached()
-/// @details Updates the @ref ObjColMgr transform and scale. Dispatches to the @ref ObjColMgr to
-/// check for collision. Humps become trickable once the geyser's scale is 2 or greater.
+/// @details Dispatches to @ref checkCollisionImpl() with
+/// @ref ObjColMgr::checkSphereCachedFullPush().
 bool ObjectFlamePoleFoot::checkCollisionCached(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info, KCLTypeMask *maskOut,
         u32 timeOffset) {
+    return checkCollisionImpl(radius, pos, prevPos, mask, info, maskOut, timeOffset,
+            &ObjColMgr::checkSphereCachedFullPush);
+}
+
+/// @brief Shared implementation of @ref checkCollision() and @ref checkCollisionCached()
+/// @param radius The radius of the sphere to check for collision
+/// @param pos The current position of the sphere to check for collision
+/// @param prevPos The previous position of the sphere to check for collision
+/// @param mask The KCL type mask to use for the collision check
+/// @param info Pointer to the collision info structure to populate
+/// @param maskOut Pointer to the KCL type mask that will be updated based on the collision check
+/// @param timeOffset The time offset used to update the geyser's transform and scale
+/// @param checkFunc The member function pointer to the specific collision check function to use
+/// @return `true` if a collision was detected, `false` otherwise
+/// @details Updates the @ref ObjColMgr transform and scale, then dispatches to `checkFunc`. Humps
+/// become trickable once the geyser's scale is greater than `2.0f`.
+bool ObjectFlamePoleFoot::checkCollisionImpl(f32 radius, const EGG::Vector3f &pos,
+        const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info, KCLTypeMask *maskOut,
+        u32 timeOffset, CheckSphereFullFunc checkFunc) {
+    constexpr f32 TRICKABLE_SCALE_THRESHOLD = 2.0f;
+
     update(timeOffset);
     calcScale(timeOffset);
-    f32 scale = getScaleY(timeOffset);
 
-    if (!m_objColMgr->checkSphereCachedFullPush(radius, pos, prevPos, mask, info, maskOut)) {
+    if (!(m_objColMgr->*checkFunc)(radius, pos, prevPos, mask, info, maskOut)) {
         return false;
     }
 
-    if (2.0f < scale) {
+    if (TRICKABLE_SCALE_THRESHOLD < getScaleY(timeOffset)) {
         CollisionDirector::Instance()->setCurrentCollisionTrickable(true);
     }
 

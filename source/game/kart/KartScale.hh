@@ -56,6 +56,7 @@ private:
     };
 
     void calcShrink();
+    void applyShrink(ThunderScaleType type);
     void calcCrush();
 
     [[nodiscard]] static EGG::Vector3f GetPressAnmScale(f32 frame);

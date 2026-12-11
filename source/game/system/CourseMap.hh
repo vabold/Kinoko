@@ -52,6 +52,7 @@ public:
             const EGG::Vector3f &prevPos) const;
     [[nodiscard]] s16 getCurrentAreaID(s16 i, const EGG::Vector3f &pos,
             MapdataAreaBase::Type type) const;
+    [[nodiscard]] MapdataCheckPath *findCheckpathForCheckpoint(u16 checkpointId) const;
 
     /// @brief Identifies whether the entries in the `KTPT` section contain a player index
     /// @return `true` if the KMP version is @ref REVISION_PLAYER_IDX or later, `false` otherwise

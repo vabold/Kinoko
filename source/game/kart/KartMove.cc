@@ -205,16 +205,10 @@ void KartMove::setKartSpeedLimit() {
 void KartMove::clearDrift() {
     m_flags.resetBit(eFlags::DriftReset);
     m_outsideDriftAngle = 0.0f;
-    m_hopStickX = 0;
-    m_hopFrame = 0;
-    m_driftState = DriftState::NotDrifting;
-    m_smtCharge = 0;
-    m_mtCharge = 0;
+    resetDriftManual();
     m_outsideDriftBonus = 0.0f;
-    status().resetBit(eStatus::Hop, eStatus::SlipdriftBuffered, eStatus::DriftManual,
-            eStatus::DriftAuto);
+    status().resetBit(eStatus::SlipdriftBuffered, eStatus::DriftAuto);
     m_autoDriftAngle = 0.0f;
-    m_hopStickX = 0;
     m_autoDriftStartFrameCounter = 0;
 }
 
@@ -459,12 +453,8 @@ void KartMove::activateZipperBoost() {
 void KartMove::enterCannon() {
     reset(true, true);
     physics()->clearDecayingRot();
-    m_boost.resetActive();
 
-    auto &status = KartObjectProxy::status();
-
-    status.resetBit(eStatus::Boost);
-
+    clearBoost();
     clearJumpPad();
     clearRampBoost();
     clearZipperBoost();
@@ -476,7 +466,7 @@ void KartMove::enterCannon() {
     clearDrift();
 
     // OPT: The base game normally resets the Hop bit here, but it's already cleared in clearDrift()
-    status.resetBit(eStatus::CannonStart).setBit(eStatus::InCannon, eStatus::SkipWheelCalc);
+    status().resetBit(eStatus::CannonStart).setBit(eStatus::InCannon, eStatus::SkipWheelCalc);
 
     const auto [cannonPos, cannonDir] = getCannonPosRot();
     m_cannonEntryPos = pos();
@@ -768,6 +758,25 @@ void KartMove::calcStandstillBoostRot() {
     }
 }
 
+/// @addr{0x8057ED34}
+/// @brief Adds a bonus to a mini-turbo charge when the stick is held past a threshold
+/// @param threshold The stick X magnitude that must be exceeded for the bonus to apply
+/// @param charge Reference to the charge to increase
+/// @param inward The bonus when steering into the drift
+/// @param outward The bonus when steering away from the drift
+void KartMove::calcMtChargeBonus(f32 threshold, u16 &charge, u16 inward, u16 outward) const {
+    if (m_hopStickX == -1) {
+        std::swap(inward, outward);
+    }
+
+    f32 stickX = state()->stickX();
+    if (stickX < -threshold) {
+        charge += inward;
+    } else if (stickX > threshold) {
+        charge += outward;
+    }
+}
+
 /// @addr{0x8057A8B4}
 /// @brief Each frame, computes turn magnitude based on player input and kart stats.
 /// @details If the kart is in an action, in a cannon, over a zipper, or in a respawn (indicated via
@@ -858,7 +867,7 @@ void KartMove::calcVehicleRotation(f32 turn) {
 
             tiltMagnitude = std::clamp(tiltMagnitude, -1.0f, 1.0f);
         }
-    } else if (status.offBit(eStatus::Hop) || m_hopPosY <= 0.0f) {
+    } else if (!isMidHop()) {
         EGG::Vector3f angVel0 = dynamics()->angVel0();
         angVel0.z *= 0.98f;
         dynamics()->setAngVel0(angVel0);
@@ -944,18 +953,9 @@ void KartMove::calcMtCharge() {
         return;
     }
 
-    f32 stickX = state()->stickX();
-
     if (m_driftState == DriftState::ChargingMt) {
         m_mtCharge += BASE_MT_CHARGE;
-
-        if (-BONUS_CHARGE_STICK_THRESHOLD <= stickX) {
-            if (BONUS_CHARGE_STICK_THRESHOLD < stickX && m_hopStickX == -1) {
-                m_mtCharge += EXTRA_MT_CHARGE;
-            }
-        } else if (m_hopStickX != -1) {
-            m_mtCharge += EXTRA_MT_CHARGE;
-        }
+        calcMtChargeBonus(BONUS_CHARGE_STICK_THRESHOLD, m_mtCharge, EXTRA_MT_CHARGE, 0);
 
         if (m_mtCharge > MAX_MT_CHARGE) {
             m_mtCharge = MAX_MT_CHARGE;
@@ -968,14 +968,7 @@ void KartMove::calcMtCharge() {
     }
 
     m_smtCharge += BASE_SMT_CHARGE;
-
-    if (-BONUS_CHARGE_STICK_THRESHOLD <= stickX) {
-        if (BONUS_CHARGE_STICK_THRESHOLD < stickX && m_hopStickX == -1) {
-            m_smtCharge += EXTRA_MT_CHARGE;
-        }
-    } else if (m_hopStickX != -1) {
-        m_smtCharge += EXTRA_MT_CHARGE;
-    }
+    calcMtChargeBonus(BONUS_CHARGE_STICK_THRESHOLD, m_smtCharge, EXTRA_MT_CHARGE, 0);
 
     if (m_smtCharge > MAX_SMT_CHARGE) {
         m_smtCharge = MAX_SMT_CHARGE;
@@ -1048,7 +1041,7 @@ void KartMove::calcTop() {
         m_dirDiff = m_landingDir.proj(m_landingDir);
         m_hasLandingDir = true;
     } else {
-        if (status.onBit(eStatus::Hop) && m_hopPosY > 0.0f) {
+        if (isMidHop()) {
             stabilizationFactor = m_driftingParams->stabilizationFactor;
         } else if (status.onBit(eStatus::TouchingGround)) {
             if ((m_flags.onBit(eFlags::TrickableSurface) || state()->trickableTimer() > 0) &&
@@ -1262,7 +1255,7 @@ void KartMove::calcRotation() {
     } else {
         turn *= m_realTurn;
 
-        if (status.onBit(eStatus::Hop) && m_hopPosY > 0.0f) {
+        if (isMidHop()) {
             turn *= 1.4f;
         }
 
@@ -1273,7 +1266,7 @@ void KartMove::calcRotation() {
             bool noTurn = false;
             if (status.offBit(eStatus::WallCollision, eStatus::Wall3Collision) &&
                     EGG::Mathf::abs(m_speed) < 1.0f) {
-                if (!(status.onBit(eStatus::Hop) && m_hopPosY > 0.0f)) {
+                if (!isMidHop()) {
                     turn = 0.0f;
                     noTurn = true;
                 }
@@ -2439,11 +2432,12 @@ void KartMove::calcAutoDrift() {
 /// @brief Each frame, handles manual transmission hopping, drifting, and mini-turbos
 /// @details Computes the drift rotation angle for outward drifting vehicles. Checks if the kart is
 /// starting a drift hop and and cancels wheelies if so. If the kart is not drifting but is also
-/// touching the ground, then resets all manual drift-related settings. If the kart is drifting,
-/// checks various conditions to see if the drift should end. This occurs either when the player
-/// stops accelerating or drifting, the kart enters an action, reject road applies a rejection on
-/// the kart, a wall collision occurs, or the kart falls below the required speed threshold for
-/// drifting. If a mini-turbo was charged by the time the drift ends, it will be activated.
+/// touching the ground, then resets all manual drift-related settings via @ref
+/// resetDriftAndDecayAngle(). If the kart is drifting, checks various conditions to see if the
+/// drift should end. This occurs either when the player stops accelerating or drifting, the kart
+/// enters an action, reject road applies a rejection on the kart, a wall collision occurs, or the
+/// kart falls below the required speed threshold for drifting. If a mini-turbo was charged by the
+/// time the drift ends, it will be activated.
 void KartMove::calcManualDrift() {
     bool isHopping = calcPreDrift();
     auto &status = KartObjectProxy::status();
@@ -2490,16 +2484,7 @@ void KartMove::calcManualDrift() {
 
     if (status.offBit(eStatus::DriftManual)) {
         if (!isHopping && status.onBit(eStatus::TouchingGround)) {
-            resetDriftManual();
-
-            if (action()->flags().offBit(KartAction::eFlags::Rotating) || m_speed <= 20.0f) {
-                f32 driftAngleDecr = param()->stats().driftOutsideDecrement;
-                if (m_outsideDriftAngle > 0.0f) {
-                    m_outsideDriftAngle = std::max(0.0f, m_outsideDriftAngle - driftAngleDecr);
-                } else if (m_outsideDriftAngle < 0.0f) {
-                    m_outsideDriftAngle = std::min(0.0f, m_outsideDriftAngle + driftAngleDecr);
-                }
-            }
+            resetDriftAndDecayAngle();
         }
     } else {
         // This is a different comparison than @ref KartMove::canStartDrift().
@@ -2522,21 +2507,36 @@ void KartMove::calcManualDrift() {
     }
 }
 
+/// @addr{0x8057EC28}
+/// @brief Resets the manual drift state and decays the outside drift angle towards zero
+/// @details Calls @ref resetDriftManual(). Then, unless the kart is rotating from an action at
+/// more than `20.0f` speed, moves @ref m_outsideDriftAngle towards zero by the vehicle's outside
+/// drift decrement.
+void KartMove::resetDriftAndDecayAngle() {
+    resetDriftManual();
+
+    if (action()->flags().offBit(KartAction::eFlags::Rotating) || m_speed <= 20.0f) {
+        f32 driftAngleDecr = param()->stats().driftOutsideDecrement;
+        if (m_outsideDriftAngle > 0.0f) {
+            m_outsideDriftAngle = std::max(0.0f, m_outsideDriftAngle - driftAngleDecr);
+        } else if (m_outsideDriftAngle < 0.0f) {
+            m_outsideDriftAngle = std::min(0.0f, m_outsideDriftAngle + driftAngleDecr);
+        }
+    }
+}
+
 /// @addr{0x8057E3F4}
 /// @brief Called when the player lands from a drift hop or a buffered slipdrift
 /// @details For outward drifting vehicles, computes the drift angle based on the drift direction
 /// (and the hop direction, if the drift started via a hop). Clears @ref eStatus::Hop and @ref
-/// eStatus::SlipdriftBuffered. If the drift input is not active or the hop stick X is zero, the
-/// function returns early without starting a manual drift. Otherwise, sets @ref
-/// eStatus::DriftManual and changes the drift state to @ref DriftState::ChargingMt.
+/// eStatus::SlipdriftBuffered. If the drift input is active and the hop stick X is not zero, then
+/// calls @ref activateManualDrift() to activate the drift.
 void KartMove::startManualDrift() {
-    constexpr f32 OUTSIDE_DRIFT_BONUS = 0.5f;
     constexpr f32 ANGLE_LIMIT = 60.0f;
 
-    const auto &stats = param()->stats();
     auto &status = KartObjectProxy::status();
 
-    if (stats.driftType != KartParam::Stats::DriftType::Inside_Drift_Bike) {
+    if (param()->stats().driftType != KartParam::Stats::DriftType::Inside_Drift_Bike) {
         f32 driftAngle = 0.0f;
 
         if (status.onBit(eStatus::Hop)) {
@@ -2556,16 +2556,23 @@ void KartMove::startManualDrift() {
 
     status.resetBit(eStatus::Hop, eStatus::SlipdriftBuffered);
 
-    if (status.offBit(eStatus::DriftInput)) {
-        return;
+    if (status.onBit(eStatus::DriftInput) && getAppliedHopStickX() != 0) {
+        activateManualDrift();
     }
+}
 
-    if (getAppliedHopStickX() == 0) {
-        return;
-    }
+/// @addr{0x8057E6F4}
+/// @brief Activates a manual drift
+/// @details Sets the @ref eStatus::DriftManual bit and clears the @ref eStatus::Hop bit in the
+/// kart's @ref Status. Sets @ref m_driftState to @ref DriftState::ChargingMt. Finally, initializes
+/// @ref m_outsideDriftBonus based on the kart's stats.
+void KartMove::activateManualDrift() {
+    constexpr f32 OUTSIDE_DRIFT_BONUS = 0.5f;
 
-    status.setBit(eStatus::DriftManual).resetBit(eStatus::Hop);
+    status().setBit(eStatus::DriftManual).resetBit(eStatus::Hop);
     m_driftState = DriftState::ChargingMt;
+
+    const auto &stats = param()->stats();
     m_outsideDriftBonus = OUTSIDE_DRIFT_BONUS * (m_speedRatioCapped * stats.driftManualTightness);
 }
 
@@ -2617,6 +2624,13 @@ void KartMove::resetDriftManual() {
     m_driftState = DriftState::NotDrifting;
     m_smtCharge = 0;
     m_mtCharge = 0;
+}
+
+/// @addr{0x8057F024}
+/// @brief Checks whether or not the kart is in the air from a drift hop
+/// @return `true` if the kart is hopping and above its hop starting height, `false` otherwise
+bool KartMove::isMidHop() const {
+    return status().onBit(eStatus::Hop) && m_hopPosY > 0.0f;
 }
 
 /// @addr{Inlined in 0x805788DC}
@@ -2815,7 +2829,6 @@ void KartMove::calcBoost() {
 /// lands on the ground in which pressing the accelerate button will result in a `30` frame respawn
 /// boost. Updates the relevant @ref Status bits and @ref m_flags accordingly.
 void KartMove::calcRespawnBoost() {
-    constexpr s16 RESPAWN_BOOST_DURATION = 30;
     constexpr s16 RESPAWN_BOOST_INPUT_LENIENCY = 4;
 
     auto &status = KartObjectProxy::status();
@@ -2823,10 +2836,7 @@ void KartMove::calcRespawnBoost() {
     if (status.onBit(eStatus::AfterRespawn)) {
         if (status.onBit(eStatus::TouchingGround)) {
             if (m_respawnPreLandTimer > 0) {
-                if (status.offBit(eStatus::BeforeRespawn, eStatus::InAction)) {
-                    activateBoost(KartBoost::Type::MiniTurbo, RESPAWN_BOOST_DURATION);
-                    m_respawnBoostTimer = RESPAWN_BOOST_DURATION;
-                }
+                tryStartRespawnBoost();
             } else {
                 m_respawnPostLandTimer = RESPAWN_BOOST_INPUT_LENIENCY;
             }
@@ -2844,11 +2854,7 @@ void KartMove::calcRespawnBoost() {
     } else {
         if (m_respawnPostLandTimer > 0) {
             if (status.onBit(eStatus::AccelerateStart)) {
-                if (status.offBit(eStatus::BeforeRespawn, eStatus::InAction)) {
-                    activateBoost(KartBoost::Type::MiniTurbo, RESPAWN_BOOST_DURATION);
-                    m_respawnBoostTimer = RESPAWN_BOOST_DURATION;
-                }
-
+                tryStartRespawnBoost();
                 m_respawnPostLandTimer = 0;
             }
 
@@ -2859,6 +2865,19 @@ void KartMove::calcRespawnBoost() {
     }
 
     m_respawnBoostTimer = std::max(0, m_respawnBoostTimer - 1);
+}
+
+/// @addr{0x805800BC}
+/// @brief Activates the respawn boost, unless the kart is respawning or in an action
+/// @details If neither @ref eStatus::BeforeRespawn nor @ref eStatus::InAction is set, activates a
+/// 30 frame mini-turbo boost and sets @ref m_respawnBoostTimer to `30`.
+void KartMove::tryStartRespawnBoost() {
+    constexpr s16 RESPAWN_BOOST_DURATION = 30;
+
+    if (status().offBit(eStatus::BeforeRespawn, eStatus::InAction)) {
+        activateBoost(KartBoost::Type::MiniTurbo, RESPAWN_BOOST_DURATION);
+        m_respawnBoostTimer = RESPAWN_BOOST_DURATION;
+    }
 }
 
 /// @addr{0x80582E34}
@@ -3202,15 +3221,7 @@ void KartMoveBike::calcMtCharge() {
     }
 
     m_mtCharge += BASE_MT_CHARGE;
-
-    f32 stickX = state()->stickX();
-    if (-BONUS_CHARGE_STICK_THRESHOLD <= stickX) {
-        if (BONUS_CHARGE_STICK_THRESHOLD < stickX && m_hopStickX == -1) {
-            m_mtCharge += EXTRA_MT_CHARGE;
-        }
-    } else if (m_hopStickX != -1) {
-        m_mtCharge += EXTRA_MT_CHARGE;
-    }
+    calcMtChargeBonus(BONUS_CHARGE_STICK_THRESHOLD, m_mtCharge, EXTRA_MT_CHARGE, 0);
 
     if (m_mtCharge > MAX_MT_CHARGE) {
         m_mtCharge = MAX_MT_CHARGE;

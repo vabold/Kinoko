@@ -387,6 +387,7 @@ protected:
 
     void calcDive();
     void calcStandstillBoostRot();
+    void calcMtChargeBonus(f32 threshold, u16 &charge, u16 inward, u16 outward) const;
 
     f32 m_baseSpeed;                     ///< Base speed for the current character/vehicle stats
     f32 m_softSpeedLimit;                ///< Speed limit, clamped to @ref m_hardSpeedLimit
@@ -533,9 +534,12 @@ private:
     bool calcPreDrift();
     void calcAutoDrift();
     void calcManualDrift();
+    void resetDriftAndDecayAngle();
     void startManualDrift();
+    void activateManualDrift();
     void calcDrift();
     void resetDriftManual();
+    [[nodiscard]] bool isMidHop() const;
 
     void calcSsmt();
     void calcSsmtCharge();
@@ -548,6 +552,7 @@ private:
 
     void calcBoost();
     void calcRespawnBoost();
+    void tryStartRespawnBoost();
     void calcZipperBoost();
     void calcRampBoost();
     void calcMushroomBoost();

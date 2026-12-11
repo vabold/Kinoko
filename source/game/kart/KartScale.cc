@@ -92,37 +92,19 @@ void KartScale::endCrush() {
 /// @addr{0x8056AFB4}
 /// @brief Initiates the kart's shrink or Mega Mushroom grow animation
 /// @param inMega Indicates whether the shrink/grow animation is due to a Mega Mushroom
-/// @details Sets @ref m_shrinkType to @ref ThunderScaleType::ScaleDown if `inMega` is `false`,
-/// otherwise @ref ThunderScaleType::ScaleMegaUp. Resets @ref m_shrinkAnmFrame to zero and sets
-/// @ref m_calcShrink to `true`. Calculates the necessary @ref m_shrinkRate and @ref m_shrinkOffset
-/// to map the shrink animation's progress to the kart's real world scale.
+/// @details Calls @ref applyShrink(), passing in @ref ThunderScaleType::ScaleDown if `inMega` is
+/// `false`, otherwise @ref ThunderScaleType::ScaleMegaUp.
 void KartScale::startShrink(bool inMega) {
-    m_shrinkType = inMega ? ThunderScaleType::ScaleMegaUp : ThunderScaleType::ScaleDown;
-    m_shrinkAnmFrame = 0.0f;
-    m_calcShrink = true;
-    size_t typeIdx = static_cast<size_t>(m_shrinkType);
-    f32 target = m_scaleTarget[typeIdx];
-    m_shrinkRate = (EGG::Vector3f(target, target, target) - m_shrinkScale) /
-            (BASE_SCALE_TARGET[typeIdx] - BASE_SCALE_START[typeIdx]);
-    m_shrinkOffset = m_shrinkScale - m_shrinkRate * BASE_SCALE_START[typeIdx];
+    applyShrink(inMega ? ThunderScaleType::ScaleMegaUp : ThunderScaleType::ScaleDown);
 }
 
 /// @addr{0x8056B168}
 /// @brief Ends the kart's shrink animation, returning it to its normal scale
 /// @param inMega Indicates whether the shrink animation is due to a Mega Mushroom
-/// @details Sets @ref m_shrinkType to @ref ThunderScaleType::ScaleUp if `inMega` is `false`,
-/// otherwise @ref ThunderScaleType::ScaleMegaDown. Resets @ref m_shrinkAnmFrame to zero and sets
-/// @ref m_calcShrink to `true`. Calculates the necessary @ref m_shrinkRate and @ref m_shrinkOffset
-/// to map the shrink animation's progress to the kart's real world scale.
+/// @details Calls @ref applyShrink(), passing in @ref ThunderScaleType::ScaleUp if `inMega` is
+/// `false`, otherwise @ref ThunderScaleType::ScaleMegaDown.
 void KartScale::endShrink(bool inMega) {
-    m_shrinkType = inMega ? ThunderScaleType::ScaleMegaDown : ThunderScaleType::ScaleUp;
-    m_shrinkAnmFrame = 0.0f;
-    m_calcShrink = true;
-    size_t typeIdx = static_cast<size_t>(m_shrinkType);
-    f32 target = m_scaleTarget[typeIdx];
-    m_shrinkRate = (EGG::Vector3f(target, target, target) - m_shrinkScale) /
-            (BASE_SCALE_TARGET[typeIdx] - BASE_SCALE_START[typeIdx]);
-    m_shrinkOffset = m_shrinkScale - m_shrinkRate * BASE_SCALE_START[typeIdx];
+    applyShrink(inMega ? ThunderScaleType::ScaleMegaDown : ThunderScaleType::ScaleUp);
 }
 
 /// @brief Calculates the kart's current shrink animation scale based on its shrink state
@@ -154,6 +136,23 @@ void KartScale::calcShrink() {
         m_shrinkOffset.setZero();
         m_shrinkRate.setZero();
     }
+}
+
+/// @addr{0x8056B0CC}
+/// @brief Applies a shrink or grow animation
+/// @param type The animation type
+/// @details Sets @ref m_shrinkType to the provided `type`. Resets @ref m_shrinkAnmFrame to zero and
+/// sets @ref m_calcShrink to `true`. Calculates the necessary @ref m_shrinkRate and @ref
+/// m_shrinkOffset to map the shrink animation's progress to the kart's real world scale.
+void KartScale::applyShrink(ThunderScaleType type) {
+    m_shrinkType = type;
+    m_shrinkAnmFrame = 0.0f;
+    m_calcShrink = true;
+    size_t typeIdx = static_cast<size_t>(m_shrinkType);
+    f32 target = m_scaleTarget[typeIdx];
+    m_shrinkRate = (EGG::Vector3f(target, target, target) - m_shrinkScale) /
+            (BASE_SCALE_TARGET[typeIdx] - BASE_SCALE_START[typeIdx]);
+    m_shrinkOffset = m_shrinkScale - m_shrinkRate * BASE_SCALE_START[typeIdx];
 }
 
 /// @addr{0x8056B45C}

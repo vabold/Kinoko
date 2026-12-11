@@ -13,16 +13,11 @@ namespace Kinoko::Kart {
 
 /// @addr{0x805764FC}
 /// @brief Calculates the rotation of the kart during a trick
-/// @details @ref m_rotSpeed decays by @ref m_decayRate every frame, clamped to a minimum value
-/// specified by @ref TrickProperties::minRotSpeed. Subtracts @ref m_decayRateDelta from @ref
-/// m_decayRate each frame, clamping it to a minimum value of @ref TrickProperties::minDecayRate.
-/// Increments @ref m_angle by @ref m_rotSpeed every frame, clamping it to a maximum value of @ref
-/// m_targetAngle. Finally, applies the computed @ref m_rot to the kart via @ref
+/// @details Updates rotational speed, decay rate, and angle via @ref calcAngle(). Computes @ref
+/// m_rot based on @ref m_type. Finally, applies the updated @ref m_rot to the kart via @ref
 /// KartPhysics::composeStuntRot().
 void KartJump::calcRot() {
-    m_rotSpeed = std::max(m_rotSpeed * m_decayRate, m_properties.minRotSpeed);
-    m_decayRate = std::max(m_decayRate - m_decayRateDelta, m_properties.minDecayRate);
-    m_angle = std::min(m_angle + m_rotSpeed, m_targetAngle);
+    calcAngle();
 
     switch (m_type) {
     case TrickType::KartFlipTrickZ:
@@ -300,6 +295,19 @@ void KartJump::setupProperties() {
     m_rot = EGG::Quatf::ident;
 }
 
+/// @addr{0x80576618}
+/// @brief Updates trick rotation speed, decay rate, and angle
+/// @details Decays @ref m_rotSpeed by @ref m_decayRate, clamping it to a minimum value of @ref
+/// KartJump::TrickProperties::minRotSpeed. Subtracts @ref m_decayRateDelta from @ref m_decayRate
+/// each frame, clamping it to a minimum value of @ref KartJump::TrickProperties::minDecayRate.
+/// Increments @ref m_angle by @ref m_rotSpeed, clamping it to a maximum value of @ref
+/// m_targetAngle.
+void KartJump::calcAngle() {
+    m_rotSpeed = std::max(m_rotSpeed * m_decayRate, m_properties.minRotSpeed);
+    m_decayRate = std::max(m_decayRate - m_decayRateDelta, m_properties.minDecayRate);
+    m_angle = std::min(m_angle + m_rotSpeed, m_targetAngle);
+}
+
 /// @brief Checks whether attempted trick inputs should be ignored
 /// @return `true` if attempted trick inputs should be ignored, `false` if they should be
 /// respected
@@ -319,19 +327,14 @@ KartJumpBike::~KartJumpBike() = default;
 
 /// @addr{0x80576994}
 /// @brief Calculates the rotation of the bike during a trick
-/// @details Decays @ref m_rotSpeed by @ref m_decayRate each frame, clamping it to a minimum value
-/// of @ref KartJump::TrickProperties::minRotSpeed. Subtracts @ref m_decayRateDelta from @ref
-/// m_decayRate each frame, clamping it to a minimum value of @ref
-/// KartJump::TrickProperties::minDecayRate. Increments @ref m_angle by @ref m_rotSpeed every frame,
-/// clamping it to a maximum value of @ref m_targetAngle. Finally, applies the computed @ref m_rot
-/// to the kart via @ref KartPhysics::composeStuntRot().
+/// @details Updates rotational speed, decay rate, and angle via @ref calcAngle(). Computes @ref
+/// m_rot based on @ref m_type. Finally, applies the updated @ref m_rot to the kart via @ref
+/// KartPhysics::composeStuntRot().
 void KartJumpBike::calcRot() {
     constexpr f32 PI_OVER_9 = 0.34906584f;
     constexpr f32 PI_OVER_3 = 1.0471976f;
 
-    m_rotSpeed = std::max(m_rotSpeed * m_decayRate, m_properties.minRotSpeed);
-    m_decayRate = std::max(m_decayRate - m_decayRateDelta, m_properties.minDecayRate);
-    m_angle = std::min(m_angle + m_rotSpeed, m_targetAngle);
+    calcAngle();
 
     switch (m_type) {
     case TrickType::BikeFlipTrickNose:
@@ -370,13 +373,11 @@ void KartJumpBike::start(const EGG::Vector3f &left) {
 /// down @ref System::Trick, then this function early returns (meaning @ref m_type will default to
 /// @ref TrickType::StuntTrickBasic). For left/right stunt tricks, sets @ref m_type to @ref
 /// TrickType::BikeSideStuntTrick, sets @ref m_rotSign depending on the direction of the trick
-/// input, calls @ref setupProperties() to assign the relevant trick properties, and sets @ref
-/// m_targetAngle to `180.0f`. For other trick variants, sets @ref m_type based on @ref m_nextTrick,
-/// determines @ref m_rotSign depending on the trick type, and calls @ref setupProperties().
-/// Regardless of the variant, sets the @ref eStatus::TrickRot bit in the kart's @ref Status.
+/// input and calls @ref setupProperties() to assign the relevant trick properties. For other trick
+/// variants, sets @ref m_type based on @ref m_nextTrick, determines @ref m_rotSign depending on the
+/// trick type, and calls @ref setupProperties(). Regardless of the variant, sets the @ref
+/// eStatus::TrickRot bit in the kart's @ref Status.
 void KartJumpBike::init() {
-    constexpr f32 STUNT_TRICK_TARGET_ANGLE = 180.0f;
-
     if (m_variant == TrickVariant::StuntTrick) {
         if (m_nextTrick < System::Trick::Left) {
             return;
@@ -384,17 +385,15 @@ void KartJumpBike::init() {
 
         m_type = TrickType::BikeSideStuntTrick;
         m_rotSign = (m_nextTrick == System::Trick::Right) ? -1.0f : 1.0f;
-        setupProperties();
-        m_targetAngle = STUNT_TRICK_TARGET_ANGLE;
     } else {
         m_type = static_cast<TrickType>(m_nextTrick);
         m_rotSign =
                 (m_type == TrickType::FlipTrickYRight || m_type == TrickType::BikeFlipTrickTail) ?
                 -1.0f :
                 1.0f;
-        setupProperties();
     }
 
+    setupProperties();
     status().setBit(eStatus::TrickRot);
 }
 
