@@ -265,8 +265,7 @@ void KartDynamics::addForce(const EGG::Vector3f &force) {
 /// rotation
 /// @return The world-space inverse inertia tensor
 EGG::Matrix34f KartDynamics::calcWorldInvInertiaTensor() const {
-    EGG::Matrix34f rotMat;
-    rotMat.makeQ(m_mainRot);
+    EGG::Matrix34f rotMat = EGG::Matrix34f::fromQ(m_mainRot);
     EGG::Matrix34f tmp = rotMat.multiplyTo(m_invInertiaTensor);
     return tmp.multiplyTo(rotMat.transpose());
 }

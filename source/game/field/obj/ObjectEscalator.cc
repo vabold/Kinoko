@@ -34,8 +34,7 @@ ObjectEscalator::ObjectEscalator(const System::MapdataGeoObj &params, bool rever
 
     m_wrappedStepCount = 0.0f;
 
-    EGG::Matrix34f mat;
-    mat.makeR(rot());
+    EGG::Matrix34f mat = EGG::Matrix34f::fromR(rot());
     m_stepDims = mat.ps_multVector(STEP_DIMS);
 }
 

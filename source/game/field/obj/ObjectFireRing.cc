@@ -27,8 +27,7 @@ ObjectFireRing::ObjectFireRing(const System::MapdataGeoObj &params)
         m_fireballs[i]->setAngle(static_cast<f32>(i) * (360.0f / m_fireballs.size()));
     }
 
-    EGG::Matrix34f mat;
-    mat.makeR(rot());
+    EGG::Matrix34f mat = EGG::Matrix34f::fromR(rot());
     m_axis = mat.base(2);
     m_axis.normalise();
     m_initDir = m_axis.cross(RotateAxisAngle(HALF_PI, EGG::Vector3f::ex, m_axis));

@@ -211,8 +211,7 @@ void KartJump::setAngle(const EGG::Vector3f &left) {
         rotAngle = targetAngle - angle;
     }
 
-    EGG::Matrix34f nextDir;
-    nextDir.setAxisRotation(-rotAngle * DEG2RAD, left);
+    EGG::Matrix34f nextDir = EGG::Matrix34f::fromAxisRotation(-rotAngle * DEG2RAD, left);
     m_move->setDir(nextDir.ps_multVector(m_move->dir()));
     m_move->setIntVelDir(m_move->dir());
 }

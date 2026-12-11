@@ -125,8 +125,7 @@ void SphereLink::calcConstraints(f32 scale) {
 
         EGG::Vector3f axis = forward.cross(horiz);
         axis.normalise2();
-        EGG::Matrix34f mat;
-        mat.setAxisRotation(0.0f, axis);
+        EGG::Matrix34f mat = EGG::Matrix34f::fromAxisRotation(0.0f, axis);
         EGG::Vector3f newForward = mat.ps_multVector(forward);
         newForward.normalise2();
 

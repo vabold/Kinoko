@@ -1140,9 +1140,8 @@ void KartMove::calcDirs() {
             local_94 = m_hopDir;
         }
 
-        EGG::Matrix34f mat;
-        mat.setAxisRotation(DEG2RAD * (m_autoDriftAngle + m_outsideDriftAngle + m_landingAngle),
-                m_smoothedUp);
+        EGG::Matrix34f mat = EGG::Matrix34f::fromAxisRotation(
+                DEG2RAD * (m_autoDriftAngle + m_outsideDriftAngle + m_landingAngle), m_smoothedUp);
         EGG::Vector3f targetDir = mat.multVector(local_94);
         targetDir = targetDir.perpInPlane(m_smoothedUp, true);
 
@@ -1574,8 +1573,7 @@ void KartMove::calcSpeed() {
         rotationScalar = ROTATION_SCALAR_MIDAIR;
     }
 
-    EGG::Matrix34f local_90;
-    local_90.setAxisRotation(DEG2RAD * rotationScalar, crossVec);
+    EGG::Matrix34f local_90 = EGG::Matrix34f::fromAxisRotation(DEG2RAD * rotationScalar, crossVec);
     m_intVelDir = local_90.multVector33(m_intVelDir);
 
     const auto *raceMgr = System::RaceManager::Instance();

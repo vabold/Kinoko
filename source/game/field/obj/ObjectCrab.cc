@@ -184,8 +184,7 @@ void ObjectCrab::calcCurRot(const EGG::Vector3f &rot) {
 /// @param rot The rotation to apply to the crab's transformation matrix
 /// @details The provided rotation is applied on top of the tangent-facing basis.
 void ObjectCrab::calcTransMat(const EGG::Vector3f &rot) {
-    EGG::Matrix34f rotMat;
-    rotMat.makeR(rot);
+    EGG::Matrix34f rotMat = EGG::Matrix34f::fromR(rot);
     rotMat = rotMat.multiplyTo(EGG::Matrix34f::ident);
 
     EGG::Matrix34f mat;

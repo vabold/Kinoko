@@ -9,17 +9,12 @@ namespace Kinoko::Field {
 /// @param params The parameters used to initialize the object
 /// @details Sets @ref m_startForward to `true` if param setting 2 is `1`, `false` otherwise.
 /// Sets @ref m_dirChange1Frame and @ref m_dirChange2Frame based on the number of seconds
-/// specified by param settings 3 and 4 respectively. Finally, initializes @ref m_initRt with a
-/// yaw of 90 degrees.
+/// specified by param settings 3 and 4 respectively.
 ObjectBeltCurveA::ObjectBeltCurveA(const System::MapdataGeoObj &params)
     : ObjectBelt(params),
       m_startForward(params.setting(1) == 1),
       m_dirChange1Frame(params.setting(2) * 60),
-      m_dirChange2Frame(params.setting(3) * 60) {
-    constexpr EGG::Vector3f INITIAL_ROT = EGG::Vector3f(0.0f, HALF_PI, 0.0f);
-
-    m_initRt.makeR(INITIAL_ROT);
-}
+      m_dirChange2Frame(params.setting(3) * 60) {}
 
 /// @addr{0x807FD7BC}
 /// @brief Default virtual destructor
@@ -38,7 +33,7 @@ EGG::Vector3f ObjectBeltCurveA::calcRoadVelocity(u32 variant, const EGG::Vector3
     EGG::Vector3f posDelta = pos - this->pos();
     posDelta.y = 0.0f;
 
-    EGG::Vector3f tanVel = m_initRt.ps_multVector(posDelta);
+    EGG::Vector3f tanVel = INIT_RT.ps_multVector(posDelta);
     bool forward = isMovingForward(t);
 
     if (variant == 4) {

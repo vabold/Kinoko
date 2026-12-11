@@ -28,8 +28,7 @@ ObjectFirebar::ObjectFirebar(const System::MapdataGeoObj &params)
         m_fireballs[i]->setAngle((360.0f / m_spokes) * (i % m_spokes));
     }
 
-    EGG::Matrix34f mat;
-    mat.makeR(rot());
+    EGG::Matrix34f mat = EGG::Matrix34f::fromR(rot());
     m_axis = mat.base(2);
     m_axis.normalise();
     m_initDir = m_axis.cross(RotateAxisAngle(HALF_PI, EGG::Vector3f::ex, m_axis));
@@ -65,8 +64,8 @@ void ObjectFirebar::calc() {
     // once instead of calling RotateAxisAngle() once per fireball.
     size_t spokeCount = std::min<size_t>(m_spokes, m_fireballs.size());
     for (size_t spoke = 0; spoke < spokeCount; ++spoke) {
-        EGG::Matrix34f mat;
-        mat.setAxisRotation((m_currAngle + m_fireballs[spoke]->angle()) * DEG2RAD, m_axis);
+        EGG::Matrix34f mat = EGG::Matrix34f::fromAxisRotation(
+                (m_currAngle + m_fireballs[spoke]->angle()) * DEG2RAD, m_axis);
 
         for (size_t i = spoke; i < m_fireballs.size(); i += m_spokes) {
             auto *fireball = m_fireballs[i];

@@ -762,8 +762,7 @@ void KartCollide::applyRebound(f32 reboundScalar, f32 reboundVelAmt, bool lockXZ
         return;
     }
 
-    EGG::Matrix34f rtMat;
-    rtMat.makeQ(mainRot());
+    EGG::Matrix34f rtMat = EGG::Matrix34f::fromQ(mainRot());
     rtMat = rtMat.multiplyTo(dynamics()->invInertiaTensor()).multiplyTo(rtMat.transpose());
 
     EGG::Vector3f relPos = colData.relPos;

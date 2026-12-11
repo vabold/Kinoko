@@ -244,8 +244,7 @@ void ObjectWanwan::initTransformKeyframes() {
     for (u8 i = 0; i < m_transformKeyframes.size(); ++i) {
         EGG::Vector3f rot = EGG::Vector3f(xRot[i] * DEG2RAD, 0.0f, 0.0f);
         EGG::Vector3f pos = EGG::Vector3f(0.0f, yPos[i], zPos[i]);
-        EGG::Matrix34f mat;
-        mat.makeRT(rot, pos);
+        EGG::Matrix34f mat = EGG::Matrix34f::fromRT(rot, pos);
         m_transformKeyframes[i] = mat;
     }
 }
@@ -527,8 +526,7 @@ void ObjectWanwan::calcMat() {
     mat.setBase(3, EGG::Vector3f::zero);
 
     EGG::Vector3f rot = EGG::Vector3f(m_pitch * DEG2RAD, 0.0f, 0.0f);
-    EGG::Matrix34f rtMat;
-    rtMat.makeRT(rot, EGG::Vector3f::zero);
+    EGG::Matrix34f rtMat = EGG::Matrix34f::fromRT(rot, EGG::Vector3f::zero);
     mat = mat.multiplyTo(rtMat);
     mat.setBase(3, pos());
     setTransform(mat);

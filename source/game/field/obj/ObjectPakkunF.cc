@@ -116,15 +116,13 @@ void ObjectPakkunF::calcCollisionTransform() {
         posOffset = INIT_POS * scale().x;
     }
 
-    EGG::Matrix34f rotMat;
-    rotMat.makeR(rot());
+    EGG::Matrix34f rotMat = EGG::Matrix34f::fromR(rot());
 
     // Probably always evaluates to the identity matrix in time trials
-    EGG::Matrix34f damageRotMat;
-    damageRotMat.setAxisRotation(0.0f, EGG::Vector3f::ey);
+    EGG::Matrix34f damageRotMat = EGG::Matrix34f::fromAxisRotation(0.0f, EGG::Vector3f::ey);
 
-    EGG::Matrix34f transformMat;
-    transformMat.makeT(pos() + rotMat.multiplyTo(damageRotMat).ps_multVector(posOffset));
+    EGG::Matrix34f transformMat =
+            EGG::Matrix34f::fromT(pos() + rotMat.multiplyTo(damageRotMat).ps_multVector(posOffset));
 
     m_collision->transform(transformMat, scale());
 }

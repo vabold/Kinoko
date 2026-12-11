@@ -82,9 +82,8 @@ void ObjectVolcanoPiece::createCollision() {
         m_colMgrC = EGG::egg_new<ObjColMgr>(file);
     }
 
-    EGG::Matrix34f rtMat;
     EGG::Matrix34f invMat;
-    rtMat.makeRT(rot(), m_initialPos);
+    EGG::Matrix34f rtMat = EGG::Matrix34f::fromRT(rot(), m_initialPos);
     rtMat.ps_inverse(invMat);
 
     m_objColMgr->setMtx(rtMat);

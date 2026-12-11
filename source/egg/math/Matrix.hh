@@ -460,6 +460,68 @@ public:
         return Vector3f(mtx[0][col], mtx[1][col], mtx[2][col]);
     }
 
+    /// @brief Creates a rotation matrix
+    /// @param q The rotation, as a unit quaternion
+    /// @return The matrix, with zero translation
+    /// @details Wraps @ref makeQ().
+    [[nodiscard]] static constexpr Matrix34f fromQ(const Quatf &q) {
+        Matrix34f mat;
+        mat.makeQ(q);
+        return mat;
+    }
+
+    /// @brief Creates a matrix from Euler angles and a translation
+    /// @param r The rotations around the x, y and z axes in radians, applied in x, y, z order
+    /// @param t The translation
+    /// @return The matrix
+    /// @details Wraps @ref makeRT().
+    [[nodiscard]] static constexpr Matrix34f fromRT(const Vector3f &r, const Vector3f &t) {
+        Matrix34f mat;
+        mat.makeRT(r, t);
+        return mat;
+    }
+
+    /// @brief Creates a rotation matrix from Euler angles
+    /// @param r The rotations around the x, y and z axes in radians, applied in x, y, z order
+    /// @return The matrix, with zero translation
+    /// @details Wraps @ref makeR().
+    [[nodiscard]] static constexpr Matrix34f fromR(const Vector3f &r) {
+        Matrix34f mat;
+        mat.makeR(r);
+        return mat;
+    }
+
+    /// @brief Creates a scale matrix
+    /// @param s The scale along the x, y and z axes
+    /// @return The matrix, with every other element zero
+    /// @details Wraps @ref makeS().
+    [[nodiscard]] static constexpr Matrix34f fromS(const Vector3f &s) {
+        Matrix34f mat;
+        mat.makeS(s);
+        return mat;
+    }
+
+    /// @brief Creates a translation matrix
+    /// @param t The translation
+    /// @return The matrix, with an identity 3x3 portion
+    /// @details Wraps @ref makeT().
+    [[nodiscard]] static constexpr Matrix34f fromT(const Vector3f &t) {
+        Matrix34f mat;
+        mat.makeT(t);
+        return mat;
+    }
+
+    /// @brief Creates a matrix for a rotation around an axis
+    /// @param angle The angle in radians
+    /// @param axis The axis, as a unit vector
+    /// @return The matrix, with zero translation
+    /// @details Wraps @ref setAxisRotation().
+    [[nodiscard]] static constexpr Matrix34f fromAxisRotation(f32 angle, const Vector3f &axis) {
+        Matrix34f mat;
+        mat.setAxisRotation(angle, axis);
+        return mat;
+    }
+
     /// @addr{0x80384370}
     /// @brief The identity matrix
     static const Matrix34f ident;

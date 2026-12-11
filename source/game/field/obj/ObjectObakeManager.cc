@@ -323,8 +323,7 @@ bool ObjectObakeManager::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, K
     bool collision = false;
     auto [spatialX, spatialZ] = SpatialIndex(pos);
 
-    EGG::Matrix34f t;
-    t.makeT(pos);
+    EGG::Matrix34f t = EGG::Matrix34f::fromT(pos);
     m_colSphere->transform(t, EGG::Vector3f(radius, radius, radius), EGG::Vector3f::zero);
 
     for (s32 i = spatialZ - 1; i <= spatialZ + 1; ++i) {

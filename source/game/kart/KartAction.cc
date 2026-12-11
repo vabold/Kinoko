@@ -609,8 +609,8 @@ bool KartAction::calcLargeFlipAction() {
             sin = 0.0f;
         }
 
-        EGG::Matrix34f mat;
-        mat.setAxisRotation(DEG2RAD * (WOBBLE_AMPLITUDE * sin), EGG::Vector3f::ez);
+        EGG::Matrix34f mat = EGG::Matrix34f::fromAxisRotation(DEG2RAD * (WOBBLE_AMPLITUDE * sin),
+                EGG::Vector3f::ez);
         m_rotation.setAxisRotation(DEG2RAD * m_pitch, mat.ps_multVector(EGG::Vector3f::ex));
 
         stuntRot = true;

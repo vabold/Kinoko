@@ -143,10 +143,8 @@ void KartCamera::calcCamera(f32 horizInterpRate, f32 vertInterpRate, f32 fastVer
     // in that case, m_driftYaw is always zero.
 
     f32 bigAirPitch = std::min(BIG_AIR_PITCH_CAP, state.m_bigAirFallPitch);
-    EGG::Matrix34f bigAirPitchMat;
-    EGG::Matrix34f yawRotMat;
-    yawRotMat.setAxisRotation(driftYaw, m_right);
-    bigAirPitchMat.setAxisRotation(bigAirPitch, pitchAxis);
+    EGG::Matrix34f yawRotMat = EGG::Matrix34f::fromAxisRotation(driftYaw, m_right);
+    EGG::Matrix34f bigAirPitchMat = EGG::Matrix34f::fromAxisRotation(bigAirPitch, pitchAxis);
     EGG::Vector3f orbitDir = yawRotMat.ps_multVector(bigAirPitchMat.ps_multVector(forwardDir));
 
     f32 pitch = 90.0f -
@@ -155,10 +153,10 @@ void KartCamera::calcCamera(f32 horizInterpRate, f32 vertInterpRate, f32 fastVer
 
     // If camera is looking downwards
     if (pitch > 0.0f) {
-        EGG::Matrix34f downPitchMat;
         f32 fVar16 = status.onBit(Kart::eStatus::TouchingGround) ? 0.1f : 0.6f;
         state.m_downPitchRatio = state.m_downPitchRatio + 0.2f * (fVar16 - state.m_downPitchRatio);
-        downPitchMat.setAxisRotation(DEG2RAD * pitch * state.m_downPitchRatio, pitchAxis);
+        EGG::Matrix34f downPitchMat = EGG::Matrix34f::fromAxisRotation(
+                DEG2RAD * pitch * state.m_downPitchRatio, pitchAxis);
         orbitDir = downPitchMat.ps_multVector(orbitDir);
     }
     orbitDir *= -1.0f;

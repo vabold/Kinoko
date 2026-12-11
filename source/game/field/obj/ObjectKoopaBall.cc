@@ -227,8 +227,7 @@ void ObjectKoopaBall::calcIntangible() {
 void ObjectKoopaBall::calcRot() {
     m_angleRad += -m_angSpeed * DEG2RAD;
 
-    EGG::Matrix34f mat;
-    mat.makeR(EGG::Vector3f(m_angleRad, 0.0f, 0.0f));
+    EGG::Matrix34f mat = EGG::Matrix34f::fromR(EGG::Vector3f(m_angleRad, 0.0f, 0.0f));
     mat = transform().multiplyTo(mat);
     mat.setBase(3, pos());
     setTransform(mat);

@@ -27,8 +27,7 @@ ObjectCollisionConvexHull::~ObjectCollisionConvexHull() = default;
 /// is applied before the transformation.
 void ObjectCollisionConvexHull::transform(const EGG::Matrix34f &mat, const EGG::Vector3f &scale) {
     if (scale.x != 1.0f) {
-        EGG::Matrix34f temp;
-        temp.makeS(EGG::Vector3f(scale.x, scale.x, scale.x));
+        EGG::Matrix34f temp = EGG::Matrix34f::fromS(EGG::Vector3f(scale.x, scale.x, scale.x));
         temp = mat.multiplyTo(temp);
 
         for (size_t i = 0; i < m_points.size(); ++i) {
@@ -56,8 +55,7 @@ void ObjectCollisionConvexHull::transform(const EGG::Matrix34f &mat, const EGG::
             m_worldPoints[i] = mat.ps_multVector(m_points[i]);
         }
     } else {
-        EGG::Matrix34f temp;
-        temp.makeS(EGG::Vector3f(scale.x, scale.x, scale.x));
+        EGG::Matrix34f temp = EGG::Matrix34f::fromS(EGG::Vector3f(scale.x, scale.x, scale.x));
         temp = mat.multiplyTo(temp);
 
         for (size_t i = 0; i < m_points.size(); ++i) {

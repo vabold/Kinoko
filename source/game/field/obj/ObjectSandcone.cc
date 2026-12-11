@@ -102,8 +102,7 @@ bool ObjectSandcone::checkCollisionCached(f32 radius, const EGG::Vector3f &pos,
 /// @brief Computes the initial transformation matrix for the sandcone
 /// @return The initial transformation matrix for the sandcone
 EGG::Matrix34f ObjectSandcone::initMat() const {
-    EGG::Matrix34f mat;
-    mat.makeRT(rot(), pos());
+    EGG::Matrix34f mat = EGG::Matrix34f::fromRT(rot(), pos());
     return mat;
 }
 
