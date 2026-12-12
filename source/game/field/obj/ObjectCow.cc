@@ -18,7 +18,7 @@ namespace Kinoko::Field {
 /// @param params The parameters used to initialize the object
 /// @details Sets @ref m_startFrame based off param setting 3.
 ObjectCow::ObjectCow(const System::MapdataGeoObj &params)
-    : ObjectCollidable(params), m_startFrame(params.setting(2)) {}
+    : ObjectCollidable(params), m_startFrame(static_cast<u32>(params.setting(2))) {}
 
 /// @addr{0x806BBF24}
 /// @brief Default virtual destructor
@@ -561,7 +561,7 @@ ObjectCowHerd::ObjectCowHerd(const System::MapdataGeoObj &params) : ObjectCollid
     m_leader = EGG::egg_new<ObjectCowLeader>(params);
     m_leader->load();
 
-    u8 followerCount = params.setting(0);
+    u8 followerCount = static_cast<u8>(params.setting(0));
     m_followers = owning_span<ObjectCowFollower *>(followerCount);
 
     for (u32 i = 0; i < followerCount; ++i) {

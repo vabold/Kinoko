@@ -20,8 +20,8 @@ namespace Kinoko::Field {
 ObjectFlamePoleFoot::ObjectFlamePoleFoot(const System::MapdataGeoObj &params)
     : ObjectKCL(params),
       StateManager(this, STATE_ENTRIES),
-      m_extraCycleFrames(params.setting(0)),
-      m_initDelay(params.setting(1)) {
+      m_extraCycleFrames(static_cast<u32>(params.setting(0))),
+      m_initDelay(static_cast<u32>(params.setting(1))) {
     m_maxScale = static_cast<f32>(params.setting(2));
 
     ++s_flamePoleCount;

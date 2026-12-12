@@ -84,12 +84,12 @@ const char *ObjectKinoko::getKclName() const {
 /// and sets @ref m_oscFrame to param setting 4.
 ObjectKinokoUd::ObjectKinokoUd(const System::MapdataGeoObj &params)
     : ObjectKinoko(params),
-      m_period(std::max<u16>(params.setting(2), 2)),
+      m_period(std::max<s16>(params.setting(2), 2)),
       m_waitDuration(params.setting(4)),
       m_amplitude(params.setting(1)),
       m_angFreq(F_TAU / static_cast<f32>(m_period)) {
     m_waitFrame = 0;
-    m_oscFrame = params.setting(3);
+    m_oscFrame = static_cast<u16>(params.setting(3));
 }
 
 /// @addr{0x80807E1C}
@@ -136,7 +136,7 @@ void ObjectKinokoUd::calcOscillation() {
 /// @copydoc ObjectKinoko::ObjectKinoko(const System::MapdataGeoObj &)
 ObjectKinokoBend::ObjectKinokoBend(const System::MapdataGeoObj &params)
     : ObjectKinoko(params),
-      m_period(std::max<u16>(params.setting(2), 2)),
+      m_period(std::max<s16>(params.setting(2), 2)),
       m_amplitude(static_cast<f32>(params.setting(1)) * DEG2RAD),
       m_angFreq(F_TAU / static_cast<f32>(m_period)) {
     m_currentFrame = params.setting(3);

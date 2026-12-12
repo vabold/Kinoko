@@ -13,7 +13,7 @@ namespace Kinoko::Field {
 /// of managed objects in @ref ObjectDirector.
 ObjectHeyhoShip::ObjectHeyhoShip(const System::MapdataGeoObj &params)
     : ObjectProjectileLauncher(params),
-      m_yAmplitude(static_cast<f32>(static_cast<s16>(params.setting(1)))),
+      m_yAmplitude(static_cast<f32>(params.setting(1))),
       m_frame(0) {}
 
 /// @addr{0x806D2320}

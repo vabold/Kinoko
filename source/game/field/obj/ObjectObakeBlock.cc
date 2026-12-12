@@ -17,8 +17,7 @@ ObjectObakeBlock::ObjectObakeBlock(const System::MapdataGeoObj &params)
     : ObjectBase(params),
       m_initPos(params.pos()),
       m_fallState(FallState::Rest),
-      m_fallFrame(static_cast<s32>(
-              static_cast<s16>(params.setting(2)) + static_cast<s16>(params.setting(1)) * 60)) {
+      m_fallFrame(static_cast<s32>(params.setting(2) + params.setting(1) * 60)) {
     constexpr f32 FALL_LINEAR_SPEED = 1.0f;
     constexpr f32 FALL_ANGULAR_SPEED = 0.02f;
 

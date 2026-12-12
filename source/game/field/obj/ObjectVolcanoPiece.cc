@@ -20,13 +20,12 @@ namespace Kinoko::Field {
 ObjectVolcanoPiece::ObjectVolcanoPiece(const System::MapdataGeoObj &params)
     : ObjectKCL(params),
       m_initialPos(pos()),
-      m_restEndFrame(params.setting(1) * 60),
-      m_shakeEndFrame(m_restEndFrame + params.setting(2) * 60),
-      m_quakeEndFrame(m_shakeEndFrame + params.setting(7) + 1),
+      m_restEndFrame(static_cast<u32>(params.setting(1) * 60)),
+      m_shakeEndFrame(m_restEndFrame + static_cast<u32>(params.setting(2) * 60)),
+      m_quakeEndFrame(m_shakeEndFrame + static_cast<u32>(params.setting(7)) + 1),
       m_colMgrB(nullptr),
       m_colMgrC(nullptr) {
-    snprintf(m_modelName, sizeof(m_modelName), "VolcanoPiece%hd",
-            static_cast<s16>(params.setting(0)));
+    snprintf(m_modelName, sizeof(m_modelName), "VolcanoPiece%hd", params.setting(0));
 
     // OPT: The object's rotation never changes, so compute m_rtMat up front
     m_rtMat.makeRT(rot(), m_initialPos);

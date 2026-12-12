@@ -549,9 +549,9 @@ f32 ObjectEscalator::calcSpeed(s32 t) {
 /// @return An array containing the speeds of the escalator at each stage of its movement
 std::array<f32, 3> ObjectEscalator::InitSpeed(const System::MapdataGeoObj &params, bool reverse) {
     f32 sign = reverse ? -1.0f : 1.0f;
-    f32 speed1 = sign * (0.15f * static_cast<f32>(static_cast<s16>(params.setting(1))) / 100.0f);
-    f32 speed2 = sign * (0.15f * static_cast<f32>(static_cast<s16>(params.setting(3))) / 100.0f);
-    f32 speed3 = sign * (0.15f * static_cast<f32>(static_cast<s16>(params.setting(5))) / 100.0f);
+    f32 speed1 = sign * (0.15f * static_cast<f32>(params.setting(1)) / 100.0f);
+    f32 speed2 = sign * (0.15f * static_cast<f32>(params.setting(3)) / 100.0f);
+    f32 speed3 = sign * (0.15f * static_cast<f32>(params.setting(5)) / 100.0f);
 
     return {speed1, speed2, speed3};
 }

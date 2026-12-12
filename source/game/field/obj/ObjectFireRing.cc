@@ -14,8 +14,8 @@ namespace Kinoko::Field {
 /// axis of rotation for the fire ring and its initial tangent direction.
 ObjectFireRing::ObjectFireRing(const System::MapdataGeoObj &params)
     : ObjectCollidable(params),
-      m_fireballs(std::max<u32>(1, params.setting(0))),
-      m_angSpeed(static_cast<f32>(static_cast<s16>(params.setting(1)))),
+      m_fireballs(std::max<u32>(1, static_cast<u32>(params.setting(0)))),
+      m_angSpeed(static_cast<f32>(params.setting(1))),
       m_pulseAmplitude(0.1f * static_cast<f32>(params.setting(2))),
       m_phase(0.0f) {
     f32 distance = 100.0f * static_cast<f32>(params.setting(3));

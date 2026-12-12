@@ -14,10 +14,10 @@ namespace Kinoko::Field {
 /// axis of rotation for the firebar and its initial tangent direction.
 ObjectFirebar::ObjectFirebar(const System::MapdataGeoObj &params)
     : ObjectCollidable(params),
-      m_spokes(std::max<u32>(1, params.setting(3))),
-      m_angSpeed(static_cast<f32>(static_cast<s16>(params.setting(1)))),
-      m_fireballs(std::max<u32>(1, params.setting(0) * m_spokes)) {
-    const f32 ringSpacing = 100.0f * static_cast<f32>(static_cast<s16>(params.setting(2)));
+      m_spokes(std::max<u32>(1, static_cast<u32>(params.setting(3)))),
+      m_angSpeed(static_cast<f32>(params.setting(1))),
+      m_fireballs(std::max<u32>(1, static_cast<u32>(params.setting(0)) * m_spokes)) {
+    const f32 ringSpacing = 100.0f * static_cast<f32>(params.setting(2));
 
     for (size_t i = 0; i < m_fireballs.size(); ++i) {
         m_fireballs[i] = EGG::egg_new<ObjectFireball>(params);

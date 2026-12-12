@@ -15,13 +15,13 @@ namespace Kinoko::Field {
 ObjectCrane::ObjectCrane(const System::MapdataGeoObj &params)
     : ObjectKCL(params),
       m_initPos(pos()),
-      m_xPeriod(std::max<u16>(2, params.setting(1))),
-      m_yPeriod(std::max<u16>(2, params.setting(4))),
-      m_xAmplitude(params.setting(2)),
-      m_yAmplitude(params.setting(5)),
+      m_xPeriod(std::max<u16>(2, static_cast<u16>(params.setting(1)))),
+      m_yPeriod(std::max<u16>(2, static_cast<u16>(params.setting(4)))),
+      m_xAmplitude(static_cast<u16>(params.setting(2))),
+      m_yAmplitude(static_cast<u16>(params.setting(5))),
       m_xFreq(2.0f * F_PI / static_cast<f32>(m_xPeriod)),
       m_yFreq(2.0f * F_PI / static_cast<f32>(m_yPeriod)) {
-    m_xt = params.setting(3);
+    m_xt = static_cast<u16>(params.setting(3));
     m_yt = 0;
 }
 

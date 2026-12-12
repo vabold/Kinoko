@@ -21,7 +21,7 @@ ObjectVolcanoBall::ObjectVolcanoBall(f32 accel, f32 finalVelSq, f32 endPosY,
         const System::MapdataGeoObj &params, const EGG::Vector3f &vel)
     : ObjectCollidable(params),
       StateManager(this, STATE_ENTRIES),
-      m_burnDuration(params.setting(3)),
+      m_burnDuration(static_cast<u16>(params.setting(3))),
       m_accel(accel),
       m_finalVelSq(finalVelSq),
       m_endPosY(endPosY),

@@ -19,7 +19,7 @@ ObjectBird::ObjectBird(const System::MapdataGeoObj &params) : ObjectCollidable(p
     m_leader = EGG::egg_new<ObjectBirdLeader>(params, this);
     m_leader->load();
 
-    u32 count = params.setting(1);
+    u32 count = static_cast<u32>(params.setting(1));
     if (count == 0) {
         count = 5;
     }

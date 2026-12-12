@@ -18,7 +18,7 @@ ObjectWoodboxW::ObjectWoodboxW(const System::MapdataGeoObj &params)
 
     ObjectCollidable::init();
 
-    u16 boxCount = params.setting(6);
+    u16 boxCount = static_cast<u16>(params.setting(6));
 
     if (boxCount == 0) {
         boxCount = DEFAULT_BOX_COUNT;
@@ -43,7 +43,7 @@ ObjectWoodboxW::~ObjectWoodboxW() = default;
 /// m_nextBoxIdx to zero.
 void ObjectWoodboxW::init() {
     ASSERT(m_mapObj);
-    u32 startDelay = m_mapObj->setting(4);
+    u32 startDelay = static_cast<u32>(m_mapObj->setting(4));
     if (startDelay == 0) {
         startDelay = m_spawnInterval;
     }
