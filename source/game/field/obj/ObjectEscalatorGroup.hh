@@ -15,7 +15,6 @@ public:
     ~ObjectEscalatorGroup() override;
 
     void createCollision() override;
-    [[nodiscard]] LoadFlags loadFlags() const override;
     [[nodiscard]] const char *getResources() const override;
     [[nodiscard]] const char *getKclName() const override;
 

@@ -16,13 +16,6 @@ ObjectAurora::ObjectAurora(const System::MapdataGeoObj &params) : ObjectDrivable
 /// @brief Default virtual destructor
 ObjectAurora::~ObjectAurora() = default;
 
-/// @addr{0x807FB688}
-/// @copybrief ObjectBase::loadFlags()
-/// @return Returns @ref eLoadFlags::Calc, so that the object is calculated every frame.
-ObjectBase::LoadFlags ObjectAurora::loadFlags() const {
-    return LoadFlags(eLoadFlags::Calc);
-}
-
 /// @addr{0x807FB684}
 /// @copybrief ObjectBase::createCollision()
 /// @details This is a no-op as collision is handled in the collision check functions.

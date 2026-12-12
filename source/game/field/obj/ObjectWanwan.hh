@@ -14,7 +14,6 @@ public:
             const EGG::Vector3f &scale);
     ~ObjectWanwanPile() override;
 
-    [[nodiscard]] LoadFlags loadFlags() const override;
     [[nodiscard]] const char *getResources() const override;
     [[nodiscard]] const char *getKclName() const override;
 };

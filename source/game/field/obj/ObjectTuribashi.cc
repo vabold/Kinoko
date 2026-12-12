@@ -26,13 +26,6 @@ void ObjectTuribashi::createCollision() {}
 /// @details No-op because collision is handled entirely within the collision functions.
 void ObjectTuribashi::calcCollisionTransform() {}
 
-/// @addr{0x8080650C}
-/// @copybrief ObjectBase::loadFlags()
-/// @return Returns @ref eLoadFlags::Calc, so that the object is calculated every frame.
-ObjectBase::LoadFlags ObjectTuribashi::loadFlags() const {
-    return LoadFlags(eLoadFlags::Calc);
-}
-
 /// @addr{0x808064E8}
 /// @copybrief ObjectBase::getCollisionRadius()
 /// @return The collision radius of the swaying wooden bridge, calculated as the sum of @ref
