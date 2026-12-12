@@ -118,8 +118,8 @@ Context::~Context() {
 /// @brief Copy assignment operator
 /// @param rhs The context to copy
 /// @return A reference to this context
-/// @details Copies the used portion of `rhs`'s saved heap into this context's existing block.
 /// @pre Both contexts must have a saved heap
+/// @details Copies the used portion of `rhs`'s saved heap into this context's existing block.
 Context &Context::operator=(const Context &rhs) {
     if (*this == rhs) {
         return *this;

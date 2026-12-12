@@ -786,9 +786,9 @@ inline constexpr std::array<BaseAndDec32, 32> FRES_TABLE = {{
 /// @param root1 Set to the first root, if there is one
 /// @param root2 Set to the second root, if there are two
 /// @return The number of roots: 0, 1 or 2
+/// @pre `a` must not be zero
 /// @details A discriminant within `EPSILON` of zero counts as one root. The roots aren't sorted,
 /// and outputs for roots that weren't found are unchanged.
-/// @pre `a` must not be zero
 inline constexpr u32 FindRootsQuadratic(f32 a, f32 b, f32 c, f32 &root1, f32 &root2) {
     constexpr f32 EPSILON = 0.0002f;
 

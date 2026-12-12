@@ -74,9 +74,9 @@ template <typename T>
 using alloc_deque = std::deque<T, EGG::Allocator<T>>;
 
 /// @brief A contiguous storage container that manages the lifecycle of a buffer of a given size.
+/// @tparam T type contained within the buffer
 /// @details Similar to std::unique_ptr in that we guarantee memory safety, however owning_span
 /// points to a buffer rather than an object.
-/// @tparam T type contained within the buffer
 template <typename T>
 class owning_span {
 public:
@@ -243,11 +243,11 @@ private:
 };
 
 /// @brief Dynamically sized array that only allocates once.
+/// @tparam T The type of objects in the array.
 /// @details It's possible that only an upper bound is known for a given vector.
 /// However, in the event that there are more objects than expected, we want to error. Effectively,
 /// this behaves identically to <tt>std::vector<T, @ref EGG::Allocator<T>></tt> except that it
 /// cannot be later resized.
-/// @tparam T The type of objects in the array.
 template <typename T>
 class fixed_vector {
 public:

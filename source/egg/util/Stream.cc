@@ -242,9 +242,9 @@ const char *RamStream::read_string() {
 /// @brief Splits off the next bytes of the stream into their own stream
 /// @param size The number of bytes to split off
 /// @return A stream over the `size` bytes starting at the current index
+/// @pre There must be at least `size` bytes left in the stream
 /// @details Advances this stream's index past the split bytes. The new stream shares this stream's
 /// buffer, starts at index 0, and shares the same endianness as this stream.
-/// @pre There must be at least `size` bytes left in the stream
 RamStream RamStream::split(u32 size) {
     RamStream stream = RamStream(m_buffer + m_index, size);
     stream.m_endian = m_endian;

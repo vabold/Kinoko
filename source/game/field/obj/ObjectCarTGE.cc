@@ -220,8 +220,8 @@ ObjectBase::LoadFlags ObjectCarTGE::loadFlags() const {
 
 /// @addr{0x806D68B0}
 /// @copybrief ObjectBase::getResources()
-/// @details Returns the resource name of the car variant
 /// @return The resource name of the car variant, @ref m_carName
+/// @details Returns the resource name of the car variant
 const char *ObjectCarTGE::getResources() const {
     return m_carName;
 }

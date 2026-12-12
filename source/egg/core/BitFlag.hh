@@ -371,8 +371,8 @@ private:
     /// @brief Creates the mask for an enum value
     /// @param e The bit
     /// @return The mask
-    /// @details Matches the expression `(1 << e)`.
     /// @pre The underlying value of `e` must be less than @ref MAX_CAPACITY
+    /// @details Matches the expression `(1 << e)`.
     [[nodiscard]] constexpr T makeMask_(E e) const {
         ASSERT(static_cast<EI>(e) < MAX_CAPACITY);
         return static_cast<T>(1) << static_cast<T>(e);
@@ -557,8 +557,8 @@ private:
     /// @brief Gets the word that holds the bit for an enum value, and the bit's mask within it
     /// @param e The bit
     /// @return A copy of the word, and the mask
-    /// @details The mask matches the expression `(1 << (e % C))`.
     /// @pre The underlying value of `e` must be less than `N`
+    /// @details The mask matches the expression `(1 << (e % C))`.
     [[nodiscard]] constexpr std::pair<T, T> makeMask_(E e) const {
         EI ei = static_cast<EI>(e);
         ASSERT(ei < N);
@@ -568,8 +568,8 @@ private:
     /// @brief Gets the word that holds the bit for an enum value, and the bit's mask within it
     /// @param e The bit
     /// @return A reference to the word, and the mask
-    /// @details The mask matches the expression `(1 << (e % C))`.
     /// @pre The underlying value of `e` must be less than `N`
+    /// @details The mask matches the expression `(1 << (e % C))`.
     [[nodiscard]] constexpr std::pair<T &, T> makeMask_(E e) {
         EI ei = static_cast<EI>(e);
         ASSERT(ei < N);

@@ -230,8 +230,8 @@ void RaceManager::Player::calc() {
 /// @brief Gets the lap split, which is the difference between the given lap and the previous one
 /// @param lap One-indexed lap
 /// @return The split timer, or `Timer(65535, 0, 0)` if either lap timer is invalid
-/// @details Lap 1 (or 0) returns the first lap timer.
 /// @pre `lap` must be at most the number of lap timers (3)
+/// @details Lap 1 (or 0) returns the first lap timer.
 Timer RaceManager::Player::getLapSplit(size_t lap) const {
     ASSERT(lap <= m_lapTimers.size());
 
