@@ -28,7 +28,8 @@ ObjectWLWallGC::ObjectWLWallGC(const System::MapdataGeoObj &params)
     : ObjectKCL(params),
       m_rate(static_cast<u32>(params.setting(2))),
       m_extendedDuration(static_cast<s32>(params.setting(1))),
-      m_moveDuration(m_rate == 0 ? -1 : params.setting(3) / m_rate),
+      m_moveDuration(
+              m_rate == 0 ? -1 : static_cast<s32>(static_cast<u32>(params.setting(3)) / m_rate)),
       m_startFrame(static_cast<s32>(params.setting(4))),
       m_hiddenDuration(m_rate == 0 ? -1 : params.setting(0)),
       m_extendedFrame(m_rate == 0 ? -1 : m_hiddenDuration + m_moveDuration),

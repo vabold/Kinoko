@@ -131,7 +131,7 @@ void ObjectCarTGE::init() {
     constexpr f32 HIT_ANGLE_NORMAL = 40.0f;
 
     ASSERT(m_mapObj);
-    u16 idx = m_mapObj->setting(0);
+    u16 idx = static_cast<u16>(m_mapObj->setting(0));
     m_railInterpolator->init(0.0f, idx);
 
     auto *rail = RailManager::Instance()->rail(m_mapObj->pathId());

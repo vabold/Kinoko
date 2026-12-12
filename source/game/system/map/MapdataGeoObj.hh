@@ -16,7 +16,7 @@ public:
         EGG::Vector3f rotation; ///< The rotation of the object
         EGG::Vector3f scale;    ///< The scale of the object
         s16 pathId;             ///< The @ref Field::Rail ID of the object, if any
-        u16 settings[8];        ///< The settings of the object
+        s16 settings[8];        ///< The settings of the object
         u16 presenceFlag; ///< Controls whether the object is loaded depending on number of players
     };
 
@@ -61,7 +61,7 @@ public:
     /// @param idx The index of the setting to retrieve
     /// @return The setting of the object at the specified index
     /// @pre `idx` is less than the number of settings (8).
-    [[nodiscard]] u16 setting(size_t idx) const {
+    [[nodiscard]] s16 setting(size_t idx) const {
         ASSERT(idx < m_settings.size());
         return m_settings[idx];
     }
@@ -81,7 +81,7 @@ private:
     EGG::Vector3f m_rot;                           ///< The rotation of the object
     EGG::Vector3f m_scale;                         ///< The scale of the object
     s16 m_pathId;                  ///< The @ref Field::Rail ID of the object, if any
-    std::array<u16, 8> m_settings; ///< The settings of the object
+    std::array<s16, 8> m_settings; ///< The settings of the object
     u16 m_presenceFlag; ///< Controls whether the object is loaded depending on number of players
 };
 

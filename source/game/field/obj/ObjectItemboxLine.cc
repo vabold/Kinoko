@@ -22,7 +22,7 @@ ObjectItemboxLine::ObjectItemboxLine(const System::MapdataGeoObj &params)
     auto *senko = EGG::egg_new<ObjectPressSenko>(params);
     senko->load();
 
-    u32 pressCount = params.setting(6);
+    u32 pressCount = static_cast<u32>(params.setting(6));
     if (pressCount == 0) {
         pressCount = DEFAULT_PRESS_COUNT;
     }

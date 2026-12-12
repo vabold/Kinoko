@@ -20,7 +20,7 @@ ObjectSandcone::ObjectSandcone(const System::MapdataGeoObj &params)
     : ObjectKCL(params),
       m_flowRate(static_cast<f32>(params.setting(0)) / 100.0f),
       m_finalHeightDelta(static_cast<f32>(params.setting(1))),
-      m_startFrame(params.setting(2)),
+      m_startFrame(static_cast<u16>(params.setting(2))),
       m_duration(static_cast<u16>(m_finalHeightDelta / m_flowRate)),
       m_initMat(initMat()),
       m_finalPos(pos() + EGG::Vector3f::ey * (static_cast<f32>(m_duration) * m_flowRate)) {}

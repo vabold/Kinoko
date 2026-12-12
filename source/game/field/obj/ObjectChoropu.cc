@@ -27,8 +27,8 @@ namespace Kinoko::Field {
 ObjectChoropu::ObjectChoropu(const System::MapdataGeoObj &params)
     : ObjectCollidable(params),
       StateManager(this, STATE_ENTRIES),
-      m_startFrameOffset(static_cast<s16>(params.setting(1))),
-      m_idleDuration(params.setting(0)),
+      m_startFrameOffset(params.setting(1)),
+      m_idleDuration(static_cast<u16>(params.setting(0))),
       m_isStationary(strcmp(getName(), "choropu") != 0) {
     constexpr f32 MAX_SPEED = 20.0f;
 

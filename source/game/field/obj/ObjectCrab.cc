@@ -14,7 +14,7 @@ namespace Kinoko::Field {
 /// param setting 2 is non-zero. Finally, initializes @ref m_introCalc to `false`.
 ObjectCrab::ObjectCrab(const System::MapdataGeoObj &params)
     : ObjectCollidable(params),
-      m_vel(static_cast<f32>(static_cast<s16>(params.setting(0)))),
+      m_vel(static_cast<f32>(params.setting(0))),
       m_backwards(!!params.setting(1)),
       m_introCalc(false) {}
 

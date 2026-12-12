@@ -133,7 +133,7 @@ bool ObjectPropeller::checkCollision(ObjectCollisionBase *lhs, EGG::Vector3f &di
 /// param setting 2 is set to `1`.
 void ObjectPropeller::initAngVel() {
     ASSERT(m_mapObj);
-    m_angVel = static_cast<f32>(static_cast<s16>(m_mapObj->setting(0)));
+    m_angVel = static_cast<f32>(m_mapObj->setting(0));
     if (m_mapObj->setting(1) == 1) {
         m_angVel = -m_angVel;
     }

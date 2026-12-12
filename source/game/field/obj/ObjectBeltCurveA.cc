@@ -13,8 +13,8 @@ namespace Kinoko::Field {
 ObjectBeltCurveA::ObjectBeltCurveA(const System::MapdataGeoObj &params)
     : ObjectBelt(params),
       m_startForward(params.setting(1) == 1),
-      m_dirChange1Frame(params.setting(2) * 60),
-      m_dirChange2Frame(params.setting(3) * 60) {}
+      m_dirChange1Frame(static_cast<u16>(params.setting(2) * 60)),
+      m_dirChange2Frame(static_cast<u16>(params.setting(3) * 60)) {}
 
 /// @addr{0x807FD7BC}
 /// @brief Default virtual destructor

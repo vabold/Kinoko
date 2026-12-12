@@ -15,8 +15,8 @@ namespace Kinoko::Field {
 ObjectFireSnakeV::ObjectFireSnakeV(const System::MapdataGeoObj &params)
     : StateManager(this, STATE_ENTRIES),
       ObjectFireSnake(params),
-      m_delayFrame(params.setting(0)),
-      m_cycleDuration(params.setting(1)),
+      m_delayFrame(static_cast<u16>(params.setting(0))),
+      m_cycleDuration(static_cast<u16>(params.setting(1))),
       m_distFromPipe(static_cast<f32>(params.setting(2))),
       m_fallSpeed(m_distFromPipe / SPAWN_FALL_DURATION) {
     m_spawnPos = pos();

@@ -63,9 +63,9 @@ ObjectWanwan::ObjectWanwan(const System::MapdataGeoObj &params)
       m_pitch(0.0f),
       m_chainLength(static_cast<f32>(params.setting(0))),
       m_attackDistance(4800.0f + static_cast<f32>(params.setting(2))),
-      m_attackCenterX(10.0f * static_cast<f32>(static_cast<s16>(params.setting(3)))),
-      m_attackCenterZ(10.0f * static_cast<f32>(static_cast<s16>(params.setting(4)))),
-      m_wanderDuration(initWanderDuration(params.setting(5))),
+      m_attackCenterX(10.0f * static_cast<f32>(params.setting(3))),
+      m_attackCenterZ(10.0f * static_cast<f32>(params.setting(4))),
+      m_wanderDuration(initWanderDuration(static_cast<u32>(params.setting(5)))),
       m_attackArc(initAttackArc(static_cast<f32>(params.setting(6)))),
       m_chainAttachMat(EGG::Matrix34f::ident) {
     constexpr EGG::Vector3f ANCHOR_OFFSET = EGG::Vector3f(0.0f, 20.0f, 0.0f);

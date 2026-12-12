@@ -41,7 +41,7 @@ ObjectFireSnake::ObjectFireSnake(const System::MapdataGeoObj &params)
     : StateManager(this, STATE_ENTRIES),
       ObjectProjectile(params),
       m_initPos(params.pos()),
-      m_maxAge(static_cast<s16>(params.setting(1))) {
+      m_maxAge(params.setting(1)) {
     if (ObjectDirector::Instance()->managedObjects().size() > 0) {
         registerManagedObject();
     }
