@@ -101,8 +101,8 @@ ObjectBase::LoadFlags ObjectFlamePoleV::loadFlags() const {
 
 /// @addr{0x806C488C}
 /// @copybrief ObjectBase::getResources()
-/// @details Returns the resource name for the vertical flame pole.
 /// @return The resource name for the vertical flame pole, `FlamePole_v`.
+/// @details Returns the resource name for the vertical flame pole.
 const char *ObjectFlamePoleV::getResources() const {
     return "FlamePole_v";
 }

@@ -29,10 +29,10 @@ namespace Kinoko::EGG::Decomp {
 /// @param src Pointer to the compressed data, starting at the Yaz0 header
 /// @param dst The buffer to decompress into, at least @ref GetExpandSize() bytes long
 /// @return The decompressed size
+/// @pre `src` must be Yaz0-compressed
 /// @note Kinoko panics if it encounters RLE compressed data such that the run length or starting
 /// index is malformed (reading before the start of the output or writing past the decompressed
 /// size). The base game doesn't check this.
-/// @pre `src` must be Yaz0-compressed
 inline s32 DecodeSZS(const u8 *src, u8 *dst) {
     s32 expandSize = GetExpandSize(src);
     s32 srcIdx = 0x10;

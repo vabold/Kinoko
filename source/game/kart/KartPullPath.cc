@@ -23,11 +23,11 @@ KartPullPathTracker::~KartPullPathTracker() = default;
 
 /// @brief Calls into the appropriate tracker type's calc function to find the current segment
 /// of the pull path
+/// @pre Requires that @ref setPointInfo() has been called to initialize @ref m_pointInfo.
 /// @details If this is a @ref Type::Global tracker, calls @ref calcTrackerGlobal() to perform
 /// an exhaustive round-robin scan of all points in the pull path. Otherwise if this is a @ref
 /// Type::Regional tracker, calls @ref calcTrackerRegional() to check the current, next, and
 /// previous segments.
-/// @pre Requires that @ref setPointInfo() has been called to initialize @ref m_pointInfo.
 void KartPullPathTracker::calc() {
     ASSERT(m_pointInfo);
     if (m_type == Type::Global) {
@@ -211,9 +211,9 @@ void KartPullPath::reset() {
 /// @addr{0x80594134}
 /// @brief Every frame, updates the @ref KartPullPathTracker objects to find the current segment
 /// of the pull path
+/// @pre If there is an active pull path area, requires that @ref m_pointInfo is valid.
 /// @details If there is no active pull path area, it bails out. Otherwise, as long as the pull
 /// path area has more than 2 points, calls @ref calcTrackers() to update the trackers.
-/// @pre If there is an active pull path area, requires that @ref m_pointInfo is valid.
 void KartPullPath::calc() {
     if (calcArea()) {
         ASSERT(m_pointInfo);

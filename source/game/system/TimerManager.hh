@@ -172,9 +172,9 @@ public:
 
     /// @brief Computes the current race timer
     /// @return A @ref Timer storing the current race time
+    /// @pre @ref m_frameCounter must be greater than zero
     /// @details The game runs at 59.94 frames per second, and the timer reflects frame
     /// `m_frameCounter - 1`.
-    /// @pre @ref m_frameCounter must be greater than zero
     [[nodiscard]] Timer currentTimer() const {
         u32 minutesMs = CalcTotalMs(m_frameCounter - 1);
         u16 minutes = CalcMinutes(minutesMs);

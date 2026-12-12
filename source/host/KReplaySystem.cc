@@ -13,9 +13,9 @@
 namespace Kinoko {
 
 /// @brief Initializes the system
+/// @pre A ghost must have been loaded by @ref parseOptions()
 /// @details Creates the scene manager, registers @ref OnInit() as the race config's init callback,
 /// clears `results.txt`, and changes to the root scene.
-/// @pre A ghost must have been loaded by @ref parseOptions()
 void KReplaySystem::init() {
     ASSERT(m_currentGhostFileName);
     ASSERT(m_currentRawGhost);

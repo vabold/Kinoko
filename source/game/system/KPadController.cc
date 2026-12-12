@@ -202,23 +202,23 @@ bool KPadHostController::setInputs(u16 buttons, f32 stickX, f32 stickY, Trick tr
 }
 
 /// @brief Sets the inputs of the controller
-/// @details A different name is specified to avoid any ambiguity with the parameters.
 /// @param buttons The button inputs
 /// @param stickXRaw The 7-centered raw stick input on the X axis
 /// @param stickYRaw The 7-centered raw stick input on the Y axis
 /// @param trick The trick input
 /// @return `true` if the input state is valid, `false` otherwise
+/// @details A different name is specified to avoid any ambiguity with the parameters.
 bool KPadHostController::setInputsRawStick(u16 buttons, u8 stickXRaw, u8 stickYRaw, Trick trick) {
     return setInputs(buttons, RawStickToState(stickXRaw), RawStickToState(stickYRaw), trick);
 }
 
 /// @brief Sets the inputs of the controller
-/// @details A different name is specified to avoid any ambiguity with the parameters.
 /// @param buttons The button inputs
 /// @param stickXRaw The 0-centered raw stick input on the X axis
 /// @param stickYRaw The 0-centered raw stick input on the Y axis
 /// @param trick The trick input
 /// @return `true` if the input state is valid, `false` otherwise
+/// @details A different name is specified to avoid any ambiguity with the parameters.
 bool KPadHostController::setInputsRawStickZeroCenter(u16 buttons, s8 stickXRaw, s8 stickYRaw,
         Trick trick) {
     return setInputsRawStick(buttons, stickXRaw + 7, stickYRaw + 7, trick);

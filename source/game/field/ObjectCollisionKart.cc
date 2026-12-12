@@ -45,11 +45,11 @@ void ObjectCollisionKart::init(u32 idx) {
 /// @param mat The pose of the @ref Kart::KartObject
 /// @param v The velocity vector of the @ref Kart::KartObject
 /// @return The number of object collisions detected
+/// @pre Requires that @ref BoxColManager::search() has been called prior to invoking this function.
 /// @details If there is no @ref m_hull or no nearby objects, early returns `0`. Re-orientates and
 /// rescales the convex hull based on `mat` and the kart's scale. Sets the hull's bounding radius
 /// based on the kart's current scale. Finally, dispatches to @ref
 /// ObjectDirector::checkKartObjectCollision() to check for collisions.
-/// @pre Requires that @ref BoxColManager::search() has been called prior to invoking this function.
 size_t ObjectCollisionKart::checkCollision(const EGG::Matrix34f &mat, const EGG::Vector3f &v) {
     if (!m_hull) {
         return 0;

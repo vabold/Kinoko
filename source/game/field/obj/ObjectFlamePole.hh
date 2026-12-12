@@ -46,8 +46,8 @@ public:
     }
 
     /// @copybrief ObjectBase::getResources()
-    /// @details Returns the resource name for the flame pole.
     /// @return The resource name for the flame pole, `FlamePole`.
+    /// @details Returns the resource name for the flame pole.
     [[nodiscard]] const char *getResources() const override {
         return "FlamePole";
     }
