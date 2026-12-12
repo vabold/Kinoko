@@ -185,13 +185,13 @@ public:
     /// reference up vector from an existing coordinate system is provided. Columns 0, 1 and 2
     /// become the right, up and forward axes. The translation is unchanged.
     constexpr void makeOrthonormalBasis(const Vector3f &forward, const Vector3f &up) {
-        Vector3f x = up.cross(forward);
-        x.normalise();
-        Vector3f y = forward.cross(x);
-        y.normalise();
+        Vector3f right = up.cross(forward);
+        right.normalise();
+        Vector3f localUp = forward.cross(right);
+        localUp.normalise();
 
-        setBase(0, x);
-        setBase(1, y);
+        setBase(0, right);
+        setBase(1, localUp);
         setBase(2, forward);
     }
 
@@ -332,18 +332,18 @@ public:
     [[nodiscard]] constexpr Vector3f calcRPY() const {
         constexpr f32 GIMBAL_LOCK_THRESHOLD = 0.999999f;
 
-        EGG::Vector3f xAxisBasis = base(0);
-        f32 absZ = EGG::Mathf::abs(xAxisBasis.z);
+        EGG::Vector3f right = base(0);
+        f32 absZ = EGG::Mathf::abs(right.z);
 
         if (absZ > GIMBAL_LOCK_THRESHOLD) {
-            f32 y = xAxisBasis.z / absZ * -HALF_PI;
-            f32 z = EGG::Mathf::atan2(-mtx[0][1], -xAxisBasis.z * mtx[0][2]);
+            f32 y = right.z / absZ * -HALF_PI;
+            f32 z = EGG::Mathf::atan2(-mtx[0][1], -right.z * mtx[0][2]);
             return EGG::Vector3f(0.0f, y, z);
         }
 
         f32 x = EGG::Mathf::atan2(mtx[2][1], mtx[2][2]);
-        f32 y = EGG::Mathf::asin(-xAxisBasis.z);
-        f32 z = EGG::Mathf::atan2(xAxisBasis.y, xAxisBasis.x);
+        f32 y = EGG::Mathf::asin(-right.z);
+        f32 z = EGG::Mathf::atan2(right.y, right.x);
 
         return EGG::Vector3f(x, y, z);
     }

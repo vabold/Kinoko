@@ -131,17 +131,17 @@ void ObjectPoihana::calcUp(f32 t) {
 /// @details Forms an orthonormal basis from the up and forward vectors, and updates the current
 /// transformation matrix accordingly.
 void ObjectPoihana::calcOrthonormalBasis() {
-    EGG::Vector3f side = m_up.cross(m_forward);
-    side.normalise2();
+    EGG::Vector3f right = m_up.cross(m_forward);
+    right.normalise2();
 
-    if (side.squaredLength() <= std::numeric_limits<f32>::epsilon()) {
-        side = EGG::Vector3f::ex;
+    if (right.squaredLength() <= std::numeric_limits<f32>::epsilon()) {
+        right = EGG::Vector3f::ex;
     }
 
-    EGG::Vector3f forward = side.cross(m_up);
+    EGG::Vector3f forward = right.cross(m_up);
     forward.normalise2();
 
-    m_workMat.setBase(0, side);
+    m_workMat.setBase(0, right);
     m_workMat.setBase(1, m_up);
     m_workMat.setBase(2, forward);
 }

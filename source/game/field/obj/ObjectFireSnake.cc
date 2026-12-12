@@ -72,7 +72,7 @@ void ObjectFireSnake::init() {
     m_spawnPos.setZero();
 
     calcTransform();
-    m_initRot = transform().base(0);
+    m_initDir = transform().base(0);
     m_bounceDir = transform().base(0);
 }
 
@@ -160,7 +160,7 @@ void ObjectFireSnake::enterHighBounce() {
     m_trajectoryPos = m_initPos;
     setPos(m_initPos);
     f32 rand = System::RaceManager::Instance()->random().getF32();
-    m_bounceDir = rand >= 0.5f ? m_initRot : -m_initRot;
+    m_bounceDir = rand >= 0.5f ? m_initDir : -m_initDir;
     m_age = 0;
 }
 
@@ -186,7 +186,7 @@ void ObjectFireSnake::enterRest() {
             angle += 180.0f;
         }
 
-        m_bounceDir = RotateXZByYaw(angle * DEG2RAD, m_initRot);
+        m_bounceDir = RotateXZByYaw(angle * DEG2RAD, m_initDir);
     }
 }
 
