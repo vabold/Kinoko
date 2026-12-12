@@ -49,7 +49,7 @@ protected:
 
     EGG::Vector3f m_spawnPos;      ///< Starting position when a fire snake begins falling
     EGG::Vector3f m_initPos;       ///< Landing position after spawning
-    EGG::Vector3f m_initRot;       ///< Initial rotation
+    EGG::Vector3f m_initDir;       ///< Initial direction, the right axis of the spawn transform
     EGG::Vector3f m_trajectoryPos; ///< True position used for physics, not affected by spiral fall
     EGG::Vector3f m_bounceDir;     ///< Direction of current bounce
     u16 m_age;                     ///< How long the firesnake has been spawned

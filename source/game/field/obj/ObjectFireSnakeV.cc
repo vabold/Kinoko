@@ -23,8 +23,8 @@ ObjectFireSnakeV::ObjectFireSnakeV(const System::MapdataGeoObj &params)
 
     calcTransform();
 
-    m_initRot = transform().base(0);
-    m_initPos = m_spawnPos + m_initRot * m_distFromPipe;
+    m_initDir = transform().base(0);
+    m_initPos = m_spawnPos + m_initDir * m_distFromPipe;
 }
 
 /// @addr{0x806C3548}
@@ -36,13 +36,13 @@ ObjectFireSnakeV::~ObjectFireSnakeV() = default;
 /// @details The fire snake starts despawned. Even though @ref m_nextStateId is set to the
 /// falling state, the state machine will not actually run in @ref calcSub() until @ref
 /// m_delayFrame frames have elapsed. Sets @ref m_trajectoryPos to the fire snake's spawn
-/// position and sets @ref m_bounceDir to @ref m_initRot.
+/// position and sets @ref m_bounceDir to @ref m_initDir.
 void ObjectFireSnakeV::init() {
     m_nextStateId = 1;
     ObjectFireSnake::enterDespawned();
 
     m_trajectoryPos = m_spawnPos;
-    m_bounceDir = m_initRot;
+    m_bounceDir = m_initDir;
 }
 
 /// @addr{0x806C2D54}
@@ -107,8 +107,8 @@ void ObjectFireSnakeV::enterFalling() {
 
     m_age = 0;
     m_trajectoryPos = m_spawnPos;
-    m_bounceDir = m_initRot;
-    m_initPos = m_spawnPos + m_initRot * m_distFromPipe;
+    m_bounceDir = m_initDir;
+    m_initPos = m_spawnPos + m_initDir * m_distFromPipe;
 }
 
 /// @brief Runs once after landing from a jump

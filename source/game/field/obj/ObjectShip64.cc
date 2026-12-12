@@ -60,13 +60,12 @@ void ObjectShip64::createCollision() {
 void ObjectShip64::calcCollisionTransform() {
     ObjectCollidable::calcCollisionTransform();
     calcTransform();
+
     EGG::Matrix34f mat = transform();
+    EGG::Vector3f right = mat.base(0);
+    right.normalise();
 
-    EGG::Vector3f v;
-    v = mat.base(0);
-    v.normalise();
-
-    mat.setAxisRotation(HALF_PI, v);
+    mat.setAxisRotation(HALF_PI, right);
     mat.setBase(3, pos());
     m_paddleWheelCollision->transform(mat, scale());
 }

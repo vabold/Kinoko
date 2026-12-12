@@ -345,12 +345,12 @@ void ObjectBase::resolvePendingRotation() {
 /// @param tangent The tangent vector to align the matrix with
 void ObjectBase::SetRotTangentHorizontal(EGG::Matrix34f &mat, const EGG::Vector3f &up,
         const EGG::Vector3f &tangent) {
-    EGG::Vector3f vec = tangent - up * tangent.dot(up);
-    vec.normalise2();
+    EGG::Vector3f forward = tangent - up * tangent.dot(up);
+    forward.normalise2();
 
-    mat.setBase(0, up.cross(vec));
+    mat.setBase(0, up.cross(forward));
     mat.setBase(1, up);
-    mat.setBase(2, vec);
+    mat.setBase(2, forward);
 }
 
 /// @addr{0x806B38A8}
@@ -394,23 +394,23 @@ EGG::Vector3f ObjectBase::RotateAxisAngle(f32 angle, const EGG::Vector3f &axis,
 /// @param v The vector to construct the orthonormal basis from
 /// @return The resulting orthonormal basis as a matrix
 EGG::Matrix34f ObjectBase::OrthonormalBasis(const EGG::Vector3f &v) {
-    EGG::Vector3f z = v;
+    EGG::Vector3f forward = v;
 
-    if (EGG::Mathf::abs(z.y) < 0.001f) {
-        z.y = 0.001f;
+    if (EGG::Mathf::abs(forward.y) < 0.001f) {
+        forward.y = 0.001f;
     }
 
     EGG::Vector3f h = EGG::Vector3f(v.x, 0.0f, v.z);
     h.normalise2();
 
-    EGG::Vector3f x = (z.y > 0.0f) ? -h.cross(z) : h.cross(z);
-    x.normalise2();
+    EGG::Vector3f right = (forward.y > 0.0f) ? -h.cross(forward) : h.cross(forward);
+    right.normalise2();
 
     EGG::Matrix34f mat;
     mat.setBase(3, EGG::Vector3f::zero);
-    mat.setBase(0, x);
-    mat.setBase(1, z.cross(x));
-    mat.setBase(2, z);
+    mat.setBase(0, right);
+    mat.setBase(1, forward.cross(right));
+    mat.setBase(2, forward);
 
     return mat;
 }

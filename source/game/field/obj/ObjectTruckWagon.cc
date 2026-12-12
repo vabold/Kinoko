@@ -235,10 +235,10 @@ void ObjectTruckWagonCart::calcSuspended() {
 
     m_up.normalise2();
     m_tangent.normalise2();
-    EGG::Vector3f cross = m_up.cross(m_tangent);
-    cross.normalise2();
+    EGG::Vector3f right = m_up.cross(m_tangent);
+    right.normalise2();
 
-    mat.setBase(0, cross);
+    mat.setBase(0, right);
     mat.setBase(1, m_up);
     mat.setBase(2, m_tangent);
 

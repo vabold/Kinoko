@@ -301,14 +301,15 @@ Kart::Reaction ObjectCarTGE::onCollision(Kart::KartObject *kartObj, Kart::Reacti
     if (reactionOnKart != Kart::Reaction::None && reactionOnKart != Kart::Reaction::Wall) {
         m_squashed = true;
         calcTransform();
-        EGG::Vector3f v2 = transform().base(2);
-        v2.y = 0.0f;
-        v2.normalise2();
+        EGG::Vector3f forwardXZ = transform().base(2);
+        forwardXZ.y = 0.0f;
+        forwardXZ.normalise2();
         EGG::Vector3f posDelta = kartObj->pos() - pos();
         posDelta.y = 0.0f;
         posDelta.normalise2();
 
-        if (v2.dot(posDelta) < EGG::Mathf::CosFIdx(0.7111111f * m_hitAngle) && !m_hasAuxCollision) {
+        if (forwardXZ.dot(posDelta) < EGG::Mathf::CosFIdx(DEG2FIDX * m_hitAngle) &&
+                !m_hasAuxCollision) {
             reactionOnKart = Kart::Reaction::Sideways;
         }
 

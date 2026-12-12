@@ -702,9 +702,9 @@ void ObjectWanwan::calcChainAttachPos(EGG::Matrix34f mat) {
     EGG::Vector3f pos = mat.base(3);
     pos -= mat.base(2) * NECK_OFFSET * scale().x;
 
-    EGG::Vector3f backOffset = mat.base(2) * CHAIN_BACK_OFFSET * scale().x;
+    EGG::Vector3f forwardOffset = mat.base(2) * CHAIN_BACK_OFFSET * scale().x;
     EGG::Vector3f verticalOffset = mat.base(1) * CHAIN_UP_OFFSET * scale().x;
-    m_chainAttachPos = pos - backOffset + verticalOffset;
+    m_chainAttachPos = pos - forwardOffset + verticalOffset;
 }
 
 /// @addr{0x806B38A8}
