@@ -12,7 +12,6 @@ public:
     ObjectAurora(const System::MapdataGeoObj &params);
     ~ObjectAurora() override;
 
-    [[nodiscard]] LoadFlags loadFlags() const override;
     void createCollision() override;
     void calcCollisionTransform() override;
     [[nodiscard]] f32 getCollisionRadius() const override;

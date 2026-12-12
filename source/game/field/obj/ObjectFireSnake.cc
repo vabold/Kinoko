@@ -19,9 +19,12 @@ ObjectFireSnakeKid::~ObjectFireSnakeKid() = default;
 
 /// @addr{0x806C2B60}
 /// @copybrief ObjectBase::loadFlags()
-/// @return Returns @ref eLoadFlags::Calc, so that the object is calculated every frame.
+/// @return Returns @ref eLoadFlags::AlwaysRecalc
+/// @details OPT: The base game returns @ref eLoadFlags::Calc, but the object has no per-frame
+/// calculations, so it is left out of the calc list. Its parent moves it, so it still needs
+/// @ref eLoadFlags::AlwaysRecalc to keep its @ref BoxColUnit up to date.
 ObjectBase::LoadFlags ObjectFireSnakeKid::loadFlags() const {
-    return LoadFlags(eLoadFlags::Calc);
+    return LoadFlags(eLoadFlags::AlwaysRecalc);
 }
 
 /// @addr{0x806C0F30}

@@ -26,13 +26,6 @@ ObjectWanwanPile::ObjectWanwanPile(const EGG::Vector3f &pos, const EGG::Vector3f
 /// @brief Default virtual destructor
 ObjectWanwanPile::~ObjectWanwanPile() = default;
 
-/// @addr{0x806E9560}
-/// @copybrief ObjectBase::loadFlags()
-/// @return Returns @ref eLoadFlags::Calc, so that the object is calculated every frame
-ObjectBase::LoadFlags ObjectWanwanPile::loadFlags() const {
-    return LoadFlags(eLoadFlags::Calc);
-}
-
 /// @addr{0x806E9554}
 /// @copybrief ObjectBase::getResources()
 /// @return The resource name for the Chain Chomp, `wanwan`

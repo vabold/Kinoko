@@ -18,13 +18,6 @@ ObjectBelt::ObjectBelt(const System::MapdataGeoObj &params)
 /// @brief Default virtual destructor
 ObjectBelt::~ObjectBelt() = default;
 
-/// @addr{0x807FD79C}
-/// @copybrief ObjectBase::loadFlags()
-/// @return Returns @ref eLoadFlags::Calc, so that the object is calculated every frame.
-ObjectBase::LoadFlags ObjectBelt::loadFlags() const {
-    return LoadFlags(eLoadFlags::Calc);
-}
-
 /// @addr{0x807FD798}
 /// @copybrief ObjectBase::createCollision()
 /// @details No-op because collision is managed entirely by the collision functions.

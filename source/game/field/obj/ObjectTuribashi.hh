@@ -20,7 +20,6 @@ public:
 
     void createCollision() override;
     void calcCollisionTransform() override;
-    [[nodiscard]] LoadFlags loadFlags() const override;
     [[nodiscard]] f32 getCollisionRadius() const override;
 
     /// @beginPublicColCheckFuncs

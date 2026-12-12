@@ -44,13 +44,6 @@ ObjectEscalatorGroup::~ObjectEscalatorGroup() = default;
 /// corresponding kcl (`monte_a`) doesn't have any primitive collision.
 void ObjectEscalatorGroup::createCollision() {}
 
-/// @addr{0x80802D18}
-/// @copybrief ObjectBase::loadFlags()
-/// @return Returns @ref eLoadFlags::Calc, so that the object is calculated every frame.
-ObjectBase::LoadFlags ObjectEscalatorGroup::loadFlags() const {
-    return LoadFlags(eLoadFlags::Calc);
-}
-
 /// @addr{0x80802D00}
 /// @copybrief ObjectBase::getResources()
 /// @return The resource name for the dancing Piantas between the escalators (`monte_a`).

@@ -401,9 +401,12 @@ ObjectChoropuGround::~ObjectChoropuGround() = default;
 
 /// @addr{0x806BBEB0}
 /// @copybrief ObjectBase::loadFlags()
-/// @return Returns @ref eLoadFlags::Calc, so that the object is calculated every frame.
+/// @return Returns @ref eLoadFlags::AlwaysRecalc
+/// @details OPT: The base game returns @ref eLoadFlags::Calc, but the object has no per-frame
+/// calculations, so it is left out of the calc list. Its parent moves it, so it still needs
+/// @ref eLoadFlags::AlwaysRecalc to keep its @ref BoxColUnit up to date.
 ObjectBase::LoadFlags ObjectChoropuGround::loadFlags() const {
-    return LoadFlags(eLoadFlags::Calc);
+    return LoadFlags(eLoadFlags::AlwaysRecalc);
 }
 
 /// @addr{0x806B9164}
@@ -472,9 +475,12 @@ const char *ObjectChoropuHoll::getName() const {
 
 /// @addr{0x806BBE64}
 /// @copybrief ObjectBase::loadFlags()
-/// @return Returns @ref eLoadFlags::Calc, so that the object is calculated every frame.
+/// @return Returns @ref eLoadFlags::AlwaysRecalc
+/// @details OPT: The base game returns @ref eLoadFlags::Calc, but the object has no per-frame
+/// calculations, so it is left out of the calc list. Its parent moves it, so it still needs
+/// @ref eLoadFlags::AlwaysRecalc to keep its @ref BoxColUnit up to date.
 ObjectBase::LoadFlags ObjectChoropuHoll::loadFlags() const {
-    return LoadFlags(eLoadFlags::Calc);
+    return LoadFlags(eLoadFlags::AlwaysRecalc);
 }
 
 /// @addr{0x806BBE58}

@@ -12,7 +12,6 @@ public:
     ObjectAmi(const System::MapdataGeoObj &params);
     ~ObjectAmi() override;
 
-    [[nodiscard]] LoadFlags loadFlags() const override;
     void createCollision() override;
     void calcCollisionTransform() override;
     [[nodiscard]] f32 getCollisionRadius() const override;

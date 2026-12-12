@@ -15,13 +15,6 @@ ObjectAmi::ObjectAmi(const System::MapdataGeoObj &params) : ObjectDrivable(param
 /// @brief Default virtual destructor
 ObjectAmi::~ObjectAmi() = default;
 
-/// @addr{0x80808858}
-/// @copybrief ObjectBase::loadFlags()
-/// @return Returns @ref eLoadFlags::Calc, so that the object is calculated every frame.
-ObjectBase::LoadFlags ObjectAmi::loadFlags() const {
-    return LoadFlags(eLoadFlags::Calc);
-}
-
 /// @addr{0x80808854}
 /// @copybrief ObjectBase::createCollision()
 /// @details This is a no-op as collision is handled exclusively in @ref checkSphereImpl().
