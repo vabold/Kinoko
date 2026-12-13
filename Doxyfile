@@ -258,6 +258,7 @@ WARN_LOGFILE           = docs/warnlogfile.txt
 INPUT                  = README.md \
                          STATUS.md \
                          docs/Objects.md \
+                         docs/Optimizations.md \
                          docs/DocModifications.dox \
                          source \
                          include \
@@ -472,6 +473,15 @@ SHOW_ENUM_VALUES       = YES
 # This tag requires that the tag GENERATE_HTML is set to YES.
 
 USE_MATHJAX            = YES
+
+#---------------------------------------------------------------------------
+# Configuration options related to the LaTeX output
+#---------------------------------------------------------------------------
+
+# If the GENERATE_LATEX tag is set to YES, Doxygen will generate LaTeX output.
+# The default value is: YES.
+
+GENERATE_LATEX         = NO
 
 #---------------------------------------------------------------------------
 # Configuration options related to the preprocessor
