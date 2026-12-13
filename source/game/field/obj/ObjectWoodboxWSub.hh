@@ -6,8 +6,8 @@
 namespace Kinoko::Field {
 
 /// @brief Represents a single wooden box spawned by an @ref ObjectWoodboxW
-/// @details The @ref ObjectWoodboxW spawner is responsible for using @ref enableCollision() to make
-/// the box tangible again and reset its position along the rail.
+/// @details The @ref ObjectWoodboxW spawner is responsible for using @ref activate() to make the
+/// box tangible again and reset its position along the rail.
 class ObjectWoodboxWSub final : public ObjectWoodbox {
 public:
     /// @addr{0x8077E34C}
@@ -46,11 +46,11 @@ public:
     }
 
     /// @addr{0x8077E444}
-    /// @copybrief ObjectBreakable::enableCollision()
-    /// @details Calls @ref ObjectBreakable::enableCollision() to set @ref m_state to @ref
-    /// State::Active and resets the box's rail interpolator to the beginning of the rail.
-    void enableCollision() override {
-        ObjectBreakable::enableCollision();
+    /// @copybrief ObjectBreakable::activate()
+    /// @details Calls @ref ObjectBreakable::activate() to set @ref m_state to @ref State::Active
+    /// and resets the box's rail interpolator to the beginning of the rail.
+    void activate() override {
+        ObjectBreakable::activate();
         m_railInterpolator->init(0.0f, 0);
         m_railInterpolator->setPerPointVelocities(true);
     }

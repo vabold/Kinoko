@@ -64,7 +64,7 @@ void ObjectWoodboxW::calc() {
     }
 
     m_spawnTimer = m_spawnInterval;
-    m_boxes[m_nextBoxIdx]->enableCollision();
+    m_boxes[m_nextBoxIdx]->activate();
     m_nextBoxIdx = (m_nextBoxIdx + 1) % m_boxes.size();
 }
 
