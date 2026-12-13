@@ -89,13 +89,8 @@ bool RawGhostFile::decompress(const u8 *rkg) {
 /// 2000 and that the month is within the expected value range.
 /// @warning This function shows that in or after the year 2100, any times set will be considered
 /// inauthentic and will not appear in the time trial ghost menu.
-/// @todo Check for valid controller type?
-/// @todo Check lap times sum to race time?
-/// @todo Check that month is not 0? The base game does not fail here
-/// @todo Check that day is not 0?
 bool RawGhostFile::IsValid(const u8 *rkg) {
     if (strncmp(reinterpret_cast<const char *>(rkg), "RKGD", 4) != 0) {
-        PANIC("RKG header malformed");
         return false;
     }
 
@@ -119,13 +114,13 @@ bool RawGhostFile::IsValid(const u8 *rkg) {
     WeightClass vehicleWeight = VehicleToWeight(vehicle);
 
     if (charWeight == WeightClass::Invalid) {
-        PANIC("Invalid character weight class!");
+        return false;
     }
     if (vehicleWeight == WeightClass::Invalid) {
-        PANIC("Invalid vehicle weight class!");
+        return false;
     }
     if (charWeight != vehicleWeight) {
-        PANIC("Character/Bike weight class mismatch!");
+        return false;
     }
 
     return true;
