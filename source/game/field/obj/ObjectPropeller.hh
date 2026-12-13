@@ -22,7 +22,7 @@ public:
     [[nodiscard]] LoadFlags loadFlags() const override;
     [[nodiscard]] f32 getCollisionRadius() const override;
 
-    bool checkCollision(ObjectCollisionBase *lhs, EGG::Vector3f &dist) override;
+    [[nodiscard]] bool checkCollision(ObjectCollisionBase *lhs, EGG::Vector3f &dist) override;
 
 private:
     void initAngVel();

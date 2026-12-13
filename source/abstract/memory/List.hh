@@ -22,7 +22,8 @@ struct MEMList {
     /// @brief Checks whether two lists have the same head, tail, count and link offset
     /// @param rhs The list to compare with
     /// @return `true` if the lists are equal, `false` otherwise
-    bool operator==(const MEMList &rhs) const = default;
+    /// @note This is defined so that lists can be copied in @ref Host::Context switches.
+    [[nodiscard]] bool operator==(const MEMList &rhs) const = default;
 
     void append(void *object);
     void remove(void *object);

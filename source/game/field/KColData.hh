@@ -132,7 +132,7 @@ private:
     /// @beginPrivateColCheckFuncs
 
     void narrowPolygon_EachBlock(const u16 *prismArray);
-    [[nodiscard]] const u16 *searchBlock(const EGG::Vector3f &pos);
+    [[nodiscard]] const u16 *searchBlock(const EGG::Vector3f &pos) const;
     [[nodiscard]] bool checkSphereSingle(f32 *distOut, EGG::Vector3f *fnrmOut, u16 *flagsOut);
     [[nodiscard]] bool checkPoint(f32 *distOut, EGG::Vector3f *fnrmOut, u16 *attributeOut,
             bool movement);

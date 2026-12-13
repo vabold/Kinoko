@@ -149,7 +149,7 @@ private:
         requires(std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>) &&
             (std::is_same_v<U, CheckPointPartialFunc> || std::is_same_v<U, CheckPointFullFunc>)
     [[nodiscard]] bool checkPointImpl(const EGG::Vector3f &pos, const EGG::Vector3f &prevPos,
-            KCLTypeMask mask, T *info, KCLTypeMask *maskOut, U checkFunc);
+            KCLTypeMask mask, T *info, KCLTypeMask *maskOut, U checkFunc) const;
 
     template <typename T, typename U>
         requires(std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>) &&

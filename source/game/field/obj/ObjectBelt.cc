@@ -269,7 +269,7 @@ bool ObjectBelt::checkSphereCachedFullPush(f32 /*radius*/, const EGG::Vector3f &
 /// @note This function is normally virtual in the base game, but since no derived class overrides
 /// it, we can devirtualize for Kinoko.
 bool ObjectBelt::calcCollision(const EGG::Vector3f &pos, CollisionInfo *info, KCLTypeMask *maskOut,
-        u32 timeOffset) {
+        u32 timeOffset) const {
     if (maskOut->offBit(KColType::MovingRoad)) {
         return false;
     }

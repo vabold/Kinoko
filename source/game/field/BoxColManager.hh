@@ -142,10 +142,10 @@ private:
     [[nodiscard]] BoxColUnit *insert(f32 radius, f32 maxSpeed, const EGG::Vector3f *pos,
             const BoxColFlag &flag, void *userData);
 
-    void iterate(s32 &iter, const BoxColFlag &flag);
+    void iterate(s32 &iter, const BoxColFlag &flag) const;
     void searchImpl(BoxColUnit *unit, const BoxColFlag &flag);
     void searchImpl(f32 radius, const EGG::Vector3f &pos, const BoxColFlag &flag);
-    [[nodiscard]] void *getNextImpl(s32 &id, const BoxColFlag &flag);
+    [[nodiscard]] void *getNextImpl(s32 &id, const BoxColFlag &flag) const;
 
     /// @brief The maximum number of collision units that can be managed
     static constexpr size_t MAX_UNIT_COUNT = 0x100;

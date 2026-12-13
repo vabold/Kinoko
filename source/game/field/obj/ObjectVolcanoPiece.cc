@@ -135,7 +135,7 @@ template <typename T, typename U>
         (std::is_same_v<U, ObjectVolcanoPiece::CheckPointPartialFunc> ||
                 std::is_same_v<U, ObjectVolcanoPiece::CheckPointFullFunc>)
 bool ObjectVolcanoPiece::checkPointImpl(const EGG::Vector3f &pos, const EGG::Vector3f &prevPos,
-        KCLTypeMask mask, T *info, KCLTypeMask *maskOut, U checkFunc) {
+        KCLTypeMask mask, T *info, KCLTypeMask *maskOut, U checkFunc) const {
     State state = calcState(System::RaceManager::Instance()->timer());
     bool hasCol = (m_objColMgr->*checkFunc)(pos, prevPos, mask, info, maskOut);
 

@@ -43,7 +43,7 @@ struct Allocator {
 /// @brief Equality operator
 /// @return Always `true` so all instances of this allocator are considered equal
 template <typename T, typename U>
-constexpr bool operator==(const Allocator<T> &, const Allocator<U> &) noexcept {
+[[nodiscard]] constexpr bool operator==(const Allocator<T> &, const Allocator<U> &) noexcept {
     return true;
 }
 

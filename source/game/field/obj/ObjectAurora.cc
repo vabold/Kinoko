@@ -169,7 +169,7 @@ bool ObjectAurora::checkSphereCachedFullPush(f32 radius, const EGG::Vector3f &po
 /// @details If `mask` does not include @ref KCLMask::FLOOR, the function will immediately return
 /// `false` without performing further collision checks. If the kart's relative X or Z position are
 /// outside the bounds of the wavy road's @ref COLLISION_SIZE "bounding box", early returns `false`.
-/// Calls @ref calcCollision() with the current race framecount to determine if the kart collided
+/// Calls @ref CalcCollision() with the current race framecount to determine if the kart collided
 /// with the wavy road, returning `false` if not. If a collision occurred, updates collision info
 /// accordingly based on whether `info` was provided, whether `info` is @ref CollisionInfo or @ref
 /// CollisionInfoPartial, whether `maskOut` was provided, and whether `push` is `true`. If the
@@ -182,7 +182,7 @@ template <typename T>
     requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
 bool ObjectAurora::checkSphereImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask mask, T *info, KCLTypeMask *maskOut,
-        u32 timeOffset, bool push) {
+        u32 timeOffset, bool push) const {
     constexpr f32 BOOST_RAMP_LENGTH = 600.0f * 4.0f;
     constexpr f32 BOOST_RAMP_START = COLLISION_SIZE.z - BOOST_RAMP_LENGTH;
 
@@ -202,7 +202,7 @@ bool ObjectAurora::checkSphereImpl(f32 radius, const EGG::Vector3f &pos,
     EGG::Vector3f fnrm;
     f32 dist;
 
-    if (!calcCollision(radius, relPos, t, offset, fnrm, dist)) {
+    if (!CalcCollision(radius, relPos, t, offset, fnrm, dist)) {
         return false;
     }
 
@@ -252,7 +252,7 @@ bool ObjectAurora::checkSphereImpl(f32 radius, const EGG::Vector3f &pos,
 /// wavy road, then dampens the collision depth to 20% to avoid excessive upwards snapping of the
 /// kart's position. Finally, sets `fnrm` to the world up vector, sets `dist` to the Y-axis
 /// collision depth, and sets `bbox` to `dist` in the direction of world up.
-bool ObjectAurora::calcCollision(f32 radius, const EGG::Vector3f &relPos, u32 time,
+bool ObjectAurora::CalcCollision(f32 radius, const EGG::Vector3f &relPos, u32 time,
         EGG::Vector3f &offset, EGG::Vector3f &fnrm, f32 &dist) {
     constexpr f32 COLLISION_DISTANCE_THRESHOLD = 600.0f;
     constexpr f32 UPWARP_THRESHOLD = 300.0f;

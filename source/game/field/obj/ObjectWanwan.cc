@@ -65,8 +65,8 @@ ObjectWanwan::ObjectWanwan(const System::MapdataGeoObj &params)
       m_attackDistance(4800.0f + static_cast<f32>(params.setting(2))),
       m_attackCenterX(10.0f * static_cast<f32>(params.setting(3))),
       m_attackCenterZ(10.0f * static_cast<f32>(params.setting(4))),
-      m_wanderDuration(initWanderDuration(static_cast<u32>(params.setting(5)))),
-      m_attackArc(initAttackArc(static_cast<f32>(params.setting(6)))),
+      m_wanderDuration(InitWanderDuration(static_cast<u32>(params.setting(5)))),
+      m_attackArc(InitAttackArc(static_cast<f32>(params.setting(6)))),
       m_chainAttachMat(EGG::Matrix34f::ident) {
     constexpr EGG::Vector3f ANCHOR_OFFSET = EGG::Vector3f(0.0f, 20.0f, 0.0f);
     constexpr EGG::Vector3f POS_OFFSET_MCWII = EGG::Vector3f(14500.0f, 1300.0f, 44850.0f);
@@ -191,23 +191,6 @@ Kart::Reaction ObjectWanwan::onCollision(Kart::KartObject *kartObj, Kart::Reacti
     }
 
     return kartObj->speedRatioCapped() < 0.5f ? Kart::Reaction::Wall : reactionOnKart;
-}
-
-/// @brief Helper function that handles the case when the param's wander duration is zero
-/// @param duration The duration specified by the param settings
-/// @return `duration` if it is non-zero, otherwise `300`
-u32 ObjectWanwan::initWanderDuration(u32 duration) const {
-    return duration == 0 ? 300 : duration;
-}
-
-/// @brief Helper function that handles the case when the param's attack arc is zero
-/// @param arc The attack arc specified by the param settings
-/// @return `arc` if it is non-zero, otherwise `30.0f`
-f32 ObjectWanwan::initAttackArc(f32 arc) const {
-    if (arc == 0.0f) {
-        arc = 30.0f;
-    }
-    return arc;
 }
 
 /// @addr{0x806E8A60}
@@ -705,6 +688,23 @@ void ObjectWanwan::calcChainAttachPos(EGG::Matrix34f mat) {
     EGG::Vector3f forwardOffset = mat.base(2) * CHAIN_BACK_OFFSET * scale().x;
     EGG::Vector3f verticalOffset = mat.base(1) * CHAIN_UP_OFFSET * scale().x;
     m_chainAttachPos = pos - forwardOffset + verticalOffset;
+}
+
+/// @brief Helper function that handles the case when the param's wander duration is zero
+/// @param duration The duration specified by the param settings
+/// @return `duration` if it is non-zero, otherwise `300`
+u32 ObjectWanwan::InitWanderDuration(u32 duration) {
+    return duration == 0 ? 300 : duration;
+}
+
+/// @brief Helper function that handles the case when the param's attack arc is zero
+/// @param arc The attack arc specified by the param settings
+/// @return `arc` if it is non-zero, otherwise `30.0f`
+f32 ObjectWanwan::InitAttackArc(f32 arc) {
+    if (arc == 0.0f) {
+        arc = 30.0f;
+    }
+    return arc;
 }
 
 /// @addr{0x806B38A8}

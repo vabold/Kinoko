@@ -44,8 +44,6 @@ public:
             Kart::Reaction reactionOnObj, EGG::Vector3f &hitDepth) override;
 
 private:
-    [[nodiscard]] u32 initWanderDuration(u32 duration) const;
-    [[nodiscard]] f32 initAttackArc(f32 arc) const;
     void initTransformKeyframes();
 
     void enterWait();
@@ -72,6 +70,8 @@ private:
     void calcAttackPos();
     void calcChainAttachPos(EGG::Matrix34f mat);
 
+    [[nodiscard]] static u32 InitWanderDuration(u32 duration);
+    [[nodiscard]] static f32 InitAttackArc(f32 arc);
     [[nodiscard]] static f32 CrossXZ(const EGG::Vector3f &v0, const EGG::Vector3f &v1,
             const EGG::Vector3f &v2);
     static void SampleHermiteInterp(f32 start, f32 end, f32 startTangent, f32 endTangent,

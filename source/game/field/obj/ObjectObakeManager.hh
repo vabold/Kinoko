@@ -87,18 +87,18 @@ private:
     /// @beginPrivateColCheckFuncs
 
     [[nodiscard]] bool checkSpherePartialImpl(f32 radius, const EGG::Vector3f &pos,
-            KCLTypeMask mask, CollisionInfoPartial *info, KCLTypeMask *maskOut);
+            KCLTypeMask mask, CollisionInfoPartial *info, KCLTypeMask *maskOut) const;
     [[nodiscard]] bool checkSpherePartialPushImpl(f32 radius, const EGG::Vector3f &pos,
-            KCLTypeMask mask, CollisionInfoPartial *info, KCLTypeMask *maskOut);
+            KCLTypeMask mask, CollisionInfoPartial *info, KCLTypeMask *maskOut) const;
     [[nodiscard]] bool checkSphereFullImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMask mask,
-            CollisionInfo *info, KCLTypeMask *maskOut);
+            CollisionInfo *info, KCLTypeMask *maskOut) const;
     [[nodiscard]] bool checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &pos,
-            KCLTypeMask mask, CollisionInfo *info, KCLTypeMask *maskOut);
+            KCLTypeMask mask, CollisionInfo *info, KCLTypeMask *maskOut) const;
 
     template <typename T>
         requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
     [[nodiscard]] bool checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMask mask,
-            T *info, KCLTypeMask *maskOut, bool push);
+            T *info, KCLTypeMask *maskOut, bool push) const;
 
     /// @endPrivateColCheckFuncs
 

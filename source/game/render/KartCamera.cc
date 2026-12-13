@@ -10,7 +10,7 @@ namespace Kinoko::Render {
 /// @details Smooths the kart's hop height and subtracts it from the target position, so that
 /// hops don't move the camera. Then updates the forward direction via @ref calcForward(), the
 /// drift yaw via @ref calcDriftOffset(), and both cameras via @ref calcCamera(). Lastly, checks
-/// both cameras for collision via @ref calcCollision().
+/// both cameras for collision via @ref CalcCollision().
 /// @note Kinoko skips the camera entirely when there are no drivable objects requiring per-frame
 /// calculations. Nothing reads the camera's state, so its only effect on the simulation is the
 /// transform update that its collision checks can trigger on moving @ref Field::ObjectKCL objects.
@@ -41,8 +41,8 @@ void KartCamera::calc() {
     calcCamera(HORIZ_POS_INTERP_RATE, VERT_POS_INTERP_RATE, FAST_VERT_POS_INTERP_RATE,
             m_backwardCamera, true, kartObj, targetPos);
 
-    calcCollision(m_forwardCamera, false);
-    calcCollision(m_backwardCamera, true);
+    CalcCollision(m_forwardCamera, false);
+    CalcCollision(m_backwardCamera, true);
 }
 
 /// @brief Creates the singleton instance of the @ref KartCamera
@@ -160,7 +160,7 @@ void KartCamera::calcCamera(f32 horizInterpRate, f32 vertInterpRate, f32 fastVer
         orbitDir = downPitchMat.ps_multVector(orbitDir);
     }
     orbitDir *= -1.0f;
-    calcAirtimeHeight(state, proxy);
+    CalcAirtimeHeight(state, proxy);
     state.m_pos += targetPos - state.m_targetPos;
     EGG::Vector3f posOffset = state.m_dist * orbitDir;
     posOffset.y += m_camParams->posY - proxy->cameraDistY() + state.m_bigAirHeight;
@@ -181,37 +181,6 @@ void KartCamera::calcCamera(f32 horizInterpRate, f32 vertInterpRate, f32 fastVer
     }
 
     state.m_targetPos = targetPos;
-}
-
-/// @addr{0x805A463C}
-/// @brief Updates the camera's height and pitch for big air
-/// @param state The camera state to update
-/// @param proxy The kart that the camera follows
-/// @details After 20 frames of airtime, the camera rises 10 units per frame, up to 300 units. While
-/// falling, the camera's pitch also moves towards a target that grows with the kart's downward
-/// speed, up to 0.3 radians (about 17 degrees). Otherwise, the height resets to zero and the pitch
-/// moves back towards zero.
-void KartCamera::calcAirtimeHeight(KartCameraState &state,
-        const Kart::KartObjectProxy *proxy) const {
-    constexpr f32 BIG_AIR_HEIGHT_CAP = 300.0f;
-
-    f32 targetPitch = 0.0f;
-    f32 interpRate = 0.2f;
-    const auto &status = proxy->status();
-
-    if (status.onBit(Kart::eStatus::AirtimeOver20)) {
-        state.m_bigAirHeight = std::min(BIG_AIR_HEIGHT_CAP, state.m_bigAirHeight + 10.0f);
-
-        const EGG::Vector3f &vel = proxy->velocity();
-        if (vel.y < 0.0f) {
-            targetPitch = std::min(0.3f, 0.005f * -vel.y);
-        }
-        interpRate = 0.03f;
-    } else {
-        state.m_bigAirHeight = 0.0f;
-    }
-
-    state.m_bigAirFallPitch += interpRate * (targetPitch - state.m_bigAirFallPitch);
 }
 
 /// @addr{0x805A49BC}
@@ -236,6 +205,36 @@ void KartCamera::initPos() {
             m_forwardCamera, false, kartObj, kartObj->pos());
 }
 
+/// @addr{0x805A463C}
+/// @brief Updates the camera's height and pitch for big air
+/// @param state The camera state to update
+/// @param proxy The kart that the camera follows
+/// @details After 20 frames of airtime, the camera rises 10 units per frame, up to 300 units. While
+/// falling, the camera's pitch also moves towards a target that grows with the kart's downward
+/// speed, up to 0.3 radians (about 17 degrees). Otherwise, the height resets to zero and the pitch
+/// moves back towards zero.
+void KartCamera::CalcAirtimeHeight(KartCameraState &state, const Kart::KartObjectProxy *proxy) {
+    constexpr f32 BIG_AIR_HEIGHT_CAP = 300.0f;
+
+    f32 targetPitch = 0.0f;
+    f32 interpRate = 0.2f;
+    const auto &status = proxy->status();
+
+    if (status.onBit(Kart::eStatus::AirtimeOver20)) {
+        state.m_bigAirHeight = std::min(BIG_AIR_HEIGHT_CAP, state.m_bigAirHeight + 10.0f);
+
+        const EGG::Vector3f &vel = proxy->velocity();
+        if (vel.y < 0.0f) {
+            targetPitch = std::min(0.3f, 0.005f * -vel.y);
+        }
+        interpRate = 0.03f;
+    } else {
+        state.m_bigAirHeight = 0.0f;
+    }
+
+    state.m_bigAirFallPitch += interpRate * (targetPitch - state.m_bigAirFallPitch);
+}
+
 /// @addr{0x805A5D70}
 /// @brief Checks a camera for collision with drivable objects
 /// @param state The camera state to check
@@ -246,7 +245,7 @@ void KartCamera::initPos() {
 /// because it has no lasting side effects, and its result only feeds into
 /// @ref KartCameraState::m_prevPos, which doesn't affect which drivable objects are reached or
 /// updated.
-void KartCamera::calcCollision(KartCameraState &state, bool isBackwards) const {
+void KartCamera::CalcCollision(KartCameraState &state, bool isBackwards) {
     constexpr f32 FRONT_RADIUS = 80.0f;
     constexpr f32 BACK_RADIUS = 140.0f;
 

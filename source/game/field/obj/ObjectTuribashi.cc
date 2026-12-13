@@ -160,7 +160,7 @@ bool ObjectTuribashi::checkSphereCachedFullPush(f32 radius, const EGG::Vector3f 
 /// @copydoc ObjectTuribashi::checkSpherePartial()
 bool ObjectTuribashi::checkSpherePartialImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask mask, CollisionInfoPartial *info,
-        KCLTypeMask *maskOut, u32 timeOffset) {
+        KCLTypeMask *maskOut, u32 timeOffset) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, timeOffset, false);
 }
 
@@ -168,7 +168,7 @@ bool ObjectTuribashi::checkSpherePartialImpl(f32 radius, const EGG::Vector3f &po
 /// @copydoc ObjectTuribashi::checkSpherePartialPush()
 bool ObjectTuribashi::checkSpherePartialPushImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask mask, CollisionInfoPartial *info,
-        KCLTypeMask *maskOut, u32 timeOffset) {
+        KCLTypeMask *maskOut, u32 timeOffset) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, timeOffset, true);
 }
 
@@ -176,7 +176,7 @@ bool ObjectTuribashi::checkSpherePartialPushImpl(f32 radius, const EGG::Vector3f
 /// @copydoc ObjectTuribashi::checkSphereFull()
 bool ObjectTuribashi::checkSphereFullImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask mask, CollisionInfo *info,
-        KCLTypeMask *maskOut, u32 timeOffset) {
+        KCLTypeMask *maskOut, u32 timeOffset) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, timeOffset, false);
 }
 
@@ -184,7 +184,7 @@ bool ObjectTuribashi::checkSphereFullImpl(f32 radius, const EGG::Vector3f &pos,
 /// @copydoc ObjectTuribashi::checkSphereFullPush()
 bool ObjectTuribashi::checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask mask, CollisionInfo *info,
-        KCLTypeMask *maskOut, u32 timeOffset) {
+        KCLTypeMask *maskOut, u32 timeOffset) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, timeOffset, true);
 }
 
@@ -227,7 +227,7 @@ bool ObjectTuribashi::checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &p
 template <typename T>
     requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
 bool ObjectTuribashi::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMask mask,
-        T *info, KCLTypeMask *maskOut, u32 timeOffset, bool push) {
+        T *info, KCLTypeMask *maskOut, u32 timeOffset, bool push) const {
     constexpr u16 PERIOD = 160;     // Framecount of a full bridge swing.
     constexpr f32 HEIGHT = 2000.0f; // Distance between min/max positions along the angled bridge.
 

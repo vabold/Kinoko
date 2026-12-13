@@ -35,7 +35,7 @@ public:
     [[nodiscard]] const EGG::Vector3f &collisionCenter() const override;
     Kart::Reaction onCollision(Kart::KartObject *kartObj, Kart::Reaction reactionOnKart,
             Kart::Reaction reactionOnObj, EGG::Vector3f &hitDepth) override;
-    bool checkCollision(ObjectCollisionBase *lhs, EGG::Vector3f &dist) override;
+    [[nodiscard]] bool checkCollision(ObjectCollisionBase *lhs, EGG::Vector3f &dist) override;
 
     /// @beginSetters
 

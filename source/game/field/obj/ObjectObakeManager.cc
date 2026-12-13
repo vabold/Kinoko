@@ -257,7 +257,7 @@ void ObjectObakeManager::addBlock(const System::MapdataGeoObj &params) {
 /// @param maskOut The KCL flags that were hit during the collision check (if any)
 /// @return Whether a collision was detected
 bool ObjectObakeManager::checkSpherePartialImpl(f32 radius, const EGG::Vector3f &pos,
-        KCLTypeMask mask, CollisionInfoPartial *info, KCLTypeMask *maskOut) {
+        KCLTypeMask mask, CollisionInfoPartial *info, KCLTypeMask *maskOut) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, false);
 }
 
@@ -271,7 +271,7 @@ bool ObjectObakeManager::checkSpherePartialImpl(f32 radius, const EGG::Vector3f 
 /// @param maskOut The KCL flags that were hit during the collision check (if any)
 /// @return Whether a collision was detected
 bool ObjectObakeManager::checkSpherePartialPushImpl(f32 radius, const EGG::Vector3f &pos,
-        KCLTypeMask mask, CollisionInfoPartial *info, KCLTypeMask *maskOut) {
+        KCLTypeMask mask, CollisionInfoPartial *info, KCLTypeMask *maskOut) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, true);
 }
 
@@ -284,7 +284,7 @@ bool ObjectObakeManager::checkSpherePartialPushImpl(f32 radius, const EGG::Vecto
 /// @param maskOut The KCL flags that were hit during the collision check (if any)
 /// @return Whether a collision was detected
 bool ObjectObakeManager::checkSphereFullImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMask mask,
-        CollisionInfo *info, KCLTypeMask *maskOut) {
+        CollisionInfo *info, KCLTypeMask *maskOut) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, false);
 }
 
@@ -298,7 +298,7 @@ bool ObjectObakeManager::checkSphereFullImpl(f32 radius, const EGG::Vector3f &po
 /// @param maskOut The KCL flags that were hit during the collision check (if any)
 /// @return Whether a collision was detected
 bool ObjectObakeManager::checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &pos,
-        KCLTypeMask mask, CollisionInfo *info, KCLTypeMask *maskOut) {
+        KCLTypeMask mask, CollisionInfo *info, KCLTypeMask *maskOut) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, true);
 }
 
@@ -319,7 +319,7 @@ bool ObjectObakeManager::checkSphereFullPushImpl(f32 radius, const EGG::Vector3f
 template <typename T>
     requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
 bool ObjectObakeManager::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMask mask,
-        T *info, KCLTypeMask *maskOut, bool push) {
+        T *info, KCLTypeMask *maskOut, bool push) const {
     bool collision = false;
     auto [spatialX, spatialZ] = SpatialIndex(pos);
 

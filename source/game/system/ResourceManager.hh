@@ -28,8 +28,8 @@ class ResourceManager : EGG::Disposer {
     friend class Host::Context;
 
 public:
-    void *getFile(const char *filename, size_t *size, ArchiveId id);
-    void *getBsp(Vehicle vehicle, size_t *size);
+    [[nodiscard]] void *getFile(const char *filename, size_t *size, ArchiveId id) const;
+    [[nodiscard]] void *getBsp(Vehicle vehicle, size_t *size) const;
     [[nodiscard]] MultiDvdArchive *load(Course courseId);
     [[nodiscard]] MultiDvdArchive *load(s32 idx, const char *filename);
     void unmount(MultiDvdArchive *archive);

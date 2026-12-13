@@ -206,7 +206,7 @@ private:
             const EGG::Vector3f &scale);
     [[nodiscard]] bool accumulateBodyCollision(CollisionData &colData, const Hitbox &hitbox,
             EGG::BoundBox3f &minMax, EGG::Vector3f &relPos, s32 &count,
-            const Field::KCLTypeMask &mask, const Field::CollisionInfo &colInfo);
+            const Field::KCLTypeMask &mask, const Field::CollisionInfo &colInfo) const;
     void applyBodyCollision(CollisionData &colData, const EGG::Vector3f &movement,
             const EGG::Vector3f &posRel, s32 count);
     void calcLeanCollision(Field::KCLTypeMask *maskOut, const EGG::Vector3f &pos, bool checkDir);
@@ -217,11 +217,12 @@ private:
     void processBody(CollisionData &colData, Hitbox &hitbox, Field::CollisionInfo *colInfo,
             const Field::KCLTypeMask &mask);
     void processMovingWater(CollisionData &colData, const Field::KCLTypeMask &mask);
-    [[nodiscard]] bool processWall(CollisionData &colData, const Field::KCLTypeMask &mask);
     void processFloor(CollisionData &colData, Hitbox &hitbox, const Field::KCLTypeMask &mask,
             bool wheel);
     void processCannon();
     void processWheel(CollisionData &colData, Hitbox &hitbox, const Field::KCLTypeMask &mask);
+
+    [[nodiscard]] static bool ProcessWall(CollisionData &colData, const Field::KCLTypeMask &mask);
 
     KartPullPath m_pullPath; ///< The state of the pull path that the kart is currently following
     f32 m_boundingRadius; ///< The radius of the sphere that encompasses the kart's body and wheels

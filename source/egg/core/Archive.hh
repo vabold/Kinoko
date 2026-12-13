@@ -26,7 +26,7 @@ class Archive : Disposer {
 public:
     void unmount();
     [[nodiscard]] s32 convertPathToEntryId(const char *path) const;
-    void *getFileFast(s32 entryId, Abstract::ArchiveHandle::FileInfo &info) const;
+    [[nodiscard]] void *getFileFast(s32 entryId, Abstract::ArchiveHandle::FileInfo &info) const;
 
     [[nodiscard]] static Archive *FindArchive(void *archiveStart);
     [[nodiscard]] static Archive *Mount(void *archiveStart);

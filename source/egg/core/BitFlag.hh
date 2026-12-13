@@ -235,7 +235,7 @@ struct TBitFlag {
     template <typename... Es>
         requires(std::is_same_v<Es, E> && ...)
     [[nodiscard]] constexpr T maskBit(Es... es) const {
-        return bits & makeMask(es...);
+        return bits & MakeMask(es...);
     }
 
     /// @brief Creates a mask from the provided enum values
@@ -244,8 +244,8 @@ struct TBitFlag {
     /// @return The mask
     template <typename... Es>
         requires(std::is_same_v<Es, E> && ...)
-    [[nodiscard]] constexpr T makeMask(Es... es) const {
-        return (makeMask_(es) | ...);
+    [[nodiscard]] static constexpr T MakeMask(Es... es) {
+        return (MakeMask_(es) | ...);
     }
 
     /// @brief Turns on the bits in a mask
@@ -322,7 +322,7 @@ private:
     /// @pre The underlying value of `e` must be less than @ref MAX_CAPACITY
     constexpr void setBit_(E e) {
         ASSERT(static_cast<EI>(e) < MAX_CAPACITY);
-        set(makeMask_(e));
+        set(MakeMask_(e));
     }
 
     /// @brief Turns off the bit for an enum value
@@ -330,7 +330,7 @@ private:
     /// @pre The underlying value of `e` must be less than @ref MAX_CAPACITY
     constexpr void resetBit_(E e) {
         ASSERT(static_cast<EI>(e) < MAX_CAPACITY);
-        reset(makeMask_(e));
+        reset(MakeMask_(e));
     }
 
     /// @brief Turns the bit for an enum value on or off
@@ -339,7 +339,7 @@ private:
     /// @pre The underlying value of `e` must be less than @ref MAX_CAPACITY
     constexpr void changeBit_(bool on, E e) {
         ASSERT(static_cast<EI>(e) < MAX_CAPACITY);
-        change(on, makeMask_(e));
+        change(on, MakeMask_(e));
     }
 
     /// @brief Toggles the bit for an enum value
@@ -356,7 +356,7 @@ private:
     /// @pre The underlying value of `e` must be less than @ref MAX_CAPACITY
     [[nodiscard]] constexpr bool onBit_(E e) const {
         ASSERT(static_cast<EI>(e) < MAX_CAPACITY);
-        return on(makeMask_(e));
+        return on(MakeMask_(e));
     }
 
     /// @brief Checks if the bit for an enum value is off
@@ -365,7 +365,7 @@ private:
     /// @pre The underlying value of `e` must be less than @ref MAX_CAPACITY
     [[nodiscard]] constexpr bool offBit_(E e) const {
         ASSERT(static_cast<EI>(e) < MAX_CAPACITY);
-        return off(makeMask_(e));
+        return off(MakeMask_(e));
     }
 
     /// @brief Creates the mask for an enum value
@@ -373,7 +373,7 @@ private:
     /// @return The mask
     /// @pre The underlying value of `e` must be less than @ref MAX_CAPACITY
     /// @details Matches the expression `(1 << e)`.
-    [[nodiscard]] constexpr T makeMask_(E e) const {
+    [[nodiscard]] static constexpr T MakeMask_(E e) {
         ASSERT(static_cast<EI>(e) < MAX_CAPACITY);
         return static_cast<T>(1) << static_cast<T>(e);
     }

@@ -23,7 +23,7 @@ public:
     [[nodiscard]] const char *getResources() const override;
     [[nodiscard]] const char *getKclName() const override;
 
-    bool checkCollision(ObjectCollisionBase *lhs, EGG::Vector3f &dist) override;
+    [[nodiscard]] bool checkCollision(ObjectCollisionBase *lhs, EGG::Vector3f &dist) override;
 
 private:
     void calcTangent();

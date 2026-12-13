@@ -164,7 +164,7 @@ bool ObjectAmi::checkSphereCachedFullPush(f32 radius, const EGG::Vector3f &pos,
 /// @return Whether a collision was detected
 bool ObjectAmi::checkSpherePartialImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask mask, CollisionInfoPartial *info,
-        KCLTypeMask *maskOut, u32 timeOffset) {
+        KCLTypeMask *maskOut, u32 timeOffset) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, timeOffset, false);
 }
 
@@ -182,7 +182,7 @@ bool ObjectAmi::checkSpherePartialImpl(f32 radius, const EGG::Vector3f &pos,
 /// @return Whether a collision was detected
 bool ObjectAmi::checkSpherePartialPushImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask mask, CollisionInfoPartial *info,
-        KCLTypeMask *maskOut, u32 timeOffset) {
+        KCLTypeMask *maskOut, u32 timeOffset) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, timeOffset, true);
 }
 
@@ -199,7 +199,7 @@ bool ObjectAmi::checkSpherePartialPushImpl(f32 radius, const EGG::Vector3f &pos,
 /// @return Whether a collision was detected
 bool ObjectAmi::checkSphereFullImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask mask, CollisionInfo *info,
-        KCLTypeMask *maskOut, u32 timeOffset) {
+        KCLTypeMask *maskOut, u32 timeOffset) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, timeOffset, false);
 }
 
@@ -217,7 +217,7 @@ bool ObjectAmi::checkSphereFullImpl(f32 radius, const EGG::Vector3f &pos,
 /// @return Whether a collision was detected
 bool ObjectAmi::checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask mask, CollisionInfo *info,
-        KCLTypeMask *maskOut, u32 timeOffset) {
+        KCLTypeMask *maskOut, u32 timeOffset) const {
     return checkSphereImpl(radius, pos, mask, info, maskOut, timeOffset, true);
 }
 
@@ -239,14 +239,14 @@ bool ObjectAmi::checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &pos,
 /// checking the kart's position relative to the net, but we take creative liberty to move this
 /// check earlier as a slight performance improvement. If the kart's X or Z position is outside the
 /// net's bounds, early returns `false` without performing a collision check. Calls @ref
-/// checkCollision() using the computed relative position. If a collision did not occur, returns
+/// CheckCollision() using the computed relative position. If a collision did not occur, returns
 /// `false`. Otherwise, updates collision information accordingly, depending on whether `info`
 /// was provided, the type of collision info object, whether `maskOut` was provided, and
 /// whether a `push` is requested.
 template <typename T>
     requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
 bool ObjectAmi::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMask mask, T *info,
-        KCLTypeMask *maskOut, u32 timeOffset, bool push) {
+        KCLTypeMask *maskOut, u32 timeOffset, bool push) const {
     // OPT: We check flags first to avoid unnecessary position posDelta computation.
     if (mask.off(KCLMask::FLOOR)) {
         return false;
@@ -264,7 +264,7 @@ bool ObjectAmi::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMas
     EGG::Vector3f fnrm;
     f32 dist;
 
-    if (!checkCollision(radius, posDelta, t, bbox, fnrm, dist)) {
+    if (!CheckCollision(radius, posDelta, t, bbox, fnrm, dist)) {
         return false;
     }
 
@@ -306,7 +306,7 @@ bool ObjectAmi::checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMas
 /// collision depth is reduced to 20% of its original value to prevent excessive position
 /// snapping for the kart. Sets `fnrm` to the floor normal of the net's surface, `dist` based on
 /// the collision depth, and `bbox` based on `fnrm * dist`.
-bool ObjectAmi::checkCollision(f32 radius, const EGG::Vector3f &posDelta, u32 time,
+bool ObjectAmi::CheckCollision(f32 radius, const EGG::Vector3f &posDelta, u32 time,
         EGG::Vector3f &bbox, EGG::Vector3f &fnrm, f32 &dist) {
     constexpr EGG::Vector3f FLOOR_NORMAL = EGG::Vector3f(0.0f, 1.5f, -0.5f);
     constexpr f32 COL_DEPTH_MAX = 600.0f;

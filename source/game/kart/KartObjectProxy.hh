@@ -146,8 +146,7 @@ public:
     [[nodiscard]] f32 speed() const;
     [[nodiscard]] f32 acceleration() const;
     [[nodiscard]] f32 softSpeedLimit() const;
-    [[nodiscard]] bool hasFloorCollision(const WheelPhysics *wheelPhysics) const;
-    [[nodiscard]] std::pair<EGG::Vector3f, EGG::Vector3f> getCannonPosRot();
+    [[nodiscard]] std::pair<EGG::Vector3f, EGG::Vector3f> getCannonPosRot() const;
     [[nodiscard]] f32 speedRatio() const;
     [[nodiscard]] f32 speedRatioCapped() const;
     [[nodiscard]] bool isPostRespawn() const;
@@ -174,6 +173,8 @@ public:
     [[nodiscard]] u16 tireCount() const;
     [[nodiscard]] f32 cameraDistY() const;
     [[nodiscard]] KartParam::Stats::DriftType vehicleType() const;
+
+    [[nodiscard]] static bool HasFloorCollision(const WheelPhysics *wheelPhysics);
 
     /// @brief Gets a reference to the static list of all @ref KartObjectProxy children
     /// @return A reference to the static list of all @ref KartObjectProxy children, @ref

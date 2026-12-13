@@ -322,7 +322,7 @@ bool ObjectEscalator::checkCollisionCached(f32 radius, const EGG::Vector3f &pos,
 template <typename T>
     requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
 bool ObjectEscalator::checkPointImpl(CheckPointFunc<T> checkFunc, const EGG::Vector3f &pos,
-        const EGG::Vector3f &prevPos, KCLTypeMask mask, T *info, KCLTypeMask *maskOut) {
+        const EGG::Vector3f &prevPos, KCLTypeMask mask, T *info, KCLTypeMask *maskOut) const {
     if (m_checkColYPosMin > pos.y || pos.y >= m_checkColYPosMax) {
         return false;
     }
@@ -400,7 +400,7 @@ bool ObjectEscalator::checkSphereImpl(CheckSphereFunc<T> checkFunc, f32 radius,
 /// \text{calcWrappedStepCount}(t) = \frac{\left(\left\lfloor H \cdot D(t) \right\rfloor \bmod M + M
 /// \right) \bmod M}{H} \, .
 /// \f]
-f32 ObjectEscalator::calcWrappedStepCount(s32 t) {
+f32 ObjectEscalator::calcWrappedStepCount(s32 t) const {
     constexpr s32 REVERSE_FRAMES_S32 = static_cast<s32>(REVERSE_FRAMES_F32);
     constexpr s32 DISCRETE_STEP_OFFSETS = 200;
 
@@ -498,7 +498,7 @@ f32 ObjectEscalator::calcWrappedStepCount(s32 t) {
 ///     \\ v_2 & t \ge t_{f1}
 /// \end{cases}
 /// \f]
-f32 ObjectEscalator::calcSpeed(s32 t) {
+f32 ObjectEscalator::calcSpeed(s32 t) const {
     // Escalator has not stopped yet
     if (static_cast<f32>(t) < m_stopFrames[0]) {
         return m_speed[0];

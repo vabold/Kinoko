@@ -64,7 +64,7 @@ public:
     /// @brief Gets an iterator to a later keyframe
     /// @param n The number of keyframes to move forward
     /// @return An iterator to the keyframe `n` after this one
-    [[nodiscard]] TDerived operator+(int n) {
+    [[nodiscard]] TDerived operator+(int n) const {
         return TDerived(m_ptr + n);
     }
 

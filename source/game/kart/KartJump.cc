@@ -311,7 +311,7 @@ void KartJump::calcAngle() {
 /// @return `true` if attempted trick inputs should be ignored, `false` if they should be
 /// respected
 /// @details Checks whether the kart is in an action, trick, or over a zipper
-bool KartJump::shouldIgnoreTrick() {
+bool KartJump::shouldIgnoreTrick() const {
     return status().onBit(eStatus::InAction, eStatus::TrickStart, eStatus::InATrick,
             eStatus::OverZipper);
 }

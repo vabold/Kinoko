@@ -36,11 +36,11 @@ RawGhostFile &RawGhostFile::operator=(const u8 *rkg) {
 /// @details Validates the provided raw ghost file buffer, decompresses it if necessary, and copies
 /// it into the buffer.
 void RawGhostFile::init(const u8 *rkg) {
-    if (!isValid(rkg)) {
+    if (!IsValid(rkg)) {
         PANIC("Invalid RKG header");
     }
 
-    if (compressed(rkg)) {
+    if (IsCompressed(rkg)) {
         if (!decompress(rkg)) {
             PANIC("Failed to decompress RKG!");
         }
@@ -93,7 +93,7 @@ bool RawGhostFile::decompress(const u8 *rkg) {
 /// @todo Check lap times sum to race time?
 /// @todo Check that month is not 0? The base game does not fail here
 /// @todo Check that day is not 0?
-bool RawGhostFile::isValid(const u8 *rkg) const {
+bool RawGhostFile::IsValid(const u8 *rkg) {
     if (strncmp(reinterpret_cast<const char *>(rkg), "RKGD", 4) != 0) {
         PANIC("RKG header malformed");
         return false;
@@ -129,6 +129,13 @@ bool RawGhostFile::isValid(const u8 *rkg) const {
     }
 
     return true;
+}
+
+/// @brief Gets the "compressed" flag bit from the provided `.rkg` file pointer
+/// @param rkg The `.rkg` file pointer to check for the compressed flag
+/// @return `true` if the "compressed" flag is set, `false` otherwise
+bool RawGhostFile::IsCompressed(const u8 *rkg) {
+    return ((*(rkg + 0xC) >> 3) & 1) == 1;
 }
 
 /// @addr{0x8051C398}
