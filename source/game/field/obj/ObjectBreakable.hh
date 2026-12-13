@@ -38,7 +38,7 @@ public:
     /// @addr{0x8076ED70}
     /// @brief Enables a spawner to make the object tangible again
     /// @details Sets @ref m_state to @ref State::Active.
-    virtual void enableCollision() {
+    virtual void activate() {
         m_state = State::Active;
     }
 
