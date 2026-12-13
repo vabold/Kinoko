@@ -70,34 +70,34 @@ public:
 private:
     [[nodiscard]] bool checkSpherePartialImpl(f32 radius, const EGG::Vector3f &pos,
             const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfoPartial *info,
-            KCLTypeMask *maskOut, u32 timeOffset);
+            KCLTypeMask *maskOut, u32 timeOffset) const;
     [[nodiscard]] bool checkSpherePartialPushImpl(f32 radius, const EGG::Vector3f &pos,
             const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfoPartial *info,
-            KCLTypeMask *maskOut, u32 timeOffset);
+            KCLTypeMask *maskOut, u32 timeOffset) const;
     [[nodiscard]] bool checkSphereFullImpl(f32 radius, const EGG::Vector3f &pos,
             const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info,
-            KCLTypeMask *maskOut, u32 timeOffset);
+            KCLTypeMask *maskOut, u32 timeOffset) const;
     [[nodiscard]] bool checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &pos,
             const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info,
-            KCLTypeMask *maskOut, u32 timeOffset);
+            KCLTypeMask *maskOut, u32 timeOffset) const;
 
     template <typename T>
         requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
     [[nodiscard]] bool checkSphereImpl(f32 radius, const EGG::Vector3f &pos,
             const EGG::Vector3f &prevPos, KCLTypeMask mask, T *info, KCLTypeMask *maskOut,
-            u32 timeOffset, bool push);
+            u32 timeOffset, bool push) const;
 
     template <typename T>
         requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
-    [[nodiscard]] bool checkWallCollision(f32 angle, f32 radius, u32 t, const EGG::Vector3f &relPos,
-            T *info, KCLTypeMask *maskOut, bool push);
+    [[nodiscard]] static bool CheckWallCollision(f32 angle, f32 radius, u32 t,
+            const EGG::Vector3f &relPos, T *info, KCLTypeMask *maskOut, bool push);
 
     template <typename T>
         requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
-    [[nodiscard]] bool checkFloorCollision(f32 angle, f32 radius, const EGG::Vector3f &relPos,
-            T *info, KCLTypeMask *maskOut, bool push);
+    [[nodiscard]] static bool CheckFloorCollision(f32 angle, f32 radius,
+            const EGG::Vector3f &relPos, T *info, KCLTypeMask *maskOut, bool push);
 
-    [[nodiscard]] bool checkPoleCollision(f32 radius, f32 angle, const EGG::Vector3f &relPos,
+    [[nodiscard]] static bool CheckPoleCollision(f32 radius, f32 angle, const EGG::Vector3f &relPos,
             EGG::Vector3f &tangentOff, EGG::Vector3f &wnrm, f32 &dist);
 
     [[nodiscard]] static f32 CalcWaveAngle(f32 zPercent, u32 t);

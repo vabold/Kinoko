@@ -71,9 +71,9 @@ private:
         requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
     [[nodiscard]] bool checkSphereImpl(f32 radius, const EGG::Vector3f &pos,
             const EGG::Vector3f &prevPos, KCLTypeMask mask, T *info, KCLTypeMask *maskOut,
-            u32 timeOffset, bool push);
+            u32 timeOffset, bool push) const;
 
-    [[nodiscard]] bool calcCollision(f32 radius, const EGG::Vector3f &vel, u32 time,
+    [[nodiscard]] static bool CalcCollision(f32 radius, const EGG::Vector3f &vel, u32 time,
             EGG::Vector3f &offset, EGG::Vector3f &fnrm, f32 &dist);
     /// @endPrivateColCheckFuncs
 

@@ -86,7 +86,7 @@ private:
     [[nodiscard]] virtual bool isMoving(u32 variant) const = 0;
 
     [[nodiscard]] bool calcCollision(const EGG::Vector3f &pos, CollisionInfo *info,
-            KCLTypeMask *maskOut, u32 timeOffset);
+            KCLTypeMask *maskOut, u32 timeOffset) const;
 };
 
 } // namespace Kinoko::Field

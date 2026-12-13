@@ -65,10 +65,6 @@ public:
 
     RawGhostFile &operator=(const u8 *rkg);
 
-    void init(const u8 *rkg);
-    [[nodiscard]] bool decompress(const u8 *rkg);
-    [[nodiscard]] bool isValid(const u8 *rkg) const;
-
     /// @beginGetters
 
     /// @brief Gets the buffer containing the binary data of the ghost file
@@ -90,12 +86,11 @@ public:
     }
 
 private:
-    /// @brief Gets the "compressed" flag bit from the provided `.rkg` file pointer
-    /// @param rkg The `.rkg` file pointer to check for the compressed flag
-    /// @return `true` if the "compressed" flag is set, `false` otherwise
-    [[nodiscard]] bool compressed(const u8 *rkg) const {
-        return ((*(rkg + 0xC) >> 3) & 1) == 1;
-    }
+    void init(const u8 *rkg);
+    [[nodiscard]] bool decompress(const u8 *rkg);
+
+    [[nodiscard]] static bool IsValid(const u8 *rkg);
+    [[nodiscard]] static bool IsCompressed(const u8 *rkg);
 
     u8 m_buffer[RKG_MAX_FILE_SIZE]; ///< Buffer containing the binary data of the ghost file
 };

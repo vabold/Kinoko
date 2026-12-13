@@ -905,7 +905,7 @@ void KartCollide::calcBodyCollision(f32 totalScale, f32 sinkDepth, const EGG::Qu
 /// increments the number of hitbox collisions that have occurred.
 bool KartCollide::accumulateBodyCollision(CollisionData &colData, const Hitbox &hitbox,
         EGG::BoundBox3f &minMax, EGG::Vector3f &relPos, s32 &count, const Field::KCLTypeMask &mask,
-        const Field::CollisionInfo &colInfo) {
+        const Field::CollisionInfo &colInfo) const {
     if (mask.on(Field::KCLMask::WALL)) {
         if (mask.off(Field::KCLMask::FLOOR) && status().onBit(eStatus::HWG) &&
                 state()->softWallNrm().dot(colInfo.wallNrm) < 0.3f) {
@@ -1185,14 +1185,14 @@ void KartCollide::calcPoleTimer() {
 /// @param hitbox The hitbox being processed
 /// @param colInfo The collision information from the collision check
 /// @param mask The collision type mask from the preceding collision check
-/// @details Dispatches to @ref processMovingWater, @ref processWall, and @ref processFloor. If @ref
-/// processWall() returned `true`, then also calls @ref calcSideCollision(). Finally, calls @ref
+/// @details Dispatches to @ref processMovingWater, @ref ProcessWall, and @ref processFloor. If @ref
+/// ProcessWall() returned `true`, then also calls @ref calcSideCollision(). Finally, calls @ref
 /// processCannon().
 void KartCollide::processBody(CollisionData &colData, Hitbox &hitbox, Field::CollisionInfo *colInfo,
         const Field::KCLTypeMask &mask) {
     processMovingWater(colData, mask);
 
-    bool hasWallCollision = processWall(colData, mask);
+    bool hasWallCollision = ProcessWall(colData, mask);
 
     processFloor(colData, hitbox, mask, false);
 
@@ -1242,44 +1242,6 @@ void KartCollide::processMovingWater(CollisionData &colData, const Field::KCLTyp
         colData.bMovingWaterMomentum = true;
         break;
     }
-}
-
-/// @addr{0x8056F184}
-/// @brief Checks for wall collisions and updates the kart's @ref CollisionData accordingly
-/// @param colData The struct to accumulate collision information
-/// @param mask The collision type mask from the preceding collision check
-/// @return `true` if a wall collision occurred, `false` otherwise
-/// @details If the collision did not involve any KCL types within
-/// @ref Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL2, this function will return `false`
-/// immediately. Otherwise, it will check for the closest wall collision. Populates @ref
-/// CollisionData::closestWallFlags and @ref CollisionData::closestWallSettings based on the
-/// collision entry's @ref Field::CollisionDirector::CollisionEntry::baseType() and @ref
-/// Field::CollisionDirector::CollisionEntry::variant(). If the collision was with a soft wall, sets
-/// @ref CollisionData::bSoftWall to `true`.
-bool KartCollide::processWall(CollisionData &colData, const Field::KCLTypeMask &mask) {
-    if (mask.off(Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL2)) {
-        return false;
-    }
-
-    auto *colDirector = Field::CollisionDirector::Instance();
-    if (!colDirector->findClosestCollisionEntry(Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL2)) {
-        return false;
-    }
-
-    if (mask.on(Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL)) {
-        const auto *entry = colDirector->findClosestCollisionEntry(
-                Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL);
-        if (entry) {
-            colData.closestWallFlags = static_cast<Field::KColType>(entry->baseType());
-            colData.closestWallSettings = entry->variant();
-
-            if (entry->attribute.onBit(Field::CollisionDirector::eCollisionAttribute::Soft)) {
-                colData.bSoftWall = true;
-            }
-        }
-    }
-
-    return true;
 }
 
 /// @addr{0x8056EA04}
@@ -1415,6 +1377,44 @@ void KartCollide::processWheel(CollisionData &colData, Hitbox &hitbox,
         const Field::KCLTypeMask &mask) {
     processMovingWater(colData, mask);
     processFloor(colData, hitbox, mask, true);
+}
+
+/// @addr{0x8056F184}
+/// @brief Checks for wall collisions and updates the kart's @ref CollisionData accordingly
+/// @param colData The struct to accumulate collision information
+/// @param mask The collision type mask from the preceding collision check
+/// @return `true` if a wall collision occurred, `false` otherwise
+/// @details If the collision did not involve any KCL types within
+/// @ref Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL2, this function will return `false`
+/// immediately. Otherwise, it will check for the closest wall collision. Populates @ref
+/// CollisionData::closestWallFlags and @ref CollisionData::closestWallSettings based on the
+/// collision entry's @ref Field::CollisionDirector::CollisionEntry::baseType() and @ref
+/// Field::CollisionDirector::CollisionEntry::variant(). If the collision was with a soft wall, sets
+/// @ref CollisionData::bSoftWall to `true`.
+bool KartCollide::ProcessWall(CollisionData &colData, const Field::KCLTypeMask &mask) {
+    if (mask.off(Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL2)) {
+        return false;
+    }
+
+    auto *colDirector = Field::CollisionDirector::Instance();
+    if (!colDirector->findClosestCollisionEntry(Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL2)) {
+        return false;
+    }
+
+    if (mask.on(Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL)) {
+        const auto *entry = colDirector->findClosestCollisionEntry(
+                Field::KCLMask::DRIVER_WALL_NO_INVISIBLE_WALL);
+        if (entry) {
+            colData.closestWallFlags = static_cast<Field::KColType>(entry->baseType());
+            colData.closestWallSettings = entry->variant();
+
+            if (entry->attribute.onBit(Field::CollisionDirector::eCollisionAttribute::Soft)) {
+                colData.bSoftWall = true;
+            }
+        }
+    }
+
+    return true;
 }
 
 } // namespace Kinoko::Kart

@@ -211,7 +211,7 @@ void KartState::processCollisions() {
 
     for (u16 tireIdx = 0; tireIdx < tireCount(); ++tireIdx) {
         const auto &colData = collisionData(tireIdx);
-        if (hasFloorCollision(tirePhysics(tireIdx))) {
+        if (HasFloorCollision(tirePhysics(tireIdx))) {
             m_up += colData.floorNrm;
             trickable = trickable || colData.bTrickable;
             ++wheelCollisions;

@@ -325,7 +325,7 @@ CourseMap::~CourseMap() {
 /// @param distanceRatio Output parameter for the completion ratio within the sector
 /// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::findSectorBetweenSides(const EGG::Vector3f &pos, MapdataCheckPoint *checkpoint,
-        f32 &distanceRatio) {
+        f32 &distanceRatio) const {
     s16 id = -1;
 
     // Search order varies depending on whether player is closer to the next or previous checkpoint.
@@ -433,7 +433,7 @@ s16 CourseMap::findSectorBetweenSides(const EGG::Vector3f &pos, MapdataCheckPoin
 /// @param distanceRatio Output parameter for the completion ratio within the sector
 /// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::findSectorOutsideSector(const EGG::Vector3f &pos, MapdataCheckPoint *checkpoint,
-        f32 &distanceRatio) {
+        f32 &distanceRatio) const {
     // Step 1: Starting at next checkpoint(s), search backwards
     for (size_t i = 0; i < checkpoint->nextCount(); ++i) {
         MapdataCheckPoint *next = checkpoint->nextPoint(i);
@@ -499,7 +499,7 @@ s16 CourseMap::findSectorOutsideSector(const EGG::Vector3f &pos, MapdataCheckPoi
 /// @param distanceRatio Output parameter for the completion ratio within the sector
 /// @return The ID of the sector containing the position, or `-1` if not found
 s16 CourseMap::findSectorRegional(const EGG::Vector3f &pos, MapdataCheckPoint *checkpoint,
-        f32 &distanceRatio) {
+        f32 &distanceRatio) const {
     s16 id = -1;
 
     // Step 1: Search all next checkpoints until player or key checkpoint is found

@@ -34,7 +34,7 @@ public:
             Kart::Reaction &reactionOnObj);
     virtual Kart::Reaction onCollision(Kart::KartObject *kartObj, Kart::Reaction reactionOnKart,
             Kart::Reaction reactionOnObj, EGG::Vector3f &hitDepth);
-    virtual bool checkCollision(ObjectCollisionBase *lhs, EGG::Vector3f &dist);
+    [[nodiscard]] virtual bool checkCollision(ObjectCollisionBase *lhs, EGG::Vector3f &dist);
 
     /// @beginGetters
 

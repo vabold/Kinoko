@@ -259,7 +259,7 @@ void KColData::narrowPolygon_EachBlock(const u16 *prismArray) {
 /// @brief Traverses the octree to find the leaf node containing the provided position
 /// @param pos The position to search for within the octree
 /// @return A pointer to the leaf node containing the input position
-const u16 *KColData::searchBlock(const EGG::Vector3f &pos) {
+const u16 *KColData::searchBlock(const EGG::Vector3f &pos) const {
     // Calculate the x, y, and z offsets of the point from the minimum
     // corner of the tree's bounding box.
     const int x = pos.x - m_areaMinPos.x;

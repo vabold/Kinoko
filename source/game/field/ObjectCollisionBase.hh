@@ -119,15 +119,16 @@ protected:
 private:
     void calcSeparation(const GJKState &state, const ObjectCollisionBase &rhs,
             const EGG::Vector3f &dir, f32 dirLen, EGG::Vector3f &distance) const;
-    void calcSimplex(GJKState &state) const;
-    void findNearestEnclosingSimplex(GJKState &state, EGG::Vector3f &v) const;
-    void getNearestPoint(const GJKState &state, u32 idx, EGG::Vector3f &v) const;
-    void getNearestPoint(const GJKState &state, u32 idx, EGG::Vector3f &v0,
-            EGG::Vector3f &v1) const;
-    [[nodiscard]] bool enclosesOrigin(const GJKState &state, u32 idx) const;
-    [[nodiscard]] bool getNearestSimplex(GJKState &state, EGG::Vector3f &v) const;
-    [[nodiscard]] bool isValidSimplex(const GJKState &state, u32 idx) const;
-    [[nodiscard]] bool inSimplex(const GJKState &state, const EGG::Vector3f &v) const;
+
+    static void CalcSimplex(GJKState &state);
+    static void FindNearestEnclosingSimplex(GJKState &state, EGG::Vector3f &v);
+    static void GetNearestPoint(const GJKState &state, u32 idx, EGG::Vector3f &v);
+    static void GetNearestPoint(const GJKState &state, u32 idx, EGG::Vector3f &v0,
+            EGG::Vector3f &v1);
+    [[nodiscard]] static bool EnclosesOrigin(const GJKState &state, u32 idx);
+    [[nodiscard]] static bool GetNearestSimplex(GJKState &state, EGG::Vector3f &v);
+    [[nodiscard]] static bool IsValidSimplex(const GJKState &state, u32 idx);
+    [[nodiscard]] static bool InSimplex(const GJKState &state, const EGG::Vector3f &v);
 
     /// @brief Scratch table for the dot products of the Minkowski difference points
     static std::array<std::array<f32, GJKState::MAX_SIMPLEX_VERTICES>,

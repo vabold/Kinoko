@@ -19,10 +19,10 @@ ObjectCollisionBase::~ObjectCollisionBase() = default;
 /// bounding radii. If the Minkowski difference is already in the simplex or barely improves on the
 /// current search direction, then the closest points have been found and returns `true` to indicate
 /// a collision has occurred. Otherwise, adds the Minkowski difference to the simplex. Calls @ref
-/// getNearestSimplex() to reduce to the smallest sub-simplex nearest the origin and updates the
-/// current search direction; if @ref getNearestSimplex() returns `false`, then the simplex encloses
+/// GetNearestSimplex() to reduce to the smallest sub-simplex nearest the origin and updates the
+/// current search direction; if @ref GetNearestSimplex() returns `false`, then the simplex encloses
 /// the origin, meaning the objects are colliding and returns `true`. If the search direction stops
-/// improving, then calls @ref findNearestEnclosingSimplex() to exhaustively find the nearest
+/// improving, then calls @ref FindNearestEnclosingSimplex() to exhaustively find the nearest
 /// enclosing simplex and returns `true`. If none of these early returns occurred, then loops again
 /// to improve the search direction. This loop repeats until all four simplex slots have been filled
 /// or the search direction's magnitude reaches zero, at which point the function returns `false` to
@@ -54,7 +54,7 @@ bool ObjectCollisionBase::check(const ObjectCollisionBase &rhs, EGG::Vector3f &d
             return false;
         }
 
-        if (inSimplex(state, minDiffPt) || (dirLenSq - dot) < dirLenSq * CONVERGENCE_TOLERANCE) {
+        if (InSimplex(state, minDiffPt) || (dirLenSq - dot) < dirLenSq * CONVERGENCE_TOLERANCE) {
             calcSeparation(state, rhs, dir, dirLen, distance);
             return true;
         }
@@ -62,7 +62,7 @@ bool ObjectCollisionBase::check(const ObjectCollisionBase &rhs, EGG::Vector3f &d
         state.m_minDiffPts[state.m_idx] = minDiffPt;
         state.m_candidateMask = state.m_flags | state.m_mask;
 
-        if (!getNearestSimplex(state, dir)) {
+        if (!GetNearestSimplex(state, dir)) {
             calcSeparation(state, rhs, dir, dirLen, distance);
             return true;
         }
@@ -70,7 +70,7 @@ bool ObjectCollisionBase::check(const ObjectCollisionBase &rhs, EGG::Vector3f &d
         dirLen = dir.length();
 
         if (dirLenSq - dirLen * dirLen <= std::numeric_limits<f32>::epsilon() * dirLenSq) {
-            findNearestEnclosingSimplex(state, dir);
+            FindNearestEnclosingSimplex(state, dir);
             calcSeparation(state, rhs, dir, dir.length(), distance);
             return true;
         }
@@ -91,7 +91,7 @@ void ObjectCollisionBase::calcSeparation(const GJKState &state, const ObjectColl
         const EGG::Vector3f &dir, f32 dirLen, EGG::Vector3f &distance) const {
     EGG::Vector3f v0;
     EGG::Vector3f v1;
-    getNearestPoint(state, state.m_flags, v0, v1);
+    GetNearestPoint(state, state.m_flags, v0, v1);
 
     v0 -= dir * (getBoundingRadius() / dirLen);
     v1 += dir * (rhs.getBoundingRadius() / dirLen);
@@ -103,7 +103,7 @@ void ObjectCollisionBase::calcSeparation(const GJKState &state, const ObjectColl
 /// @brief Computes the barycentric weights for every subset of the simplex (including the newly
 /// added vertex) and caches them in @ref GJKState::m_scales
 /// @param state The current state of the GJK algorithm
-void ObjectCollisionBase::calcSimplex(GJKState &state) const {
+void ObjectCollisionBase::CalcSimplex(GJKState &state) {
     const u32 idx = state.m_idx;
 
     for (u32 i = 0, mask = 1; i < GJKState::MAX_SIMPLEX_VERTICES; ++i, mask *= 2) {
@@ -183,17 +183,17 @@ void ObjectCollisionBase::calcSimplex(GJKState &state) const {
 /// @param state The current state of the GJK algorithm
 /// @param v Reference to the vector to store the nearest point to the origin within the enclosing
 /// simplex
-void ObjectCollisionBase::findNearestEnclosingSimplex(GJKState &state, EGG::Vector3f &v) const {
+void ObjectCollisionBase::FindNearestEnclosingSimplex(GJKState &state, EGG::Vector3f &v) {
     f32 min = std::numeric_limits<f32>::max();
 
     for (u32 mask = state.m_candidateMask; mask != 0; --mask) {
-        if (mask != (mask & state.m_candidateMask) || !enclosesOrigin(state, mask)) {
+        if (mask != (mask & state.m_candidateMask) || !EnclosesOrigin(state, mask)) {
             continue;
         }
 
         f32 sqLen;
         EGG::Vector3f tmp;
-        getNearestPoint(state, mask, tmp);
+        GetNearestPoint(state, mask, tmp);
 
         sqLen = tmp.squaredLength();
         if (sqLen < min) {
@@ -211,7 +211,7 @@ void ObjectCollisionBase::findNearestEnclosingSimplex(GJKState &state, EGG::Vect
 /// @param v The vector to store the computed nearest point
 /// @details Performs barycentric interpolation of @ref GJKState::m_minDiffPts using the weights for
 /// simplex subset `idx`.
-void ObjectCollisionBase::getNearestPoint(const GJKState &state, u32 idx, EGG::Vector3f &v) const {
+void ObjectCollisionBase::GetNearestPoint(const GJKState &state, u32 idx, EGG::Vector3f &v) {
     v.setZero();
 
     f32 sum = 0.0f;
@@ -237,8 +237,8 @@ void ObjectCollisionBase::getNearestPoint(const GJKState &state, u32 idx, EGG::V
 /// @param v1 Reference to the vector to store the nearest point on the second shape
 /// @details This is done by performing barycentric interpolation of @ref GJKState::m_support1 into
 /// `v0` and @ref GJKState::m_support2 into `v1` using the weights for simplex subset `idx`
-void ObjectCollisionBase::getNearestPoint(const GJKState &state, u32 idx, EGG::Vector3f &v0,
-        EGG::Vector3f &v1) const {
+void ObjectCollisionBase::GetNearestPoint(const GJKState &state, u32 idx, EGG::Vector3f &v0,
+        EGG::Vector3f &v1) {
     v0.setZero();
     v1.setZero();
     f32 sum = 0.0f;
@@ -264,7 +264,7 @@ void ObjectCollisionBase::getNearestPoint(const GJKState &state, u32 idx, EGG::V
 /// @param state The current state of the GJK algorithm
 /// @param idx The index of the simplex to check
 /// @return `true` if the origin's projection lies within the simplex, `false` otherwise
-bool ObjectCollisionBase::enclosesOrigin(const GJKState &state, u32 idx) const {
+bool ObjectCollisionBase::EnclosesOrigin(const GJKState &state, u32 idx) {
     for (u32 i = 0, mask = 1; i < GJKState::MAX_SIMPLEX_VERTICES; ++i, mask *= 2) {
         if ((idx & mask) && state.m_scales[idx][i] <= 0.0f) {
             return false;
@@ -282,20 +282,20 @@ bool ObjectCollisionBase::enclosesOrigin(const GJKState &state, u32 idx) const {
 /// simplex
 /// @return `true` if a valid nearest simplex was found, `false` if no valid subset was found,
 /// meaning the current simplex encloses the origin.
-bool ObjectCollisionBase::getNearestSimplex(GJKState &state, EGG::Vector3f &v) const {
-    calcSimplex(state);
+bool ObjectCollisionBase::GetNearestSimplex(GJKState &state, EGG::Vector3f &v) {
+    CalcSimplex(state);
 
     for (u32 i = state.m_flags; i != 0; --i) {
-        if (i != (i & state.m_flags) || !isValidSimplex(state, i | state.m_mask)) {
+        if (i != (i & state.m_flags) || !IsValidSimplex(state, i | state.m_mask)) {
             continue;
         }
 
         state.m_flags = i | state.m_mask;
-        getNearestPoint(state, state.m_flags, v);
+        GetNearestPoint(state, state.m_flags, v);
         return true;
     }
 
-    if (isValidSimplex(state, state.m_mask)) {
+    if (IsValidSimplex(state, state.m_mask)) {
         state.m_flags = state.m_mask;
         v = state.m_minDiffPts[state.m_idx];
 
@@ -313,7 +313,7 @@ bool ObjectCollisionBase::getNearestSimplex(GJKState &state, EGG::Vector3f &v) c
 /// @details Every vertex it includes must have a positive barycentric weight (@ref
 /// GJKState::m_scales), and every vertex excluded from it (but present in @ref
 /// GJKState::m_candidateMask) must not gain a positive weight if it were added back in.
-bool ObjectCollisionBase::isValidSimplex(const GJKState &state, u32 idx) const {
+bool ObjectCollisionBase::IsValidSimplex(const GJKState &state, u32 idx) {
     for (u32 i = 0, mask = 1; i < GJKState::MAX_SIMPLEX_VERTICES; ++i, mask *= 2) {
         if ((state.m_candidateMask & mask) == 0) {
             continue;
@@ -338,7 +338,7 @@ bool ObjectCollisionBase::isValidSimplex(const GJKState &state, u32 idx) const {
 /// @return `true` if the support point is already in the simplex, `false` otherwise
 /// @details Catches scenarios where the newly computed support point `v` is identical to a point
 /// already in the simplex, which would cause the algorithm to loop infinitely.
-bool ObjectCollisionBase::inSimplex(const GJKState &state, const EGG::Vector3f &v) const {
+bool ObjectCollisionBase::InSimplex(const GJKState &state, const EGG::Vector3f &v) {
     for (u32 i = 0, mask = 1; i < GJKState::MAX_SIMPLEX_VERTICES; ++i, mask *= 2) {
         if ((state.m_candidateMask & mask) && state.m_minDiffPts[i] == v) {
             return true;

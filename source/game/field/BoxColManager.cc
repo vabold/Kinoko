@@ -543,7 +543,7 @@ BoxColUnit *BoxColManager::insert(f32 radius, f32 maxSpeed, const EGG::Vector3f 
 /// @param iter Output parameter that stores the index into @ref m_units for the next matching
 /// collision unit (or @ref MAX_UNIT_COUNT if no unit is found)
 /// @param flag The collision flag to filter which units to consider during the search
-void BoxColManager::iterate(s32 &iter, const BoxColFlag &flag) {
+void BoxColManager::iterate(s32 &iter, const BoxColFlag &flag) const {
     while (++iter < m_maxID) {
         if (m_units[iter]->m_flag.on(flag)) {
             return;
@@ -716,7 +716,7 @@ void BoxColManager::searchImpl(f32 radius, const EGG::Vector3f &pos, const BoxCo
 /// @param flag The collision flag to filter which units to consider during the search
 /// @return The current unit's @ref BoxColUnit::m_userData, or `nullptr` if the iterator is
 /// exhausted
-void *BoxColManager::getNextImpl(s32 &id, const BoxColFlag &flag) {
+void *BoxColManager::getNextImpl(s32 &id, const BoxColFlag &flag) const {
     if (id == MAX_UNIT_COUNT) {
         return nullptr;
     }

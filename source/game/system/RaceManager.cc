@@ -19,28 +19,6 @@ void RaceManager::init() {
     m_player.init();
 }
 
-/// @addr{0x805362DC}
-/// @brief Fetches the starting position and rotation for the player
-/// @param pos Out parameter that will be set to the starting position of the player's kart
-/// @param angles Out parameter that will be set to the starting rotation of the player's kart
-/// @details Uses the course's first start point. If the course has no start points, sets the
-/// position to zero and the angles to `(1, 0, 0)`.
-/// @todo When expanding to other gamemodes, we will need to pass the player index
-void RaceManager::findKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &angles) {
-    u32 placement = 1;
-    u32 playerCount = 1;
-    u32 startPointIdx = 0;
-
-    const MapdataStartPoint *kartpoint = CourseMap::Instance()->getStartPoint(startPointIdx);
-
-    if (kartpoint) {
-        kartpoint->findKartStartPoint(pos, angles, placement - 1, playerCount);
-    } else {
-        pos.setZero();
-        angles = EGG::Vector3f::ex;
-    }
-}
-
 /// @addr{0x80533C6C}
 /// @brief Ends the race for the specified player
 /// @param idx The index of the player who finished (unused)
@@ -112,6 +90,28 @@ void RaceManager::DestroyInstance() {
     auto *instance = s_instance;
     s_instance = nullptr;
     EGG::egg_delete(instance);
+}
+
+/// @addr{0x805362DC}
+/// @brief Fetches the starting position and rotation for the player
+/// @param pos Out parameter that will be set to the starting position of the player's kart
+/// @param angles Out parameter that will be set to the starting rotation of the player's kart
+/// @details Uses the course's first start point. If the course has no start points, sets the
+/// position to zero and the angles to `(1, 0, 0)`.
+/// @todo When expanding to other gamemodes, we will need to pass the player index
+void RaceManager::FindKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &angles) {
+    u32 placement = 1;
+    u32 playerCount = 1;
+    u32 startPointIdx = 0;
+
+    const MapdataStartPoint *kartpoint = CourseMap::Instance()->getStartPoint(startPointIdx);
+
+    if (kartpoint) {
+        kartpoint->findKartStartPoint(pos, angles, placement - 1, playerCount);
+    } else {
+        pos.setZero();
+        angles = EGG::Vector3f::ex;
+    }
 }
 
 /// @addr{0x805327A0}

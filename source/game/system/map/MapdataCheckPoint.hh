@@ -157,10 +157,11 @@ private:
 
     [[nodiscard]] SectorOccupancy checkSectorAndDistanceRatio(const LinkedCheckpoint &next,
             const EGG::Vector2f &p0, const EGG::Vector2f &p1, f32 &distanceRatio) const;
-    [[nodiscard]] bool checkSector(const LinkedCheckpoint &next, const EGG::Vector2f &p0,
-            const EGG::Vector2f &p1) const;
     [[nodiscard]] bool checkDistanceRatio(const LinkedCheckpoint &next, const EGG::Vector2f &p0,
             const EGG::Vector2f &p1, f32 &distanceRatio) const;
+
+    [[nodiscard]] static bool CheckSector(const LinkedCheckpoint &next, const EGG::Vector2f &p0,
+            const EGG::Vector2f &p1);
 
     /// @brief The maximum number of previous or next checkpoints linked to a checkpoint
     static constexpr size_t MAX_NEIGHBORS = 6;

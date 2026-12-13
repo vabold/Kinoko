@@ -72,23 +72,23 @@ private:
 
     [[nodiscard]] bool checkSpherePartialImpl(f32 radius, const EGG::Vector3f &pos,
             const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfoPartial *info,
-            KCLTypeMask *maskOut, u32 timeOffset);
+            KCLTypeMask *maskOut, u32 timeOffset) const;
     [[nodiscard]] bool checkSpherePartialPushImpl(f32 radius, const EGG::Vector3f &pos,
             const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfoPartial *info,
-            KCLTypeMask *maskOut, u32 timeOffset);
+            KCLTypeMask *maskOut, u32 timeOffset) const;
     [[nodiscard]] bool checkSphereFullImpl(f32 radius, const EGG::Vector3f &pos,
             const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info,
-            KCLTypeMask *maskOut, u32 timeOffset);
+            KCLTypeMask *maskOut, u32 timeOffset) const;
     [[nodiscard]] bool checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &pos,
             const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info,
-            KCLTypeMask *maskOut, u32 timeOffset);
+            KCLTypeMask *maskOut, u32 timeOffset) const;
 
     template <typename T>
         requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
     [[nodiscard]] bool checkSphereImpl(f32 radius, const EGG::Vector3f &pos, KCLTypeMask mask,
-            T *info, KCLTypeMask *maskOut, u32 timeOffset, bool push);
+            T *info, KCLTypeMask *maskOut, u32 timeOffset, bool push) const;
 
-    [[nodiscard]] bool checkCollision(f32 radius, const EGG::Vector3f &posDelta, u32 time,
+    [[nodiscard]] static bool CheckCollision(f32 radius, const EGG::Vector3f &posDelta, u32 time,
             EGG::Vector3f &bbox, EGG::Vector3f &fnrm, f32 &dist);
 
     /// @endPrivateColCheckFuncs

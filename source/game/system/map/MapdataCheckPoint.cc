@@ -203,31 +203,12 @@ f32 MapdataCheckPoint::getEntryOffsetExact(const EGG::Vector2f &prevPos,
 MapdataCheckPoint::SectorOccupancy MapdataCheckPoint::checkSectorAndDistanceRatio(
         const LinkedCheckpoint &next, const EGG::Vector2f &p0, const EGG::Vector2f &p1,
         f32 &distanceRatio) const {
-    if (!checkSector(next, p0, p1)) {
+    if (!CheckSector(next, p0, p1)) {
         return SectorOccupancy::OutsideSector;
     }
 
     return checkDistanceRatio(next, p0, p1, distanceRatio) ? SectorOccupancy::InsideSector :
                                                              SectorOccupancy::BetweenSides;
-}
-
-/// @addr{0x80510B84}
-/// @brief Checks whether the player is between the two sides of the checkpoint quad
-/// @param next The linked checkpoint to check against
-/// @param p0 The XZ vector from the next checkpoint's left boundary to the player
-/// @param p1 The XZ vector from this checkpoint's right boundary to the player
-/// @return `true` if the player is between the two sides of the checkpoint quad, `false` otherwise
-bool MapdataCheckPoint::checkSector(const LinkedCheckpoint &next, const EGG::Vector2f &p0,
-        const EGG::Vector2f &p1) const {
-    if (-(next.p0diff.y) * p0.x + next.p0diff.x * p0.y < 0.0f) {
-        return false;
-    }
-
-    if (next.p1diff.y * p1.x - next.p1diff.x * p1.y < 0.0f) {
-        return false;
-    }
-
-    return true;
 }
 
 /// @addr{0x80510BF0}
@@ -244,6 +225,25 @@ bool MapdataCheckPoint::checkDistanceRatio(const LinkedCheckpoint &next, const E
     f32 d2 = -(next.checkpoint->m_dir.dot(p0));
     distanceRatio = d1 / (d1 + d2);
     return distanceRatio >= 0.0f && distanceRatio <= 1.0f;
+}
+
+/// @addr{0x80510B84}
+/// @brief Checks whether the player is between the two sides of the checkpoint quad
+/// @param next The linked checkpoint to check against
+/// @param p0 The XZ vector from the next checkpoint's left boundary to the player
+/// @param p1 The XZ vector from this checkpoint's right boundary to the player
+/// @return `true` if the player is between the two sides of the checkpoint quad, `false` otherwise
+bool MapdataCheckPoint::CheckSector(const LinkedCheckpoint &next, const EGG::Vector2f &p0,
+        const EGG::Vector2f &p1) {
+    if (-(next.p0diff.y) * p0.x + next.p0diff.x * p0.y < 0.0f) {
+        return false;
+    }
+
+    if (next.p1diff.y * p1.x - next.p1diff.x * p1.y < 0.0f) {
+        return false;
+    }
+
+    return true;
 }
 
 /// @brief Constructor

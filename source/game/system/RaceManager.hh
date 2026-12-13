@@ -129,10 +129,7 @@ public:
     };
 
     void init();
-
-    void findKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &angles);
     void endPlayerRace(u32 idx);
-
     void calc();
 
     /// @addr{0x80536230}
@@ -201,6 +198,8 @@ public:
     }
 
     /// @endSingletonFuncs
+
+    static void FindKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &angles);
 
 private:
     EGG_NEW_DELETE_FRIEND

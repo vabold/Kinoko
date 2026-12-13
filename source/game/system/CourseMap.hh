@@ -286,11 +286,11 @@ private:
             bool searchBackwardsFirst, MapdataCheckPoint *checkpoint, f32 &distanceRatio,
             bool playerIsForwards) const;
     [[nodiscard]] s16 findSectorBetweenSides(const EGG::Vector3f &pos,
-            MapdataCheckPoint *checkpoint, f32 &distanceRatio);
+            MapdataCheckPoint *checkpoint, f32 &distanceRatio) const;
     [[nodiscard]] s16 findSectorOutsideSector(const EGG::Vector3f &pos,
-            MapdataCheckPoint *checkpoint, f32 &distanceRatio);
+            MapdataCheckPoint *checkpoint, f32 &distanceRatio) const;
     [[nodiscard]] s16 findSectorRegional(const EGG::Vector3f &pos, MapdataCheckPoint *checkpoint,
-            f32 &distanceRatio);
+            f32 &distanceRatio) const;
     [[nodiscard]] s16 searchNextCheckpoint(const EGG::Vector3f &pos, s16 depth,
             const MapdataCheckPoint *checkpoint, f32 &distanceRatio, bool playerIsForwards,
             bool useCache) const;
@@ -327,7 +327,7 @@ private:
     /// present in the course.
     bool m_hasMovingRoadArea;
 
-    static void *LoadFile(const char *filename);
+    [[nodiscard]] static void *LoadFile(const char *filename);
 
     /// @brief Converts a four-character section name into its `u32` signature
     /// @param s The four-character section name, e.g. `"AREA"`

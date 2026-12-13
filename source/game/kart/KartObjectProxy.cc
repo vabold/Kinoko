@@ -432,19 +432,11 @@ f32 KartObjectProxy::softSpeedLimit() const {
     return move()->softSpeedLimit();
 }
 
-/// @addr{0x80590338}
-/// @brief Checks if the given wheel physics has floor collision based on its @ref CollisionData
-/// @param wheelPhysics Pointer to the wheel physics to check for floor collision
-/// @return `true` if the wheel has collided with floor KCL, `false` otherwise
-bool KartObjectProxy::hasFloorCollision(const WheelPhysics *wheelPhysics) const {
-    return wheelPhysics->hitboxGroup()->collisionData().bFloor;
-}
-
 /// @addr{0x8058539C}
 /// @brief While in a cannon, computes the projected position at the end of the cannon's trajectory
 /// and the direction of travel in the cannon
 /// @return A pair containing the projected end position and direction of the cannon
-std::pair<EGG::Vector3f, EGG::Vector3f> KartObjectProxy::getCannonPosRot() {
+std::pair<EGG::Vector3f, EGG::Vector3f> KartObjectProxy::getCannonPosRot() const {
     auto *cannon = System::CourseMap::Instance()->getCannonPoint(state()->cannonPointId());
     const EGG::Vector3f &cannonPos = cannon->pos();
 
@@ -637,6 +629,14 @@ f32 KartObjectProxy::cameraDistY() const {
 /// @return The drift type of the kart, @ref KartParam::Stats::driftType
 KartParam::Stats::DriftType KartObjectProxy::vehicleType() const {
     return param()->stats().driftType;
+}
+
+/// @addr{0x80590338}
+/// @brief Checks if the given wheel physics has floor collision based on its @ref CollisionData
+/// @param wheelPhysics Pointer to the wheel physics to check for floor collision
+/// @return `true` if the wheel has collided with floor KCL, `false` otherwise
+bool KartObjectProxy::HasFloorCollision(const WheelPhysics *wheelPhysics) {
+    return wheelPhysics->hitboxGroup()->collisionData().bFloor;
 }
 
 /// @addr{0x805901D0}

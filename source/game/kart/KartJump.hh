@@ -116,7 +116,7 @@ protected:
     KartMove *const m_move;       ///< Pointer to the @ref KartMove subsystem
 
 private:
-    [[nodiscard]] bool shouldIgnoreTrick();
+    [[nodiscard]] bool shouldIgnoreTrick() const;
 
     s16 m_leniencyTimer;   ///< Frames remaining before the buffered trick input will be dropped
     bool m_boostRampTrick; ///< `true` if in the middle of a trick from a boost ramp

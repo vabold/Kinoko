@@ -100,12 +100,12 @@ void KartObject::initCollision() {
 
 /// @addr{0x8058EE48}
 /// @brief Sets the initial position and rotation of the kart based off the current track
-/// @details Dispatches to @ref System::RaceManager::findKartStartPoint() to determine the initial
+/// @details Dispatches to @ref System::RaceManager::FindKartStartPoint() to determine the initial
 /// position and rotation of the kart, and then sets these values via @ref
 /// KartMove::setInitialPhysicsValues().
 void KartObject::initPhysics() {
     EGG::Vector3f euler_angles_deg, position;
-    System::RaceManager::Instance()->findKartStartPoint(position, euler_angles_deg);
+    System::RaceManager::FindKartStartPoint(position, euler_angles_deg);
     move()->setInitialPhysicsValues(position, euler_angles_deg);
 }
 

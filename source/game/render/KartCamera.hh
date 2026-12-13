@@ -48,7 +48,7 @@ private:
 /// @brief Manager class for the forward and backwards cameras
 /// @details Responsible for setting the camera state and performing camera collision checks.
 /// @note Kinoko only implements the camera because its collision checks (see
-/// @ref calcCollision()) can update the transformation matrix of a drivable object. On DS Delfino
+/// @ref CalcCollision()) can update the transformation matrix of a drivable object. On DS Delfino
 /// Square, this can affect @ref Field::ObjectTownBridge, so skipping the camera could cause
 /// desyncs.
 class KartCamera {
@@ -104,10 +104,10 @@ private:
     void calcCamera(f32 horizInterpRate, f32 vertInterpRate, f32 fastVertInterpRate,
             KartCameraState &state, bool isBackwards, const Kart::KartObjectProxy *proxy,
             const EGG::Vector3f &targetPos) const;
-    void calcAirtimeHeight(KartCameraState &state, const Kart::KartObjectProxy *proxy) const;
     void initPos();
 
-    void calcCollision(KartCameraState &state, bool isBackwards) const;
+    static void CalcAirtimeHeight(KartCameraState &state, const Kart::KartObjectProxy *proxy);
+    static void CalcCollision(KartCameraState &state, bool isBackwards);
 
     f32 m_driftYaw;          ///< The camera's yaw offset (in degrees) induced by drifting
     f32 m_hopPosY;           ///< Smoothed hop height, subtracted from the camera's target height

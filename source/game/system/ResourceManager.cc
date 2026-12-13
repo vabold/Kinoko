@@ -17,7 +17,7 @@ static const char *const RESOURCE_PATHS[] = {
 /// @param id The @ref ArchiveId of the archive to retrieve the file from
 /// @return A pointer to the file's contents, or `nullptr` if the archive isn't loaded or the file
 /// isn't found
-void *ResourceManager::getFile(const char *filename, size_t *size, ArchiveId id) {
+void *ResourceManager::getFile(const char *filename, size_t *size, ArchiveId id) const {
     s32 idx = static_cast<s32>(id);
     return m_archives[idx]->isLoaded() ? m_archives[idx]->getFile(filename, size) : nullptr;
 }
@@ -29,7 +29,7 @@ void *ResourceManager::getFile(const char *filename, size_t *size, ArchiveId id)
 /// @return A pointer to the `BSP` file's contents, or `nullptr` if the common archive isn't loaded
 /// or the file isn't found
 /// @pre `vehicle` must be a valid vehicle
-void *ResourceManager::getBsp(Vehicle vehicle, size_t *size) {
+void *ResourceManager::getBsp(Vehicle vehicle, size_t *size) const {
     char buffer[32];
 
     const char *name = GetVehicleName(vehicle);

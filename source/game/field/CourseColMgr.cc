@@ -318,7 +318,7 @@ bool CourseColMgr::checkSphereCachedFullPush(f32 scale, f32 radius, KColData *da
 /// @param filename The name of the course file to load
 /// @return A pointer to the data of the loaded course file
 void *CourseColMgr::LoadFile(const char *filename) {
-    auto *resMgr = System::ResourceManager::Instance();
+    const auto *resMgr = System::ResourceManager::Instance();
     return resMgr->getFile(filename, nullptr, System::ArchiveId::Course);
 }
 

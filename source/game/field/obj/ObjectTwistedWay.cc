@@ -183,7 +183,7 @@ bool ObjectTwistedWay::checkSphereCachedFullPush(f32 radius, const EGG::Vector3f
 /// @copydoc ObjectTwistedWay::checkSpherePartial()
 bool ObjectTwistedWay::checkSpherePartialImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfoPartial *info,
-        KCLTypeMask *maskOut, u32 timeOffset) {
+        KCLTypeMask *maskOut, u32 timeOffset) const {
     return checkSphereImpl(radius, pos, prevPos, mask, info, maskOut, timeOffset, false);
 }
 
@@ -191,7 +191,7 @@ bool ObjectTwistedWay::checkSpherePartialImpl(f32 radius, const EGG::Vector3f &p
 /// @copydoc ObjectTwistedWay::checkSpherePartialPush()
 bool ObjectTwistedWay::checkSpherePartialPushImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfoPartial *info,
-        KCLTypeMask *maskOut, u32 timeOffset) {
+        KCLTypeMask *maskOut, u32 timeOffset) const {
     return checkSphereImpl(radius, pos, prevPos, mask, info, maskOut, timeOffset, true);
 }
 
@@ -199,7 +199,7 @@ bool ObjectTwistedWay::checkSpherePartialPushImpl(f32 radius, const EGG::Vector3
 /// @copydoc ObjectTwistedWay::checkSphereFull()
 bool ObjectTwistedWay::checkSphereFullImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info, KCLTypeMask *maskOut,
-        u32 timeOffset) {
+        u32 timeOffset) const {
     return checkSphereImpl(radius, pos, prevPos, mask, info, maskOut, timeOffset, false);
 }
 
@@ -207,7 +207,7 @@ bool ObjectTwistedWay::checkSphereFullImpl(f32 radius, const EGG::Vector3f &pos,
 /// @copydoc ObjectTwistedWay::checkSphereFullPush()
 bool ObjectTwistedWay::checkSphereFullPushImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f &prevPos, KCLTypeMask mask, CollisionInfo *info, KCLTypeMask *maskOut,
-        u32 timeOffset) {
+        u32 timeOffset) const {
     return checkSphereImpl(radius, pos, prevPos, mask, info, maskOut, timeOffset, true);
 }
 
@@ -236,7 +236,7 @@ template <typename T>
     requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
 bool ObjectTwistedWay::checkSphereImpl(f32 radius, const EGG::Vector3f &pos,
         const EGG::Vector3f & /*prevPos*/, KCLTypeMask mask, T *info, KCLTypeMask *maskOut,
-        u32 timeOffset, bool push) {
+        u32 timeOffset, bool push) const {
     EGG::Vector3f relPos = pos - ObjectTwistedWay::pos();
 
     if (EGG::Mathf::abs(relPos.z) > HALF_DEPTH || EGG::Mathf::abs(relPos.x) > HALF_WIDTH * 2.0f) {
@@ -253,11 +253,11 @@ bool ObjectTwistedWay::checkSphereImpl(f32 radius, const EGG::Vector3f &pos,
 
     bool hasCol = false;
     if (mask.onBit(KColType::Wall)) {
-        hasCol |= checkWallCollision(angle, radius, t, relPos, info, maskOut, push);
+        hasCol |= CheckWallCollision(angle, radius, t, relPos, info, maskOut, push);
     }
 
     if (mask.onBit(KColType::Road)) {
-        hasCol |= checkFloorCollision(angle, radius, relPos, info, maskOut, push);
+        hasCol |= CheckFloorCollision(angle, radius, relPos, info, maskOut, push);
     }
 
     return hasCol;
@@ -280,12 +280,12 @@ bool ObjectTwistedWay::checkSphereImpl(f32 radius, const EGG::Vector3f &pos,
 /// updates the collision information, and if `maskOut` is provided, the KCL flags are updated
 /// accordingly. If `push` is `true`, then pushes the collision entry to the @ref CollisionDirector.
 /// Then returns `true` early. Otherwise if no wall was hit, recalculates the twist angle at the
-/// center of the road using time `t` and calls @ref checkPoleCollision(). If there is no pole
+/// center of the road using time `t` and calls @ref CheckPoleCollision(). If there is no pole
 /// collision, returns `false`. Otherwise, updates the collision information and KCL flags in the
 /// same way and returns `true`.
 template <typename T>
     requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
-bool ObjectTwistedWay::checkWallCollision(f32 angle, f32 radius, u32 t, const EGG::Vector3f &relPos,
+bool ObjectTwistedWay::CheckWallCollision(f32 angle, f32 radius, u32 t, const EGG::Vector3f &relPos,
         T *info, KCLTypeMask *maskOut, bool push) {
     auto [sin, cos] = EGG::Mathf::SinCosFIdx(RAD2FIDX * angle);
     f32 yProj = sin * (relPos.y - HALF_WIDTH * 0.5f);
@@ -330,7 +330,7 @@ bool ObjectTwistedWay::checkWallCollision(f32 angle, f32 radius, u32 t, const EG
 
     EGG::Vector3f wnrm;
 
-    if (!checkPoleCollision(radius, angle, relPos, bbox, wnrm, dist)) {
+    if (!CheckPoleCollision(radius, angle, relPos, bbox, wnrm, dist)) {
         return false;
     }
 
@@ -369,7 +369,7 @@ bool ObjectTwistedWay::checkWallCollision(f32 angle, f32 radius, u32 t, const EG
 /// pushes the collision entry to the @ref CollisionDirector. Lastly, returns `true`.
 template <typename T>
     requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
-bool ObjectTwistedWay::checkFloorCollision(f32 angle, f32 radius, const EGG::Vector3f &relPos,
+bool ObjectTwistedWay::CheckFloorCollision(f32 angle, f32 radius, const EGG::Vector3f &relPos,
         T *info, KCLTypeMask *maskOut, bool push) {
     constexpr f32 QUARTER_WIDTH = HALF_WIDTH * -0.5f;
     constexpr f32 TRICKABLE_RADIUS_FACTOR = 0.6f;
@@ -423,7 +423,7 @@ bool ObjectTwistedWay::checkFloorCollision(f32 angle, f32 radius, const EGG::Vec
 /// position. Computes the kart's distance to the pole. If the kart's distance is less than the sum
 /// of the pole's radius and the sphere's radius, a collision is detected and `tangentOff` and
 /// `dist` are updated accordingly.
-bool ObjectTwistedWay::checkPoleCollision(f32 radius, f32 angle, const EGG::Vector3f &relPos,
+bool ObjectTwistedWay::CheckPoleCollision(f32 radius, f32 angle, const EGG::Vector3f &relPos,
         EGG::Vector3f &tangentOff, EGG::Vector3f &wnrm, f32 &dist) {
     constexpr EGG::Vector3f PIVOT = EGG::Vector3f(0.0f, 0.5f * HALF_WIDTH, 0.0f);
     constexpr f32 POLE_RADIUS = 227.0f;

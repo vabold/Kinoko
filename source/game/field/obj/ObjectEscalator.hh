@@ -102,7 +102,7 @@ private:
     template <typename T>
         requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
     [[nodiscard]] bool checkPointImpl(CheckPointFunc<T> checkFunc, const EGG::Vector3f &pos,
-            const EGG::Vector3f &prevPos, KCLTypeMask mask, T *info, KCLTypeMask *maskOut);
+            const EGG::Vector3f &prevPos, KCLTypeMask mask, T *info, KCLTypeMask *maskOut) const;
 
     template <typename T>
         requires std::is_same_v<T, CollisionInfo> || std::is_same_v<T, CollisionInfoPartial>
@@ -110,8 +110,8 @@ private:
             const EGG::Vector3f &pos, const EGG::Vector3f &prevPos, KCLTypeMask mask, T *info,
             KCLTypeMask *maskOut, u32 timeOffset);
 
-    [[nodiscard]] f32 calcWrappedStepCount(s32 t);
-    [[nodiscard]] f32 calcSpeed(s32 t);
+    [[nodiscard]] f32 calcWrappedStepCount(s32 t) const;
+    [[nodiscard]] f32 calcSpeed(s32 t) const;
 
     EGG::Vector3f m_initialPos; ///< Initial position of the escalator
     f32 m_wrappedStepCount;     ///< Step count modulo 20
