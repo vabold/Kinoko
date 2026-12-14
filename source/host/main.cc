@@ -4,6 +4,8 @@
 
 #include <egg/core/ExpHeap.hh>
 
+#include <Version.hh>
+
 #include <algorithm>
 #include <array>
 #include <concepts>
@@ -101,13 +103,19 @@ static void PrintHelp(FILE *stream) {
     fprintf(stream,
             "\n"
             "Options:\n"
-            "  -h, --help  Show this help message\n"
+            "  -h, --help     Show this help message\n"
+            "  -v, --version  Show the version and commit hash\n"
             "\n"
             "Run 'kinoko <mode> --help' for mode-specific options.\n"
             "\n"
             "Environment Variables:\n"
             "  KINOKO_FILESYSTEM_ROOT  Directory containing the game's filesystem's Race folder\n"
             "                          (defaults to the current working directory)\n");
+}
+
+/// @brief Prints the version and commit hash Kinoko was built from
+static void PrintVersion() {
+    printf("Kinoko %s\nCommit: %s\n", Version::GIT_VERSION, Version::GIT_COMMIT_HASH);
 }
 
 /// @brief Handles `kinoko help [mode]`
@@ -137,7 +145,8 @@ static int RunHelp(int argc, char **argv) {
 /// @return 0 if the run succeeded, or 1 otherwise
 /// @details Creates the system for the mode, then parses its options, initializes it, and runs it.
 /// Prints the help message instead if no mode is given, if the mode is invalid, or if the help
-/// flag is passed as the first argument or immediately after the mode.
+/// flag is passed as the first argument or immediately after the mode. Prints the version instead
+/// if the version flag is passed as the first argument.
 int main(int argc, char **argv) {
     FlushDenormalsToZero();
     InitMemory();
@@ -151,8 +160,15 @@ int main(int argc, char **argv) {
     // The second argument is the mode
     const std::string_view mode = argv[1];
 
-    if (Host::Option::CheckFlag(argv[1]) == Host::EOption::Help) {
+    const std::optional<Host::EOption> flag = Host::Option::CheckFlag(argv[1]);
+
+    if (flag == Host::EOption::Help) {
         PrintHelp(stdout);
+        return 0;
+    }
+
+    if (flag == Host::EOption::Version) {
+        PrintVersion();
         return 0;
     }
 

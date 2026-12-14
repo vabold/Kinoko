@@ -8,3 +8,4 @@ out
 statusTestCases.json
 .env
 docs/warnlogfile.txt
+include/Version.hh

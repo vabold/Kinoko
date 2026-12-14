@@ -11,12 +11,15 @@ jobs:
       - name: Checkout (Push)
         if: github.event_name == 'push'
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - name: Checkout (Pull Request)
         if: github.event_name == 'pull_request_target'
         uses: actions/checkout@v5
         with:
           allow-unsafe-pr-checkout: true
           ref: "refs/pull/${{ github.event.number }}/merge"
+          fetch-depth: 0
       - name: Install packages
         run: |
           sudo add-apt-repository ppa:ubuntu-toolchain-r/test -y
@@ -34,6 +37,8 @@ jobs:
         run: ./configure.py
       - name: Compile
         run: ninja
+        env:
+          KINOKO_CI_COMMIT: ${{ github.event.pull_request.head.sha }}
       - name: Upload artifact
         uses: actions/upload-artifact@v5
         with:
