@@ -88,6 +88,27 @@ n.rule(
     command='$compiler $ldflags $in -o $out',
     description='LD $out',
 )
+n.newline()
+
+version_header = os.path.join('include', 'Version.hh')
+version_script = os.path.join('tools', 'generate_version.py')
+
+n.rule(
+    'generate_version',
+    command=f'{sys.executable} {version_script} $out',
+    restat=True,
+)
+n.newline()
+
+n.build('FORCE', 'phony')
+n.newline()
+
+n.build(
+    version_header,
+    'generate_version',
+    implicit=['FORCE', version_script],
+)
+n.newline()
 
 code_in_files = [file for file in glob('**/*.cc', recursive=True)]
 
@@ -107,6 +128,7 @@ for in_file in code_in_files:
         target_out_file,
         ext[1:],
         in_file,
+        order_only=[version_header],
         variables={
             'ccflags': ' '.join([*common_ccflags, *target_cflags])
         }
@@ -117,6 +139,7 @@ for in_file in code_in_files:
         debug_out_file,
         ext[1:],
         in_file,
+        order_only=[version_header],
         variables={
             'ccflags': ' '.join([*common_ccflags, *debug_cflags])
         }

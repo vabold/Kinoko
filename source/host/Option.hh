@@ -14,6 +14,7 @@ enum class EOption {
     KRKG,         ///< `-k`/`--krkg`: the `.krkg` file to test against
     TargetFrame,  ///< `-f`/`--framecount`: the last frame to test
     Help,         ///< `-h`/`--help`: print the mode's usage
+    Version,      ///< `-v`/`--version`: print Kinoko's version and commit hash
 };
 
 /// @brief Parses command line flags

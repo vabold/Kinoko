@@ -40,6 +40,10 @@ std::optional<EOption> CheckFlag(const char *arg) {
             return EOption::Help;
         }
 
+        if (strcmp(verbose_arg, "version") == 0) {
+            return EOption::Version;
+        }
+
         return EOption::Invalid;
     } else {
         switch (arg[1]) {
@@ -58,6 +62,9 @@ std::optional<EOption> CheckFlag(const char *arg) {
         case 'H':
         case 'h':
             return EOption::Help;
+        case 'V':
+        case 'v':
+            return EOption::Version;
         default:
             return EOption::Invalid;
         }
