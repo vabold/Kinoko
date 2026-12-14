@@ -69,6 +69,12 @@ debug_cflags = [
 
 common_ldflags = []
 
+# Explicitly mark the stack and data as non-executable. macOS does this by default.
+if sys.platform.startswith('linux'):
+    common_ldflags.append('-Wl,-z,noexecstack')
+elif sys.platform.startswith('win32'):
+    common_ldflags.append('-Wl,--nxcompat')
+
 target_ldflags = [
     '-flto',
     '-flto-partition=one',
