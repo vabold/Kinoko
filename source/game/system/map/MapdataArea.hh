@@ -43,21 +43,7 @@ public:
     virtual ~MapdataAreaBase();
 
     void read(EGG::RamStream &stream);
-
-    /// @brief Tests whether the provided position lies within the area
-    /// @param pos The position to check
-    /// @return `true` if the position lies within the area, `false` otherwise
-    [[nodiscard]] virtual bool testImpl(const EGG::Vector3f &pos) const = 0;
-
-    /// @addr{0x805160B0}
-    /// @brief Tests whether the provided position lies within the area
-    /// @param pos The position to check
-    /// @return `true` if the position lies within the area, `false` otherwise
-    /// @details Performs a preliminary check using the bounding sphere before invoking the more
-    /// detailed @ref testImpl() virtual function.
-    [[nodiscard]] bool test(const EGG::Vector3f &pos) const {
-        return (m_position - pos).squaredLength() > m_boundingRadiusSq ? false : testImpl(pos);
-    }
+    [[nodiscard]] bool test(const EGG::Vector3f &pos) const;
 
     /// @beginGetters
 
@@ -92,6 +78,11 @@ public:
     /// @endGetters
 
 protected:
+    /// @brief Tests whether the provided position lies within the area
+    /// @param pos The position to check
+    /// @return `true` if the position lies within the area, `false` otherwise
+    [[nodiscard]] virtual bool testImpl(const EGG::Vector3f &pos) const = 0;
+
     [[maybe_unused]] const SData *const m_rawData; ///< Pointer to the raw area data
     Type m_type;                                   ///< Type of the area
     u8 m_priority;                                 ///< Priority of the area
@@ -118,6 +109,7 @@ public:
     MapdataAreaBox(const SData *data, s16 index);
     ~MapdataAreaBox() override;
 
+private:
     [[nodiscard]] bool testImpl(const EGG::Vector3f &pos) const override;
 };
 
@@ -127,6 +119,7 @@ public:
     MapdataAreaCylinder(const SData *data, s16 index);
     ~MapdataAreaCylinder() override;
 
+private:
     [[nodiscard]] bool testImpl(const EGG::Vector3f &pos) const override;
 };
 

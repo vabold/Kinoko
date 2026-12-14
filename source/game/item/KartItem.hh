@@ -19,7 +19,6 @@ public:
     void init(size_t playerIdx);
     void calc();
     void clear();
-    void useMushroom();
     void activateMushroom();
 
     /// @beginGetters
@@ -45,6 +44,8 @@ private:
         ItemButtonHold = 12,       ///< The item button is currently being held down
         ItemButtonActivation = 14, ///< The item button was pressed this frame
     };
+
+    void useMushroom();
 
     /// @brief A bitfield of @ref eFlags that represents the state of item usage
     typedef EGG::TBitFlag<u16, eFlags> Flags;

@@ -18,9 +18,6 @@ KPadController::~KPadController() = default;
 /// @details No-op for the base class.
 void KPadController::reset(bool /*driftIsAuto*/) {}
 
-/// @brief Responsible for handling the current frame's input state calculation
-void KPadController::calcImpl() {}
-
 /// @addr{0x8051CE7C}
 /// @brief Gets the source of the control input
 /// @return The source of the control input, @ref ControlSource::Unknown for the base class
@@ -33,6 +30,9 @@ ControlSource KPadController::controlSource() const {
 void KPadController::calc() {
     calcImpl();
 }
+
+/// @brief Responsible for handling the current frame's input state calculation
+void KPadController::calcImpl() {}
 
 /// @addr{0x80520730}
 /// @brief Default constructor that creates streams for the buttons, trick buttons, and analog
@@ -72,6 +72,41 @@ void KPadGhostController::reset(bool driftIsAuto) {
     m_connected = true;
 }
 
+/// @addr{0x8052282C}
+/// @copybrief KPadController::controlSource()
+/// @return The source of the control input, @ref ControlSource::Ghost
+ControlSource KPadGhostController::controlSource() const {
+    return ControlSource::Ghost;
+}
+
+/// @addr{Inlined in 0x80521844}
+/// @brief Splits the ghost input data sections into their associated button streams
+/// @param buffer The uncompressed input data buffer from the ghost RKG file
+/// @param driftIsAuto `true` for auto transmission, `false` for manual
+/// @details Sets @ref m_ghostBuffer to the provided `buffer` and @ref m_driftIsAuto to the provided
+/// boolean. Creates a @ref EGG::Stream for the entire ghost input data section. Reads the number of
+/// face, direction, and trick tuples. Splits the @ref EGG::Stream into separate streams for face,
+/// direction, and trick inputs, with each stream's length corresponding to the number of tuples
+/// read earlier.
+void KPadGhostController::readGhostBuffer(const u8 *buffer, bool driftIsAuto) {
+    constexpr u32 SEQUENCE_SIZE = 0x2;
+
+    m_ghostBuffer = buffer;
+    m_driftIsAuto = driftIsAuto;
+
+    EGG::RamStream stream = EGG::RamStream(buffer, RKG_UNCOMPRESSED_INPUT_DATA_SECTION_SIZE);
+
+    u16 faceCount = stream.read_u16();
+    u16 directionCount = stream.read_u16();
+    u16 trickCount = stream.read_u16();
+
+    stream.skip(2);
+
+    m_buttonsStreams[0]->buffer = stream.split(faceCount * SEQUENCE_SIZE);
+    m_buttonsStreams[1]->buffer = stream.split(directionCount * SEQUENCE_SIZE);
+    m_buttonsStreams[2]->buffer = stream.split(trickCount * SEQUENCE_SIZE);
+}
+
 /// @addr{0x80520B9C}
 /// @brief Fetches all input data from the ghost buffer streams and updates the race input state
 /// @details This function early returns if @ref m_ghostBuffer has not been set or if @ref
@@ -107,41 +142,6 @@ void KPadGhostController::calcImpl() {
         m_raceInputState.trick = Trick::None;
         break;
     }
-}
-
-/// @addr{0x8052282C}
-/// @copybrief KPadController::controlSource()
-/// @return The source of the control input, @ref ControlSource::Ghost
-ControlSource KPadGhostController::controlSource() const {
-    return ControlSource::Ghost;
-}
-
-/// @addr{Inlined in 0x80521844}
-/// @brief Splits the ghost input data sections into their associated button streams
-/// @param buffer The uncompressed input data buffer from the ghost RKG file
-/// @param driftIsAuto `true` for auto transmission, `false` for manual
-/// @details Sets @ref m_ghostBuffer to the provided `buffer` and @ref m_driftIsAuto to the provided
-/// boolean. Creates a @ref EGG::Stream for the entire ghost input data section. Reads the number of
-/// face, direction, and trick tuples. Splits the @ref EGG::Stream into separate streams for face,
-/// direction, and trick inputs, with each stream's length corresponding to the number of tuples
-/// read earlier.
-void KPadGhostController::readGhostBuffer(const u8 *buffer, bool driftIsAuto) {
-    constexpr u32 SEQUENCE_SIZE = 0x2;
-
-    m_ghostBuffer = buffer;
-    m_driftIsAuto = driftIsAuto;
-
-    EGG::RamStream stream = EGG::RamStream(buffer, RKG_UNCOMPRESSED_INPUT_DATA_SECTION_SIZE);
-
-    u16 faceCount = stream.read_u16();
-    u16 directionCount = stream.read_u16();
-    u16 trickCount = stream.read_u16();
-
-    stream.skip(2);
-
-    m_buttonsStreams[0]->buffer = stream.split(faceCount * SEQUENCE_SIZE);
-    m_buttonsStreams[1]->buffer = stream.split(directionCount * SEQUENCE_SIZE);
-    m_buttonsStreams[2]->buffer = stream.split(trickCount * SEQUENCE_SIZE);
 }
 
 /// @brief Default constructor

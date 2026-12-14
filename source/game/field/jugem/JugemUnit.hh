@@ -25,9 +25,6 @@ public:
 
     void initKeyframes(f32 startRate, f32 endRate, f32 tDelta);
     bool calc(f32 tDelta);
-    void setStartKeyframe(f32 rate);
-    void addKeyframe(f32 rate, f32 tDelta);
-    [[nodiscard]] f32 calcInterpRate(f32 time) const;
 
     /// @beginGetters
 
@@ -49,6 +46,10 @@ private:
         f32 m_interpRate; ///< The interpolation rate at this keyframe
         f32 m_time;       ///< The time at which this keyframe occurs in the interpolation sequence
     };
+
+    void setStartKeyframe(f32 rate);
+    void addKeyframe(f32 rate, f32 tDelta);
+    [[nodiscard]] f32 calcInterpRate(f32 time) const;
 
     [[nodiscard]] static f32 SmoothLerp(f32 a, f32 b, f32 t);
 

@@ -55,8 +55,6 @@ public:
 
     void init();
     void initRace();
-    void initControllers();
-    void initGhost();
 
     /// @beginSetters
 
@@ -110,6 +108,9 @@ private:
 
     RaceConfig();
     ~RaceConfig() override;
+
+    void initControllers();
+    void initGhost();
 
     Scenario m_raceScenario; ///< The race scenario containing course and player information
     RawGhostFile m_ghost;    ///< The ghost data for the race

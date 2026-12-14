@@ -26,7 +26,6 @@ public:
     virtual ~KPadController();
 
     virtual void reset(bool driftIsAuto);
-    virtual void calcImpl();
     [[nodiscard]] virtual ControlSource controlSource() const;
 
     void calc();
@@ -60,6 +59,8 @@ public:
     /// @endGetters
 
 protected:
+    virtual void calcImpl();
+
     RaceInputState m_raceInputState; ///< The current inputs from this controller.
     bool m_connected;                ///< Whether the controller is active.
     bool m_driftIsAuto;              ///< True for auto transmission, false for manual.
@@ -83,7 +84,6 @@ public:
     ~KPadGhostController() override;
 
     void reset(bool driftIsAuto) override;
-    void calcImpl() override;
     [[nodiscard]] ControlSource controlSource() const override;
 
     void readGhostBuffer(const u8 *buffer, bool driftIsAuto);
@@ -101,6 +101,8 @@ public:
     /// @endSetters
 
 private:
+    void calcImpl() override;
+
     const u8 *m_ghostBuffer; ///< Pointer to the uncompressed ghost input data buffer
     std::array<KPadGhostButtonsStream *, 3> m_buttonsStreams; ///< Array of ghost input data streams
     bool m_acceptingInputs; ///< Whether the controller is currently accepting inputs

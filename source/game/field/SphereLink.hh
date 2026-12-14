@@ -14,7 +14,6 @@ public:
 
     void initLinkLen(f32 length);
     void init();
-    void calcStiffness(const EGG::Vector3f &dir, f32 dist);
     void calc();
     void calcConstraints(f32 scale);
     void checkCollision();
@@ -56,12 +55,6 @@ public:
 
     /// @beginGetters
 
-    /// @brief Determines whether this link is at the front of the chain
-    /// @return `true` if this link has no previous link, `false` otherwise
-    [[nodiscard]] bool isLeader() const {
-        return !m_prev;
-    }
-
     /// @brief Gets the length of the link
     /// @return The maximum distance between this link and the previous (forward) link, @ref
     /// m_linkLen
@@ -88,6 +81,13 @@ public:
 
 private:
     void calcSpring(const EGG::Vector3f &prevDir, f32 prevDist);
+    void calcStiffness(const EGG::Vector3f &dir, f32 dist);
+
+    /// @brief Determines whether this link is at the front of the chain
+    /// @return `true` if this link has no previous link, `false` otherwise
+    [[nodiscard]] bool isLeader() const {
+        return !m_prev;
+    }
 
     SphereLink *m_prev;  ///< The previous link in the chain, or nullptr if this is the first link
     SphereLink *m_next;  ///< The next link in the chain, or nullptr if this is the last link

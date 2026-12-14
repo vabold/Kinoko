@@ -17,6 +17,7 @@ public:
     [[nodiscard]] f32 colRadiusAdditionalLength() const override;
     [[nodiscard]] const EGG::Matrix34f &getUpdatedMatrix(u32 timeOffset) override;
 
+private:
     [[nodiscard]] f32 calcPosOffset(u32 t) const;
 
     const EGG::Vector3f m_initialPos; ///< Position of the bulldozer when the object is created

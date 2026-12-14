@@ -20,15 +20,6 @@ public:
         m_playerInput.calc();
     }
 
-    /// @addr{0x805237E8}
-    /// @brief Updates the state of the ghost and host controllers
-    /// @details Calls the `calc()` function for both @ref m_ghostController and
-    /// @ref m_hostController.
-    void calcPads() {
-        m_ghostController->calc();
-        m_hostController->calc();
-    }
-
     /// @addr{0x80523724}
     /// @brief In the base game, this just clears motor rumble. In Kinoko, this is a no-op.
     void clear() {}
@@ -132,6 +123,15 @@ private:
 
         EGG::egg_delete(m_ghostController);
         EGG::egg_delete(m_hostController);
+    }
+
+    /// @addr{0x805237E8}
+    /// @brief Updates the state of the ghost and host controllers
+    /// @details Calls the `calc()` function for both @ref m_ghostController and
+    /// @ref m_hostController.
+    void calcPads() {
+        m_ghostController->calc();
+        m_hostController->calc();
     }
 
     KPadPlayer m_playerInput;               ///< The player's pad state

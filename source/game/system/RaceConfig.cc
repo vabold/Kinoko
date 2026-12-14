@@ -27,6 +27,39 @@ void RaceConfig::initRace() {
     initControllers();
 }
 
+/// @addr{0x8052FE58}
+/// @brief Creates the singleton instance of the @ref RaceConfig
+/// @return A pointer to the newly created @ref RaceConfig instance
+/// @pre The singleton instance of the @ref RaceConfig must not already exist
+RaceConfig *RaceConfig::CreateInstance() {
+    ASSERT(!s_instance);
+    s_instance = EGG::egg_new<RaceConfig>();
+    return s_instance;
+}
+
+/// @addr{0x8052FFE8}
+/// @brief Destroys the singleton instance of the @ref RaceConfig
+/// @pre The singleton instance of the @ref RaceConfig must already exist
+void RaceConfig::DestroyInstance() {
+    ASSERT(s_instance);
+    auto *instance = s_instance;
+    s_instance = nullptr;
+    EGG::egg_delete(instance);
+}
+
+/// @addr{0x8053015C}
+/// @brief Private default constructor
+RaceConfig::RaceConfig() = default;
+
+/// @addr{0x80530038}
+/// @brief Private virtual destructor
+RaceConfig::~RaceConfig() {
+    if (s_instance) {
+        s_instance = nullptr;
+        WARN("RaceConfig instance not explicitly handled!");
+    }
+}
+
 /// @addr{0x8052F4E8}
 /// @brief Initializes the controller for the first player
 /// @details If the player is a ghost, calls @ref initGhost(). If the player is local, assigns the
@@ -63,39 +96,6 @@ void RaceConfig::initGhost() {
     player.driftIsAuto = ghost.driftIsAuto();
 
     KPadDirector::Instance()->setGhostPad(ghost.inputs(), ghost.driftIsAuto());
-}
-
-/// @addr{0x8052FE58}
-/// @brief Creates the singleton instance of the @ref RaceConfig
-/// @return A pointer to the newly created @ref RaceConfig instance
-/// @pre The singleton instance of the @ref RaceConfig must not already exist
-RaceConfig *RaceConfig::CreateInstance() {
-    ASSERT(!s_instance);
-    s_instance = EGG::egg_new<RaceConfig>();
-    return s_instance;
-}
-
-/// @addr{0x8052FFE8}
-/// @brief Destroys the singleton instance of the @ref RaceConfig
-/// @pre The singleton instance of the @ref RaceConfig must already exist
-void RaceConfig::DestroyInstance() {
-    ASSERT(s_instance);
-    auto *instance = s_instance;
-    s_instance = nullptr;
-    EGG::egg_delete(instance);
-}
-
-/// @addr{0x8053015C}
-/// @brief Private default constructor
-RaceConfig::RaceConfig() = default;
-
-/// @addr{0x80530038}
-/// @brief Private virtual destructor
-RaceConfig::~RaceConfig() {
-    if (s_instance) {
-        s_instance = nullptr;
-        WARN("RaceConfig instance not explicitly handled!");
-    }
 }
 
 /// @addr{Inlined in 0x8052DD40}

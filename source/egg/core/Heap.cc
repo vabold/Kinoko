@@ -24,19 +24,6 @@ Heap::~Heap() {
     s_heapList.remove(this);
 }
 
-/// @addr{0x80229C5C}
-/// @brief Destroys every @ref Disposer in the heap
-/// @details Each disposer's destructor removes it from @ref m_children, so this loops until the
-/// list is empty.
-void Heap::dispose() {
-    Disposer *node = nullptr;
-    while ((node = reinterpret_cast<Disposer *>(m_children.getFirst()))) {
-        node->~Disposer();
-    }
-
-    ASSERT(!m_children.m_headObject && !m_children.m_tailObject);
-}
-
 /// @addr{0x80229D74}
 /// @brief Makes this heap the current heap
 /// @return The previous current heap
@@ -147,6 +134,19 @@ Heap *Heap::FindContainHeap(const void *block) {
 u16 Heap::GetLinkOffset() {
     auto offset = reinterpret_cast<uintptr_t>(&static_cast<Heap *>(nullptr)->m_link);
     return static_cast<u16>(offset);
+}
+
+/// @addr{0x80229C5C}
+/// @brief Destroys every @ref Disposer in the heap
+/// @details Each disposer's destructor removes it from @ref m_children, so this loops until the
+/// list is empty.
+void Heap::dispose() {
+    Disposer *node = nullptr;
+    while ((node = reinterpret_cast<Disposer *>(m_children.getFirst()))) {
+        node->~Disposer();
+    }
+
+    ASSERT(!m_children.m_headObject && !m_children.m_tailObject);
 }
 
 /// @brief Allocates a block of memory
