@@ -65,8 +65,6 @@ public:
     /// @return The size in bytes
     [[nodiscard]] virtual u32 getAllocatableSize(s32 align = 4) const = 0;
 
-    void dispose();
-
     /// @brief Prevents any further allocations from the heap
     void disableAllocation() {
         m_flags.setBit(eFlags::Lock);
@@ -178,6 +176,8 @@ protected:
 
     /// @brief A bitfield of @ref eFlags
     typedef TBitFlag<u16, eFlags> Flags;
+
+    void dispose();
 
     Abstract::Memory::MEMiHeapHead *const m_handle; ///< The low-level heap this heap wraps
     Heap *m_parentHeap;                             ///< The heap this heap was allocated from

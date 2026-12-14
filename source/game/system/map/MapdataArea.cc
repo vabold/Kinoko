@@ -53,6 +53,16 @@ void MapdataAreaBase::read(EGG::RamStream &stream) {
     }
 }
 
+/// @addr{0x805160B0}
+/// @brief Tests whether the provided position lies within the area
+/// @param pos The position to check
+/// @return `true` if the position lies within the area, `false` otherwise
+/// @details Performs a preliminary check using the bounding sphere before invoking the more
+/// detailed @ref testImpl() virtual function.
+bool MapdataAreaBase::test(const EGG::Vector3f &pos) const {
+    return (m_position - pos).squaredLength() > m_boundingRadiusSq ? false : testImpl(pos);
+}
+
 /// @addr{0x80516168}
 /// @brief Fetches the @ref MapdataPointInfo for the associated rail, if any
 /// @return Pointer to the @ref MapdataPointInfo for the associated rail, or `nullptr` if none

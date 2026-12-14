@@ -98,22 +98,6 @@ void GameScene::reinit() {
 /// @details Does nothing by default.
 void GameScene::onReinit() {}
 
-/// @addr{0x805A1A8C}
-/// @brief Initializes the camera
-/// @details In the base game, this iterates over the cameras for every player. Since Kinoko only
-/// has one player, @ref Render::KartCamera is a singleton instead.
-void GameScene::InitCamera() {
-    Render::KartCamera::Instance()->init();
-}
-
-/// @addr{0x805A1AF0}
-/// @brief Every frame, updates the camera
-/// @details In the base game, this iterates over the cameras for every player. Since Kinoko only
-/// has one player, @ref Render::KartCamera is a singleton instead.
-void GameScene::CalcCamera() {
-    Render::KartCamera::Instance()->calc();
-}
-
 /// @addr{0x8051AA58}
 /// @brief Adds an archive to the scene's resource list, so that it is unmounted when the scene
 /// exits
@@ -121,6 +105,14 @@ void GameScene::CalcCamera() {
 /// @param id The ID of the archive (see @ref System::ArchiveId)
 void GameScene::appendResource(System::MultiDvdArchive *archive, s32 id) {
     m_resources.push_back(EGG::egg_new<Resource>(archive, id));
+}
+
+/// @addr{0x805A1A8C}
+/// @brief Initializes the camera
+/// @details In the base game, this iterates over the cameras for every player. Since Kinoko only
+/// has one player, @ref Render::KartCamera is a singleton instead.
+void GameScene::InitCamera() {
+    Render::KartCamera::Instance()->init();
 }
 
 /// @addr{0x8051A4DC}
@@ -256,5 +248,13 @@ void GameScene::IncreaseTagCount(void * /*block*/, Abstract::Memory::MEMiHeapHea
     ++count;
 }
 #endif // BUILD_DEBUG
+
+/// @addr{0x805A1AF0}
+/// @brief Every frame, updates the camera
+/// @details In the base game, this iterates over the cameras for every player. Since Kinoko only
+/// has one player, @ref Render::KartCamera is a singleton instead.
+void GameScene::CalcCamera() {
+    Render::KartCamera::Instance()->calc();
+}
 
 } // namespace Kinoko::Scene

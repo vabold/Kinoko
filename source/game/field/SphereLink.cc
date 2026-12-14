@@ -30,36 +30,6 @@ void SphereLink::init() {
     m_touchingGround = true;
 }
 
-/// @addr{0x806F2074}
-/// @brief Calculates the spring force between this link and the previous link
-/// @param dir The normalized direction from this link to the previous link
-/// @param dist The distance from this link to the previous link
-/// @pre This link must not be the leader (i.e., it must have a @ref m_prev link)
-/// @details If there is slack in the chain, then this function early returns. Applies a spring
-/// damper force which will pull this link back towards its previous link when it is stretched too
-/// far away. Subtracts the resulting increase in force from the previous (forward) link's spring
-/// force so that the previous link experiences an equal and opposite reaction.
-void SphereLink::calcStiffness(const EGG::Vector3f &dir, f32 dist) {
-    constexpr f32 STIFFNESS = 0.15f;
-
-    ASSERT(!isLeader());
-
-    // Nothing to do if there is slack in the chain
-    if (dist < m_prev->m_linkLen) {
-        return;
-    }
-
-    EGG::Vector3f springForce = dir * (STIFFNESS * (dist - m_prev->m_linkLen));
-    EGG::Vector3f velDamping = dir * (-STIFFNESS * (m_prev->m_vel - m_vel).dot(dir));
-    EGG::Vector3f totalForce = springForce + velDamping;
-
-    m_springForce += totalForce;
-
-    if (!m_prev->isLeader()) {
-        m_prev->m_springForce -= totalForce;
-    }
-}
-
 /// @addr{0x806F1A54}
 /// @brief Calculates the spring force between this link and its neighbors
 /// @details If this is the leader link, the function early returns since we do not want to apply
@@ -219,6 +189,36 @@ void SphereLink::calcSpring(const EGG::Vector3f &prevDir, f32 prevDist) {
 
     if (nextDist > m_linkLen) {
         m_springForce += dir * SPRING_FORCE_MAGNITUDE;
+    }
+}
+
+/// @addr{0x806F2074}
+/// @brief Calculates the spring force between this link and the previous link
+/// @param dir The normalized direction from this link to the previous link
+/// @param dist The distance from this link to the previous link
+/// @pre This link must not be the leader (i.e., it must have a @ref m_prev link)
+/// @details If there is slack in the chain, then this function early returns. Applies a spring
+/// damper force which will pull this link back towards its previous link when it is stretched too
+/// far away. Subtracts the resulting increase in force from the previous (forward) link's spring
+/// force so that the previous link experiences an equal and opposite reaction.
+void SphereLink::calcStiffness(const EGG::Vector3f &dir, f32 dist) {
+    constexpr f32 STIFFNESS = 0.15f;
+
+    ASSERT(!isLeader());
+
+    // Nothing to do if there is slack in the chain
+    if (dist < m_prev->m_linkLen) {
+        return;
+    }
+
+    EGG::Vector3f springForce = dir * (STIFFNESS * (dist - m_prev->m_linkLen));
+    EGG::Vector3f velDamping = dir * (-STIFFNESS * (m_prev->m_vel - m_vel).dot(dir));
+    EGG::Vector3f totalForce = springForce + velDamping;
+
+    m_springForce += totalForce;
+
+    if (!m_prev->isLeader()) {
+        m_prev->m_springForce -= totalForce;
     }
 }
 

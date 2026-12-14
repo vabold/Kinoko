@@ -28,7 +28,6 @@ public:
     [[nodiscard]] s32 convertPathToEntryId(const char *path) const;
     [[nodiscard]] void *getFileFast(s32 entryId, Abstract::ArchiveHandle::FileInfo &info) const;
 
-    [[nodiscard]] static Archive *FindArchive(void *archiveStart);
     [[nodiscard]] static Archive *Mount(void *archiveStart);
 
 private:
@@ -37,6 +36,7 @@ private:
     Archive(void *archiveStart);
     ~Archive() override;
 
+    [[nodiscard]] static Archive *FindArchive(void *archiveStart);
     [[nodiscard]] static u16 GetLinkOffset();
 
     Abstract::ArchiveHandle m_handle; ///< The handle used to look up files in the archive

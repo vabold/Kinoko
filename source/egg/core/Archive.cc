@@ -32,22 +32,6 @@ void *Archive::getFileFast(s32 entryId, Abstract::ArchiveHandle::FileInfo &info)
     return m_handle.getFileAddress(info);
 }
 
-/// @addr{Inlined in 0x8020F768}
-/// @brief Finds a mounted archive by its address
-/// @param archiveStart The address of the archive's data
-/// @return The archive, or `nullptr` if it isn't mounted
-Archive *Archive::FindArchive(void *archiveStart) {
-    ASSERT(archiveStart);
-
-    auto *iter = reinterpret_cast<Archive *>(s_archiveList.getFirst());
-
-    while (iter && iter->m_handle.startAddress() != archiveStart) {
-        iter = reinterpret_cast<Archive *>(s_archiveList.getNext(iter));
-    }
-
-    return iter;
-}
-
 /// @addr{0x8020F768}
 /// @brief Mounts an archive, or increments its reference count if it's already mounted
 /// @param archiveStart The address of the archive's data
@@ -78,6 +62,22 @@ Archive::Archive(void *archiveStart) : m_handle(archiveStart) {}
 /// reference count reaches zero.
 Archive::~Archive() {
     s_archiveList.remove(this);
+}
+
+/// @addr{Inlined in 0x8020F768}
+/// @brief Finds a mounted archive by its address
+/// @param archiveStart The address of the archive's data
+/// @return The archive, or `nullptr` if it isn't mounted
+Archive *Archive::FindArchive(void *archiveStart) {
+    ASSERT(archiveStart);
+
+    auto *iter = reinterpret_cast<Archive *>(s_archiveList.getFirst());
+
+    while (iter && iter->m_handle.startAddress() != archiveStart) {
+        iter = reinterpret_cast<Archive *>(s_archiveList.getNext(iter));
+    }
+
+    return iter;
 }
 
 /// @brief Gets the offset of @ref m_link within the class

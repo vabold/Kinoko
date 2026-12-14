@@ -82,17 +82,17 @@ void KartItem::clear() {
     }
 }
 
+/// @addr{0x8079864C}
+/// @brief Applies a mushroom boost to the kart's movement
+void KartItem::activateMushroom() {
+    move()->activateMushroom();
+}
+
 /// @addr{0x807A9D3C}
 /// @brief Activates a mushroom boost and decrements the item count in the inventory slot
 void KartItem::useMushroom() {
     activateMushroom();
     m_inventory.useItem(1);
-}
-
-/// @addr{0x8079864C}
-/// @brief Applies a mushroom boost to the kart's movement
-void KartItem::activateMushroom() {
-    move()->activateMushroom();
 }
 
 } // namespace Kinoko::Item

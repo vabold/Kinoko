@@ -24,6 +24,9 @@ public:
     void exit() final;
     void reinit() final;
 
+    virtual void onReinit();
+
+protected:
     /// @brief Creates the singletons that the scene needs to function
     virtual void createEngines() = 0;
 
@@ -39,13 +42,9 @@ public:
     /// @brief Performs initial setup for the scene, such as loading its resources
     virtual void configure() = 0;
 
-    virtual void onReinit();
+    void appendResource(System::MultiDvdArchive *archive, s32 id);
 
     static void InitCamera();
-    static void CalcCamera();
-
-protected:
-    void appendResource(System::MultiDvdArchive *archive, s32 id);
 
 private:
     /// @brief An archive loaded by the scene, which is unmounted when the scene exits
@@ -76,6 +75,8 @@ private:
     static void IncreaseTagCount(void *block, Abstract::Memory::MEMiHeapHead *heap,
             uintptr_t param);
 #endif // BUILD_DEBUG
+
+    static void CalcCamera();
 
     alloc_list<Resource *> m_resources; ///< List of all active resources in the scene
 
