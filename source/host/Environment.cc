@@ -1,6 +1,6 @@
 #include "Environment.hh"
 
-#include <Common.hh>
+#include "Pages.hh"
 
 #include <egg/core/ExpHeap.hh>
 #include <egg/core/SceneManager.hh>
@@ -30,9 +30,10 @@ static void FlushDenormalsToZero() {
 
 /// @brief Prepares the process to run Kinoko
 /// @details Makes the CPU treat denormal floats as zero, then allocates `s_memorySpace` and
-/// creates the root heap in it. The root heap becomes the current heap and the scene manager's
-/// root heap. Calling this again only applies the denormal setting to the calling thread, since
-/// the memory is only allocated once.
+/// creates the root heap in it. `s_memorySpace` can be read and written, but not executed (see
+/// @ref Pages). The root heap becomes the current heap and the scene manager's root heap. Calling
+/// this again only applies the denormal setting to the calling thread, since the memory is only
+/// allocated once.
 /// @note This must be called before any system is created.
 /// @warning The denormal setting only applies to the calling thread, so frames must be calculated
 /// on a thread that has called this function.
@@ -43,7 +44,9 @@ void Init() {
         return;
     }
 
-    s_memorySpace = malloc(MEMORY_SPACE_SIZE);
+    Pages::DenyReadImpliesExec();
+
+    s_memorySpace = Pages::Alloc(MEMORY_SPACE_SIZE);
     s_rootHeap = EGG::ExpHeap::Create(s_memorySpace, MEMORY_SPACE_SIZE, DEFAULT_OPT);
     s_rootHeap->setName("EGGRoot");
     s_rootHeap->becomeCurrentHeap();

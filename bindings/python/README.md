@@ -55,6 +55,15 @@ This writes the package and its type stubs to `build/python/kinoko`. To use it, 
 export PYTHONPATH=$PWD/build/python
 ```
 
+### Faster savestates
+
+By default, each saved state's memory is made read-only, so that an attempted memory write can't corrupt it. Changing the memory protection costs time on every `save_state()`. If you save states often and want speed over safety, you can skip that step by passing in `-DKINOKO_FAST_SAVESTATE=ON`.
+
+```bash
+cmake -B build/python -G Ninja -DKINOKO_BUILD_PYTHON=ON -DKINOKO_FAST_SAVESTATE=ON
+cmake --build build/python
+```
+
 ## Usage
 
 You can begin running Kinoko via the module with the following snippet:
