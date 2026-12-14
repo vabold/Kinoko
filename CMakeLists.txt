@@ -54,6 +54,13 @@ set(TARGET_CXX_FLAGS
     "SHELL:--param inline-unit-growth=1000"
 )
 
+# Explicitly mark the stack and data as non-executable. macOS does this by default.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(COMMON_LD_FLAGS -Wl,-z,noexecstack)
+elseif(WIN32)
+    set(COMMON_LD_FLAGS -Wl,--nxcompat)
+endif()
+
 set(TARGET_LD_FLAGS
     -flto
     -flto-partition=one
@@ -89,6 +96,12 @@ target_compile_options(libkinoko PRIVATE ${COMMON_CXX_FLAGS})
 target_compile_features(libkinoko PUBLIC cxx_std_23)
 
 target_compile_definitions(libkinoko PUBLIC $<$<CONFIG:Debug>:BUILD_DEBUG>)
+
+# Skips making saved Context heaps read-only, for faster savestates at the cost of safety
+option(KINOKO_FAST_SAVESTATE "Don't lock saved Context memory" OFF)
+if(KINOKO_FAST_SAVESTATE)
+    target_compile_definitions(libkinoko PRIVATE FAST_SAVESTATE)
+endif()
 target_compile_options(libkinoko INTERFACE -ffp-contract=off)
 
 if(KINOKO_BUILD_PYTHON)
@@ -117,7 +130,8 @@ if(NOT KINOKO_BUILD_PYTHON)
     target_include_directories(kinoko SYSTEM PRIVATE ${VERSION_DIR})
     target_link_libraries(kinoko libkinoko)
     target_compile_options(kinoko PRIVATE ${COMMON_CXX_FLAGS})
-    target_link_options(kinoko PRIVATE "$<$<NOT:$<CONFIG:Debug>>:${TARGET_LD_FLAGS}>")
+    target_link_options(kinoko PRIVATE ${COMMON_LD_FLAGS}
+        "$<$<NOT:$<CONFIG:Debug>>:${TARGET_LD_FLAGS}>")
 
     # Add a custom target to generate testCases.json
     set(TEST_JSON ${CMAKE_CURRENT_SOURCE_DIR}/testCases.json)
@@ -151,7 +165,8 @@ if(KINOKO_BUILD_PYTHON)
     nanobind_add_module(_kinoko ${BINDING_FILES})
     target_include_directories(_kinoko PRIVATE bindings/python)
     target_link_libraries(_kinoko PRIVATE libkinoko)
-    target_link_options(_kinoko PRIVATE "$<$<NOT:$<CONFIG:Debug>>:${TARGET_LD_FLAGS}>")
+    target_link_options(_kinoko PRIVATE ${COMMON_LD_FLAGS}
+        "$<$<NOT:$<CONFIG:Debug>>:${TARGET_LD_FLAGS}>")
 
     set(KINOKO_PACKAGE_SRC ${CMAKE_CURRENT_SOURCE_DIR}/bindings/python/kinoko)
     set(KINOKO_PACKAGE_DIR ${CMAKE_CURRENT_BINARY_DIR}/kinoko)
