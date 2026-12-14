@@ -1,5 +1,7 @@
 #include "Context.hh"
 
+#include "host/Pages.hh"
+
 #include <abstract/g3d/AnmObj.hh>
 
 #include <egg/core/Archive.hh>
@@ -37,15 +39,15 @@ namespace Kinoko::Host {
 
 /// @brief Constructor
 /// @details Saves the current state of the game. Copies the used portion of the root heap (see
-/// @ref RootHeapSize()) into a newly allocated block, and copies the static variables into
-/// @ref m_statics.
+/// @ref RootHeapSize()) into a newly allocated block, which is then made read-only, and copies the
+/// static variables into @ref m_statics.
 Context::Context() {
     m_contextMemoryHeapSize = RootHeapSize();
 
-    m_contextMemory = malloc(MEMORY_SPACE_SIZE);
-    ASSERT(m_contextMemory);
+    m_contextMemory = Pages::Alloc(MEMORY_SPACE_SIZE);
     memcpy(m_contextMemory, static_cast<void *>(EGG::SceneManager::s_rootHeap),
             m_contextMemoryHeapSize);
+    Pages::SetReadOnly(m_contextMemory, MEMORY_SPACE_SIZE);
 
     m_statics.m_rootList = Abstract::Memory::MEMiHeapHead::s_rootList;
     m_statics.m_archiveList = EGG::Archive::s_archiveList;
@@ -84,14 +86,15 @@ Context::Context() {
 
 /// @brief Copy constructor
 /// @param c The context to copy
-/// @details Allocates a new block and copies the used portion of `c`'s saved heap into it.
+/// @details Allocates a new block, copies the used portion of `c`'s saved heap into it, and makes
+/// it read-only.
 Context::Context(const Context &c) {
     ASSERT(c.m_contextMemory);
-    m_contextMemory = malloc(MEMORY_SPACE_SIZE);
-    ASSERT(m_contextMemory);
+    m_contextMemory = Pages::Alloc(MEMORY_SPACE_SIZE);
 
     // For performance, only memcpy the minimum required to recover the allocated region of the heap
     memcpy(m_contextMemory, c.m_contextMemory, c.m_contextMemoryHeapSize);
+    Pages::SetReadOnly(m_contextMemory, MEMORY_SPACE_SIZE);
 
     m_contextMemoryHeapSize = c.m_contextMemoryHeapSize;
     m_statics = c.m_statics;
@@ -112,14 +115,15 @@ Context::Context(Context &&c) {
 /// @brief Destructor
 /// @details Frees the saved heap. The live root heap is not affected.
 Context::~Context() {
-    free(m_contextMemory);
+    Pages::Free(m_contextMemory, MEMORY_SPACE_SIZE);
 }
 
 /// @brief Copy assignment operator
 /// @param rhs The context to copy
 /// @return A reference to this context
 /// @pre Both contexts must have a saved heap
-/// @details Copies the used portion of `rhs`'s saved heap into this context's existing block.
+/// @details Copies the used portion of `rhs`'s saved heap into this context's existing block. The
+/// block is only writable during the copy.
 Context &Context::operator=(const Context &rhs) {
     if (*this == rhs) {
         return *this;
@@ -127,13 +131,16 @@ Context &Context::operator=(const Context &rhs) {
 
     // Copy-assigning to a moved-from Context will have an empty memory block
     if (!m_contextMemory) {
-        m_contextMemory = malloc(MEMORY_SPACE_SIZE);
+        m_contextMemory = Pages::Alloc(MEMORY_SPACE_SIZE);
+    } else {
+        Pages::SetReadWrite(m_contextMemory, MEMORY_SPACE_SIZE);
     }
 
-    ASSERT(m_contextMemory && rhs.m_contextMemory);
+    ASSERT(rhs.m_contextMemory);
 
     // For performance, only memcpy the minimum required to recover the allocated region of the heap
     memcpy(m_contextMemory, rhs.m_contextMemory, rhs.m_contextMemoryHeapSize);
+    Pages::SetReadOnly(m_contextMemory, MEMORY_SPACE_SIZE);
 
     m_contextMemoryHeapSize = rhs.m_contextMemoryHeapSize;
     m_statics = rhs.m_statics;
@@ -151,7 +158,7 @@ Context &Context::operator=(Context &&rhs) {
         return *this;
     }
 
-    free(m_contextMemory);
+    Pages::Free(m_contextMemory, MEMORY_SPACE_SIZE);
     m_contextMemory = rhs.m_contextMemory;
     rhs.m_contextMemory = nullptr;
     m_contextMemoryHeapSize = rhs.m_contextMemoryHeapSize;

@@ -1,6 +1,7 @@
 #include "host/KReplaySystem.hh"
 #include "host/KTestSystem.hh"
 #include "host/Option.hh"
+#include "host/Pages.hh"
 
 #include <egg/core/ExpHeap.hh>
 
@@ -76,9 +77,13 @@ static void *s_memorySpace = nullptr;   ///< The memory block that every heap is
 static EGG::Heap *s_rootHeap = nullptr; ///< The root heap, which spans `s_memorySpace`
 
 /// @brief Allocates `s_memorySpace` and creates the root heap in it
-/// @details The root heap becomes the current heap and the scene manager's root heap.
+/// @details `s_memorySpace` can be read and written, but not executed (see
+/// @ref Kinoko::Host::Pages). The root heap becomes the current heap and the scene manager's root
+/// heap.
 static void InitMemory() {
-    s_memorySpace = malloc(MEMORY_SPACE_SIZE);
+    Host::Pages::DenyReadImpliesExec();
+
+    s_memorySpace = Host::Pages::Alloc(MEMORY_SPACE_SIZE);
     s_rootHeap = EGG::ExpHeap::Create(s_memorySpace, MEMORY_SPACE_SIZE, DEFAULT_OPT);
     s_rootHeap->setName("EGGRoot");
     s_rootHeap->becomeCurrentHeap();
