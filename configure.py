@@ -110,7 +110,7 @@ n.build(
 )
 n.newline()
 
-code_in_files = [file for file in glob('**/*.cc', recursive=True)]
+code_in_files = [file for file in glob('source/**/*.cc', recursive=True)]
 
 target_code_out_files = []
 debug_code_out_files = []
