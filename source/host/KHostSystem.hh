@@ -1,5 +1,6 @@
 #pragma once
 
+#include "host/Context.hh"
 #include "host/KSystem.hh"
 
 #include <egg/core/SceneManager.hh>
@@ -9,10 +10,18 @@
 
 namespace Kinoko {
 
+namespace Host {
+
+class SceneCreatorDynamic;
+
+} // namespace Host
+
 /// @brief Kinoko system designed for an external host to interface with
 /// @details A host can interface with Kinoko via the public virtual functions, @ref configure(),
 /// and the `setInputs*` functions.
 class KHostSystem : public KSystem {
+    friend class Host::Context;
+
 public:
     /// @brief The configuration to apply for an instance of a race
     struct Config {
@@ -37,6 +46,9 @@ public:
     [[nodiscard]] bool hasCountdownStarted() const;
     [[nodiscard]] bool hasRaceStarted() const;
     [[nodiscard]] bool hasRaceFinished() const;
+
+    [[nodiscard]] Host::Context saveState() const;
+    void loadState(const Host::Context &state);
 
     /// @brief Checks whether @ref init() has been called
     /// @return `true` if @ref init() has been called already, `false` otherwise
@@ -80,6 +92,7 @@ private:
     [[nodiscard]] static bool IsValidConfig(const Config &config);
     static void OnInit(System::RaceConfig *config, void *arg);
 
+    Host::SceneCreatorDynamic *m_sceneCreator; ///< Creates the scenes for @ref m_sceneMgr
     EGG::SceneManager *m_sceneMgr; ///< The scene manager that runs the root and race scenes
     Config m_config;               ///< The configuration to use for the race
 };

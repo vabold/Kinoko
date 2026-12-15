@@ -32,6 +32,8 @@
 #include <game/system/RaceManager.hh>
 #include <game/system/ResourceManager.hh>
 
+#include <host/KHostSystem.hh>
+
 #include <cstring>
 
 namespace Kinoko::Host {
@@ -84,6 +86,8 @@ Context::Context() {
     memcpy(m_statics.m_proxyList.data(),
             static_cast<const void *>(&Kart::KartObjectProxy::ProxyList()),
             m_statics.m_proxyList.size());
+    m_hostSceneCreator = KHostSystem::Instance()->m_sceneCreator;
+    m_hostSceneMgr = KHostSystem::Instance()->m_sceneMgr;
 }
 
 /// @brief Copy constructor
@@ -99,6 +103,9 @@ Context::Context(const Context &c) {
 
     m_contextMemoryHeapSize = c.m_contextMemoryHeapSize;
     m_statics = c.m_statics;
+
+    m_hostSceneCreator = c.m_hostSceneCreator;
+    m_hostSceneMgr = c.m_hostSceneMgr;
 }
 
 /// @brief Move constructor
@@ -111,6 +118,10 @@ Context::Context(Context &&c) {
     c.m_contextMemoryHeapSize = 0;
     m_statics = c.m_statics;
     c.m_statics = {};
+    m_hostSceneCreator = c.m_hostSceneCreator;
+    c.m_hostSceneCreator = nullptr;
+    m_hostSceneMgr = c.m_hostSceneMgr;
+    c.m_hostSceneMgr = nullptr;
 }
 
 /// @brief Destructor
@@ -142,6 +153,9 @@ Context &Context::operator=(const Context &rhs) {
     m_contextMemoryHeapSize = rhs.m_contextMemoryHeapSize;
     m_statics = rhs.m_statics;
 
+    m_hostSceneCreator = rhs.m_hostSceneCreator;
+    m_hostSceneMgr = rhs.m_hostSceneMgr;
+
     return *this;
 }
 
@@ -162,6 +176,10 @@ Context &Context::operator=(Context &&rhs) {
     rhs.m_contextMemoryHeapSize = 0;
     m_statics = rhs.m_statics;
     rhs.m_statics = {};
+    m_hostSceneCreator = rhs.m_hostSceneCreator;
+    rhs.m_hostSceneCreator = nullptr;
+    m_hostSceneMgr = rhs.m_hostSceneMgr;
+    rhs.m_hostSceneMgr = nullptr;
 
     return *this;
 }
@@ -208,6 +226,8 @@ bool Context::operator==(const Context &rhs) const {
     ret = ret && m_statics.m_basabasaInitialYRange == rhs.m_statics.m_basabasaInitialYRange;
     ret = ret && m_statics.m_flamePoleCount == rhs.m_statics.m_flamePoleCount;
     ret = ret && m_statics.m_proxyList == rhs.m_statics.m_proxyList;
+    ret = ret && m_hostSceneCreator == rhs.m_hostSceneCreator;
+    ret = ret && m_hostSceneMgr == rhs.m_hostSceneMgr;
 
     return ret;
 }
@@ -259,6 +279,8 @@ void Context::SetActiveContext(const Context &rhs) {
     Field::ObjectFlamePoleFoot::s_flamePoleCount = rhs.m_statics.m_flamePoleCount;
     memcpy(static_cast<void *>(&Kart::KartObjectProxy::ProxyList()),
             rhs.m_statics.m_proxyList.data(), rhs.m_statics.m_proxyList.size());
+    KHostSystem::Instance()->m_sceneCreator = rhs.m_hostSceneCreator;
+    KHostSystem::Instance()->m_sceneMgr = rhs.m_hostSceneMgr;
 }
 
 /// @brief Finds how much of the root heap must be copied to save the game's state
