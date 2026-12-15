@@ -14,6 +14,7 @@ class ResAnmChr;
 
 namespace EGG {
 class Heap;
+class SceneManager;
 } // namespace EGG
 
 namespace Field {
@@ -50,12 +51,14 @@ class ResourceManager;
 
 namespace Host {
 
+class SceneCreatorDynamic;
+
 /// @brief Stores the complete state of the game, including heap memory and static variables
 /// @details Contexts can be thought of like savestates, where we can save and load a given
 /// checkpoint. Contexts work by performing a `memcpy` of the entire game heap, which is reliable
-/// since we override `operator new` with an @ref EGG::Heap implementation. For variables with
-/// static storage duration, they may exist out of the heap. Thus, we need to manually copy those
-/// via @ref Statics.
+/// since all game-specific allocations are made through the @ref EGG::Heap implementation. For
+/// variables with static storage duration, they may exist out of the heap. Thus, we need to
+/// manually copy those via @ref Statics.
 class Context {
 public:
     Context();
@@ -136,6 +139,9 @@ private:
     void *m_contextMemory;          ///< The saved copy of the root heap's memory
     size_t m_contextMemoryHeapSize; ///< The number of bytes of the root heap that were saved
     Statics m_statics;              ///< The saved copy of the static variables
+
+    Host::SceneCreatorDynamic *m_hostSceneCreator; ///< Scene creator from @ref KHostSystem
+    EGG::SceneManager *m_hostSceneMgr;             ///< Scene manager from @ref KHostSystem
 };
 
 } // namespace Host

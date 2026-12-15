@@ -15,6 +15,7 @@ public:
     ~RootScene() override;
 
     void enter() override;
+    void exit() override;
 
 private:
     void allocate();

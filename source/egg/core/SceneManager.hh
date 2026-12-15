@@ -31,6 +31,7 @@ public:
     void changeSiblingScene(int nextSceneId);
     void createScene(int id, Scene *parent);
     void destroyScene(Scene *scene);
+    bool destroyCurrentSceneNoIncoming(bool destroyRootIfNoParent);
     void reinitCurrentScene();
 
     /// @beginSetters
@@ -75,7 +76,6 @@ private:
     void calcCurrentScene();
     void changeSiblingScene();
     void outgoingParentScene(Scene *parent);
-    bool destroyCurrentSceneNoIncoming(bool destroyRootIfNoParent);
     void setupNextSceneId();
 
     SceneCreator *const m_creator; ///< Creates and destroys scenes by ID

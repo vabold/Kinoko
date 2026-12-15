@@ -35,6 +35,15 @@ void RootScene::enter() {
     m_sceneMgr->createChildScene(static_cast<int>(Host::SceneId::Race), this);
 }
 
+/// @brief Called when the scene is destroyed
+/// @details Destroys the singletons for @ref System::RaceConfig, @ref System::KPadDirector, and
+/// @ref System::ResourceManager.
+void RootScene::exit() {
+    System::RaceConfig::DestroyInstance();
+    System::KPadDirector::DestroyInstance();
+    System::ResourceManager::DestroyInstance();
+}
+
 /// @addr{0x80542D4C}
 /// @brief Creates the @ref System::ResourceManager, @ref System::KPadDirector, and
 /// @ref System::RaceConfig singletons
