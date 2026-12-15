@@ -21,6 +21,7 @@
 #include <game/item/ItemDirector.hh>
 
 #include <game/kart/KartObjectManager.hh>
+#include <game/kart/KartObjectProxy.hh>
 #include <game/kart/KartParamFileManager.hh>
 
 #include <game/render/KartCamera.hh>
@@ -80,6 +81,9 @@ Context::Context() {
     m_statics.m_basabasaInitialXRange = Field::ObjectBasabasa::s_initialXRange;
     m_statics.m_basabasaInitialYRange = Field::ObjectBasabasa::s_initialYRange;
     m_statics.m_flamePoleCount = Field::ObjectFlamePoleFoot::s_flamePoleCount;
+    memcpy(m_statics.m_proxyList.data(),
+            static_cast<const void *>(&Kart::KartObjectProxy::ProxyList()),
+            m_statics.m_proxyList.size());
 }
 
 /// @brief Copy constructor
@@ -203,6 +207,7 @@ bool Context::operator==(const Context &rhs) const {
     ret = ret && m_statics.m_basabasaInitialXRange == rhs.m_statics.m_basabasaInitialXRange;
     ret = ret && m_statics.m_basabasaInitialYRange == rhs.m_statics.m_basabasaInitialYRange;
     ret = ret && m_statics.m_flamePoleCount == rhs.m_statics.m_flamePoleCount;
+    ret = ret && m_statics.m_proxyList == rhs.m_statics.m_proxyList;
 
     return ret;
 }
@@ -252,6 +257,8 @@ void Context::SetActiveContext(const Context &rhs) {
     Field::ObjectBasabasa::s_initialXRange = rhs.m_statics.m_basabasaInitialXRange;
     Field::ObjectBasabasa::s_initialYRange = rhs.m_statics.m_basabasaInitialYRange;
     Field::ObjectFlamePoleFoot::s_flamePoleCount = rhs.m_statics.m_flamePoleCount;
+    memcpy(static_cast<void *>(&Kart::KartObjectProxy::ProxyList()),
+            rhs.m_statics.m_proxyList.data(), rhs.m_statics.m_proxyList.size());
 }
 
 /// @brief Finds how much of the root heap must be copied to save the game's state
