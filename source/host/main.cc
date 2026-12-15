@@ -1,8 +1,7 @@
+#include "host/Environment.hh"
 #include "host/KReplaySystem.hh"
 #include "host/KTestSystem.hh"
 #include "host/Option.hh"
-
-#include <egg/core/ExpHeap.hh>
 
 #include <Version.hh>
 
@@ -15,22 +14,6 @@
 /// @brief The entrypoint of the program
 
 using namespace Kinoko;
-
-#if defined(__arm64__) || defined(__aarch64__)
-/// @brief Makes the CPU treat denormal floats as zero
-static void FlushDenormalsToZero() {
-    uint64_t fpcr;
-    asm("mrs %0,   fpcr" : "=r"(fpcr));
-    asm("msr fpcr, %0" ::"r"(fpcr | (1 << 24)));
-}
-#elif defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(_M_IX86)
-#include <immintrin.h>
-
-/// @brief Makes the CPU treat denormal floats as zero
-static void FlushDenormalsToZero() {
-    _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-}
-#endif
 
 /// @brief A mode name, its description and usage, and the function that creates its system
 struct ModeEntry {
@@ -70,20 +53,6 @@ static constexpr std::array MODE_MAP = {
 static const ModeEntry *FindMode(std::string_view mode) {
     auto it = std::ranges::find(MODE_MAP, mode, &ModeEntry::name);
     return it != MODE_MAP.end() ? &*it : nullptr;
-}
-
-static void *s_memorySpace = nullptr;   ///< The memory block that every heap is allocated from
-static EGG::Heap *s_rootHeap = nullptr; ///< The root heap, which spans `s_memorySpace`
-
-/// @brief Allocates `s_memorySpace` and creates the root heap in it
-/// @details The root heap becomes the current heap and the scene manager's root heap.
-static void InitMemory() {
-    s_memorySpace = malloc(MEMORY_SPACE_SIZE);
-    s_rootHeap = EGG::ExpHeap::Create(s_memorySpace, MEMORY_SPACE_SIZE, DEFAULT_OPT);
-    s_rootHeap->setName("EGGRoot");
-    s_rootHeap->becomeCurrentHeap();
-
-    EGG::SceneManager::SetRootHeap(s_rootHeap);
 }
 
 /// @brief Prints the usage of Kinoko and lists its modes
@@ -148,8 +117,7 @@ static int RunHelp(int argc, char **argv) {
 /// flag is passed as the first argument or immediately after the mode. Prints the version instead
 /// if the version flag is passed as the first argument.
 int main(int argc, char **argv) {
-    FlushDenormalsToZero();
-    InitMemory();
+    Host::Init();
 
     if (argc < 2) {
         PrintHelp(stderr);
