@@ -1,8 +1,7 @@
 #include "game/field/obj/ObjectDossun.hh"
+#include "game/field/obj/ObjectDossunTsuibiHolder.hh"
 
 namespace Kinoko::Field {
-
-class ObjectDossunTsuibiHolder;
 
 /// @brief Represents one of the two thwomps that oscillate and stomp in the long rBC hallway.
 /// @details Interfaces with @ref ObjectDossunTsuibiHolder so both Thwomps stop at the same time.
