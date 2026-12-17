@@ -1,6 +1,6 @@
 # Python Bindings
 
-The `kinoko` Python package allows a user to run Kinoko from Python. You can do things such as start a race, feed controller inputs frame by frame, and read the race's state (kart data, items, race timer, lap progress, controller inputs, etc.). It's built from source with GCC on every platform.
+The `kinoko` Python package allows a user to run Kinoko from Python. You can do things such as start a race, feed controller inputs frame by frame, and read the race's state (kart data, items, course info, race timer, lap progress, controller inputs, etc.). It's built from source with GCC on every platform.
 
 ## Requirements
 

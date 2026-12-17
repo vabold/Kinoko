@@ -389,6 +389,8 @@ void BindRaceManager(nb::module_ &system) {
             .def_static("player", SingletonGetter<&RaceManager::player>(), nb::rv_policy::reference)
             .def_static("timer_manager", SingletonGetter<&RaceManager::timerManager>(),
                     nb::rv_policy::reference)
+            .def_static("jugem_point", SingletonGetter<&RaceManager::jugemPoint>(),
+                    nb::rv_policy::reference)
             .def_static(
                     "random", []() { return &Singleton<RaceManager>().random(); },
                     nb::rv_policy::reference);

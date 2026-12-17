@@ -29,14 +29,11 @@ void MapdataPointInfo::read(EGG::RamStream &stream) {
     }
 
     for (auto &point : m_points) {
-        EGG::Vector3f pos;
-        pos.read(stream);
+        point.pos.read(stream);
 
-        u16 settings[2];
-        settings[0] = stream.read_u16();
-        settings[1] = stream.read_u16();
-
-        point = Point(pos, {settings[0], settings[1]});
+        for (auto &setting : point.setting) {
+            setting = stream.read_u16();
+        }
     }
 }
 

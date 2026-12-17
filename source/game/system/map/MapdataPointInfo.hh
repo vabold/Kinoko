@@ -11,9 +11,11 @@ class MapdataPointInfo {
 public:
     /// @brief Represents a single point in a route
     struct Point {
-        EGG::Vector3f pos; ///< Position of the point
-        u16 setting[2];    ///< Per-point settings
+        EGG::Vector3f pos;          ///< Position of the point
+        std::array<u16, 2> setting; ///< Per-point settings
     };
+
+    STATIC_ASSERT(sizeof(Point) == 0x10);
 
     /// @brief Represents the raw data structure of a route
     struct SData {

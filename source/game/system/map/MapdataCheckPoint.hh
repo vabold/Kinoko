@@ -125,6 +125,36 @@ public:
         return m_id;
     }
 
+    /// @brief Gets the left boundary of the checkpoint
+    /// @return The left boundary of the checkpoint in XZ coordinates, @ref m_left
+    [[nodiscard]] const EGG::Vector2f &left() const {
+        return m_left;
+    }
+
+    /// @brief Gets the right boundary of the checkpoint
+    /// @return The right boundary of the checkpoint in XZ coordinates, @ref m_right
+    [[nodiscard]] const EGG::Vector2f &right() const {
+        return m_right;
+    }
+
+    /// @brief Gets the midpoint of the checkpoint
+    /// @return The midpoint of the checkpoint in XZ coordinates, @ref m_midpoint
+    [[nodiscard]] const EGG::Vector2f &midpoint() const {
+        return m_midpoint;
+    }
+
+    /// @brief Gets the ID of the previous checkpoint
+    /// @return The ID of the previous checkpoint, or `0xFF` if first in its path, @ref m_prevId
+    [[nodiscard]] u8 prevId() const {
+        return m_prevId;
+    }
+
+    /// @brief Gets the ID of the next checkpoint
+    /// @return The ID of the next checkpoint, or `0xFF` if last in its path, @ref m_nextId
+    [[nodiscard]] u8 nextId() const {
+        return m_nextId;
+    }
+
     /// @brief Gets the previous checkpoint at the given index
     /// @param i The index of the previous checkpoint
     /// @return A pointer to the previous checkpoint
@@ -206,6 +236,13 @@ public:
     /// @return The highest checkpoint type in the course (i.e. the last key checkpoint index)
     [[nodiscard]] s8 lastKcpType() const {
         return m_lastKcpType;
+    }
+
+    /// @brief Gets the ID of the finish line checkpoint
+    /// @return The ID of the finish line checkpoint, or `0xFFFF` if there is none, @ref
+    /// m_finishLineCheckpointId
+    [[nodiscard]] u16 finishLineCheckpointId() const {
+        return m_finishLineCheckpointId;
     }
 
     /// @endGetters
