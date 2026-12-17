@@ -183,6 +183,11 @@ void BindItem(nb::module_ &item);
 /// @details Defined in @ref game/field.cc
 void BindField(nb::module_ &field);
 
+/// @brief Creates the bindings for the object classes in the @ref Field namespace
+/// @param field The `field` module
+/// @details Defined in @ref game/field/obj.cc
+void BindFieldObj(nb::module_ &field);
+
 } // namespace Kinoko::Bindings
 
 namespace nanobind::detail {
