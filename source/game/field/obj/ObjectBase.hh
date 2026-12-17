@@ -221,6 +221,12 @@ public:
         return m_boxColUnit;
     }
 
+    /// @brief Gets the KMP object associated with the object
+    /// @return The KMP object, or `nullptr` if there is none, @ref m_mapObj
+    [[nodiscard]] const System::MapdataGeoObj *mapObj() const {
+        return m_mapObj;
+    }
+
     /// @endGetters
 
 protected:

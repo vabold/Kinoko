@@ -6,9 +6,13 @@
 #include <game/field/ObjectCollisionBox.hh>
 #include <game/field/ObjectCollisionCylinder.hh>
 #include <game/field/ObjectCollisionSphere.hh>
+#include <game/field/ObjectDirector.hh>
+#include <game/field/ObjectDrivableDirector.hh>
 #include <game/field/Rail.hh>
 #include <game/field/RailInterpolator.hh>
 #include <game/field/RailManager.hh>
+#include <game/field/obj/ObjectObakeManager.hh>
+#include <game/field/obj/ObjectPsea.hh>
 
 #include <game/system/CourseMap.hh>
 
@@ -154,6 +158,47 @@ void BindObjectCollision(nb::module_ &field) {
             .KINOKO_PROP(ObjectCollisionSphere, "center", center);
 }
 
+void BindObjectDirector(nb::module_ &field) {
+    static constexpr auto RisingWaterDirector = []() -> const ObjectDirector & {
+        const auto &objDir = Singleton<ObjectDirector>();
+        if (!objDir.psea()) {
+            throw std::runtime_error("This course has no rising water object");
+        }
+
+        return objDir;
+    };
+
+    auto Objects = []() {
+        const auto &objects = Singleton<ObjectDirector>().objects();
+        return std::span(objects.begin(), objects.end());
+    };
+
+    auto RisingWaterKillPlaneHeight = []() {
+        return RisingWaterDirector().risingWaterKillPlaneHeight();
+    };
+
+    auto DistAboveRisingWater = [](f32 posY) {
+        return RisingWaterDirector().distAboveRisingWater(posY);
+    };
+
+    nb::class_<ObjectDirector>(field, "ObjectDirector")
+            .def_static("objects", Objects, nb::rv_policy::reference)
+            .def_static("managed_objects", SingletonGetter<&ObjectDirector::managedObjects>(),
+                    nb::rv_policy::reference)
+            .def_static("psea", SingletonGetter<&ObjectDirector::psea>(), nb::rv_policy::reference)
+            .def_static("rising_water_kill_plane_height", RisingWaterKillPlaneHeight)
+            .def_static("dist_above_rising_water", DistAboveRisingWater, nb::arg("pos_y"))
+            .def_static("wanwan_max_pitch", &ObjectDirector::WanwanMaxPitch);
+}
+
+void BindObjectDrivableDirector(nb::module_ &field) {
+    nb::class_<ObjectDrivableDirector>(field, "ObjectDrivableDirector")
+            .def_static("obake_manager", SingletonGetter<&ObjectDrivableDirector::obakeManager>(),
+                    nb::rv_policy::reference)
+            .def_static("has_calc_objects",
+                    SingletonGetter<&ObjectDrivableDirector::hasCalcObjects>());
+}
+
 } // namespace
 
 void BindField(nb::module_ &field) {
@@ -164,6 +209,8 @@ void BindField(nb::module_ &field) {
     BindRailManager(field);
     BindRailInterpolator(field);
     BindObjectCollision(field);
+    BindObjectDirector(field);
+    BindObjectDrivableDirector(field);
 }
 
 } // namespace Kinoko::Bindings
