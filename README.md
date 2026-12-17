@@ -131,6 +131,9 @@ target_link_libraries(example libkinoko)
 ```
 Note that any project using Kinoko's include directories will also require C++23.
 
+## Python Bindings
+The `kinoko` Python package runs races and reads game state from Python. See [bindings/python/README.md](bindings/python/README.md) for requirements and build instructions.
+
 ## Contributing
 
 The codebase uses C++ for the engine and Python for any external scripts.

@@ -171,8 +171,11 @@ if(KINOKO_BUILD_PYTHON)
         target_link_libraries(_kinoko PRIVATE -Wl,-Bstatic,--whole-archive -lwinpthread -Wl,--no-whole-archive,-Bdynamic)
     endif()
 
+    set(KINOKO_STUB_DIR ${KINOKO_PACKAGE_DIR}/_kinoko)
     set(KINOKO_STUBS
-        ${KINOKO_PACKAGE_DIR}/_kinoko.pyi
+        ${KINOKO_STUB_DIR}/__init__.pyi
+        ${KINOKO_STUB_DIR}/host.pyi
+        ${KINOKO_STUB_DIR}/system.pyi
     )
     nanobind_add_stub(_kinoko_stub
         MODULE kinoko._kinoko
