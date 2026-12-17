@@ -76,6 +76,45 @@ jobs:
       - name: Validate STATUS.md up-to-date
         run: sudo python3 ./tools/status_check.py
 
+  bindings:
+    name: Build Python bindings
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (Push)
+        if: github.event_name == 'push'
+        uses: actions/checkout@v5
+      - name: Checkout (Pull Request)
+        if: github.event_name == 'pull_request_target'
+        uses: actions/checkout@v5
+        with:
+          allow-unsafe-pr-checkout: true
+          ref: "refs/pull/${{ github.event.number }}/merge"
+      - name: Install packages
+        run: |
+          sudo add-apt-repository ppa:ubuntu-toolchain-r/test -y
+          sudo apt-get update -y
+          sudo apt-get install -y ninja-build gcc-14 g++-14
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 10
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 10
+          sudo update-alternatives --set gcc "/usr/bin/gcc-14"
+          sudo update-alternatives --set g++ "/usr/bin/g++-14"
+      # nanobind needs Python 3.10
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+      - name: Install mypy
+        run: python -m pip install mypy
+      # Python_EXECUTABLE keeps CMake from finding the runner's system Python instead
+      - name: Configure CMake
+        run: cmake -B build/python -G Ninja -DKINOKO_BUILD_PYTHON=ON -DPython_EXECUTABLE="$(which python)"
+      - name: Compile
+        run: cmake --build build/python
+      - name: Type-check the package
+        working-directory: build/python
+        run: python -m mypy --strict kinoko
+
   website:
     name: Generate website assets
     runs-on: ubuntu-latest
