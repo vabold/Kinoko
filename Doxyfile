@@ -257,11 +257,13 @@ WARN_LOGFILE           = docs/warnlogfile.txt
 
 INPUT                  = README.md \
                          STATUS.md \
+                         bindings/python/README.md \
                          docs/Objects.md \
                          docs/Optimizations.md \
                          docs/DocModifications.dox \
                          source \
                          include \
+                         bindings/python \
 
 # If the value of the INPUT tag contains directories, you can use the
 # FILE_PATTERNS tag to specify one or more wildcard patterns (like *.cpp and
@@ -307,7 +309,7 @@ EXCLUDE                = include/Version.hh
 # Anonymous unions/structs are named @<number> internally, so @* hides their
 # placeholder entries.
 
-EXCLUDE_SYMBOLS        = @*
+EXCLUDE_SYMBOLS        = @* nanobind::*
 
 # If the USE_MDFILE_AS_MAINPAGE tag refers to the name of a markdown file that
 # is part of the input, its contents will be placed on the main page
