@@ -92,6 +92,43 @@ public:
             return m_inputs;
         }
 
+        /// @brief Gets the lap the player is currently on
+        /// @return The current lap, @ref m_currentLap
+        [[nodiscard]] s16 currentLap() const {
+            return m_currentLap;
+        }
+
+        /// @brief Gets the fraction of the current lap completed
+        /// @return The fraction of the current lap completed, @ref m_lapCompletion
+        [[nodiscard]] f32 lapCompletion() const {
+            return m_lapCompletion;
+        }
+
+        /// @brief Gets the highest lap the player has reached
+        /// @return The highest lap reached, @ref m_maxLap
+        [[nodiscard]] s8 maxLap() const {
+            return m_maxLap;
+        }
+
+        /// @brief Gets the highest key checkpoint reached this lap
+        /// @return The highest key checkpoint reached this lap, @ref m_maxKcp
+        [[nodiscard]] s8 maxKcp() const {
+            return m_maxKcp;
+        }
+
+        /// @brief Gets the proportion of a lap for the current checkpoint
+        /// @return The proportion of a lap for the current checkpoint, @ref m_checkpointFactor
+        [[nodiscard]] f32 checkpointFactor() const {
+            return m_checkpointFactor;
+        }
+
+        /// @brief Gets the lap completion at the current checkpoint's start
+        /// @return The lap completion at the current checkpoint's start, @ref
+        /// m_checkpointStartLapCompletion
+        [[nodiscard]] f32 checkpointStartLapCompletion() const {
+            return m_checkpointStartLapCompletion;
+        }
+
         /// @endGetters
 
     private:
@@ -160,6 +197,12 @@ public:
         return m_random;
     }
 
+    /// @brief Gets the random number generator
+    /// @return A const ref to the random number generator, @ref m_random
+    [[nodiscard]] const Random &random() const {
+        return m_random;
+    }
+
     /// @brief Gets the player
     /// @return A const ref to the player, @ref m_player
     [[nodiscard]] const Player &player() const {
@@ -182,6 +225,12 @@ public:
     /// @return The number of frames elapsed since the countdown began, @ref m_timer
     [[nodiscard]] u32 timer() const {
         return m_timer;
+    }
+
+    /// @brief Gets the number of frames elapsed before the countdown
+    /// @return The number of frames elapsed before the countdown, @ref m_introTimer
+    [[nodiscard]] u16 introTimer() const {
+        return m_introTimer;
     }
 
     /// @endGetters

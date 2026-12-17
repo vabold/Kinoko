@@ -65,6 +65,9 @@ public:
 
     RawGhostFile &operator=(const u8 *rkg);
 
+    [[nodiscard]] static bool IsValid(const u8 *rkg);
+    [[nodiscard]] static bool IsCompressed(const u8 *rkg);
+
     /// @beginGetters
 
     /// @brief Gets the buffer containing the binary data of the ghost file
@@ -88,9 +91,6 @@ public:
 private:
     void init(const u8 *rkg);
     [[nodiscard]] bool decompress(const u8 *rkg);
-
-    [[nodiscard]] static bool IsValid(const u8 *rkg);
-    [[nodiscard]] static bool IsCompressed(const u8 *rkg);
 
     u8 m_buffer[RKG_MAX_FILE_SIZE]; ///< Buffer containing the binary data of the ghost file
 };
