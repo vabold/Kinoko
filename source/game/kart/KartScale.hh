@@ -9,6 +9,24 @@ namespace Kinoko::Kart {
 /// animations.
 class KartScale : private KartObjectProxy {
 public:
+    /// @brief Distinguishes whether the kart is currently being crushed or uncrushed
+    enum class CrushState {
+        None = -1,   ///< The kart is currently in a normal state
+        Crush = 0,   ///< The kart is currently crushed or is being crushed
+        Uncrush = 1, ///< The kart is currently growing back to full scale
+    };
+
+    /// @brief Distinguishes between different thunder scale types
+    /// @details Types 2 and 3 are only used for Mega Mushrooms, whose animations Kinoko does not
+    /// implement.
+    enum class ThunderScaleType {
+        None = -1,         ///< No thunder scale is active
+        ScaleUp = 0,       ///< Thunder scale up is active
+        ScaleDown = 1,     ///< Thunder scale down is active
+        ScaleMegaUp = 2,   ///< Mega mushroom scale up is active
+        ScaleMegaDown = 3, ///< Mega mushroom scale down is active
+    };
+
     KartScale(const KartParam::Stats &stats);
     ~KartScale() override;
 
@@ -34,27 +52,45 @@ public:
         return m_pressScale;
     }
 
+    /// @brief Gets which of the four shrink scale animations is active
+    /// @return Which of the four shrink scale animations is active, @ref m_shrinkType
+    [[nodiscard]] ThunderScaleType shrinkType() const {
+        return m_shrinkType;
+    }
+
+    /// @brief Gets whether a shrink animation is currently active
+    /// @return Whether a shrink animation is currently active, @ref m_calcShrink
+    [[nodiscard]] bool isCalcShrink() const {
+        return m_calcShrink;
+    }
+
+    /// @brief Gets the current frame of the shrink/unshrink animation
+    /// @return The current frame of the shrink/unshrink animation, @ref m_shrinkAnmFrame
+    [[nodiscard]] f32 shrinkAnmFrame() const {
+        return m_shrinkAnmFrame;
+    }
+
+    /// @brief Gets the current crush/uncrush state
+    /// @return The current crush/uncrush state, @ref m_crushState
+    [[nodiscard]] CrushState crushState() const {
+        return m_crushState;
+    }
+
+    /// @brief Gets whether crush scaling is occurring
+    /// @return Whether crush scaling is occurring, @ref m_calcCrush
+    [[nodiscard]] bool isCalcCrush() const {
+        return m_calcCrush;
+    }
+
+    /// @brief Gets the current frame of the unsquish animation
+    /// @return The current frame of the unsquish animation, @ref m_uncrushAnmFrame
+    [[nodiscard]] f32 uncrushAnmFrame() const {
+        return m_uncrushAnmFrame;
+    }
+
     /// @endGetters
 
 private:
-    /// @brief Distinguishes whether the kart is currently being crushed or uncrushed
-    enum class CrushState {
-        None = -1,   ///< The kart is currently in a normal state
-        Crush = 0,   ///< The kart is currently crushed or is being crushed
-        Uncrush = 1, ///< The kart is currently growing back to full scale
-    };
-
-    /// @brief Distinguishes between different thunder scale types
-    /// @details Types 2 and 3 are only used for Mega Mushrooms, whose animations Kinoko does not
-    /// implement.
-    enum class ThunderScaleType {
-        None = -1,         ///< No thunder scale is active
-        ScaleUp = 0,       ///< Thunder scale up is active
-        ScaleDown = 1,     ///< Thunder scale down is active
-        ScaleMegaUp = 2,   ///< Mega mushroom scale up is active
-        ScaleMegaDown = 3, ///< Mega mushroom scale down is active
-    };
-
     void calcShrink();
     void applyShrink(ThunderScaleType type);
     void calcCrush();

@@ -123,6 +123,24 @@ public:
         return m_isOvertravel;
     }
 
+    /// @brief Gets the previous frame's world position of the tire
+    /// @return The previous frame's world position of the tire, @ref m_lastPos
+    [[nodiscard]] const EGG::Vector3f &lastPos() const {
+        return m_lastPos;
+    }
+
+    /// @brief Gets the wheel's velocity for the purpose of collision checks
+    /// @return The wheel's velocity for the purpose of collision checks, @ref m_colVel
+    [[nodiscard]] const EGG::Vector3f &colVel() const {
+        return m_colVel;
+    }
+
+    /// @brief Gets the target wheel radius
+    /// @return The target wheel radius, @ref m_targetEffectiveRadius
+    [[nodiscard]] f32 targetEffectiveRadius() const {
+        return m_targetEffectiveRadius;
+    }
+
     /// @endGetters
 
 private:
@@ -163,6 +181,29 @@ public:
     void setInitialState();
     void calcCollision(const EGG::Vector3f &gravity, const EGG::Matrix34f &mat);
     void calcSuspension(const EGG::Vector3f &forward, const EGG::Vector3f &vehicleMovement);
+
+    /// @beginGetters
+
+    /// @brief Gets the type of tire corresponding to this suspension
+    /// @return The type of tire corresponding to this suspension, @ref m_tireType
+    [[nodiscard]] TireType tireType() const {
+        return m_tireType;
+    }
+
+    /// @brief Gets @ref BSP::Wheel::maxTravel scaled by @ref KartSub::m_suspScale
+    /// @return @ref BSP::Wheel::maxTravel scaled by @ref KartSub::m_suspScale, @ref
+    /// m_maxTravelScaled
+    [[nodiscard]] f32 maxTravelScaled() const {
+        return m_maxTravelScaled;
+    }
+
+    /// @brief Gets the "down" direction along the suspension axis
+    /// @return The "down" direction along the suspension axis, @ref m_bottomDir
+    [[nodiscard]] const EGG::Vector3f &bottomDir() const {
+        return m_bottomDir;
+    }
+
+    /// @endGetters
 
 private:
     const BSP::Wheel *m_bspWheel; ///< Pointer to the corresponding wheel in the BSP data

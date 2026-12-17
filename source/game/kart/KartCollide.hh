@@ -163,6 +163,51 @@ public:
         return m_colPerpendicularity;
     }
 
+    /// @brief Gets the number of frames until the kart is respawned after triggering OOB
+    /// @return The number of frames until the kart is respawned after triggering OOB, @ref
+    /// m_respawnTimer
+    [[nodiscard]] s16 respawnTimer() const {
+        return m_respawnTimer;
+    }
+
+    /// @brief Gets the number of frames the kart has been colliding with solid OOB collision
+    /// @return The number of frames the kart has been colliding with solid OOB collision, @ref
+    /// m_solidOobTimer
+    [[nodiscard]] s16 solidOobTimer() const {
+        return m_solidOobTimer;
+    }
+
+    /// @brief Gets the cooldown timer that prevents repeated shrink ejections
+    /// @return The cooldown timer that prevents repeated shrink ejections, @ref m_shrinkTimer
+    [[nodiscard]] s16 shrinkTimer() const {
+        return m_shrinkTimer;
+    }
+
+    /// @brief Gets the cooldown frames after hitting @ref Field::ObjectId::DummyPole
+    /// @return The cooldown frames after hitting @ref Field::ObjectId::DummyPole, @ref
+    /// m_poleAngVelTimer
+    [[nodiscard]] s16 poleAngVelTimer() const {
+        return m_poleAngVelTimer;
+    }
+
+    /// @brief Gets the yaw induced by hitting @ref Field::ObjectId::DummyPole
+    /// @return The yaw induced by hitting @ref Field::ObjectId::DummyPole, @ref m_poleYaw
+    [[nodiscard]] f32 poleYaw() const {
+        return m_poleYaw;
+    }
+
+    /// @brief Gets the accumulated hit direction of all colliding walls
+    /// @return The accumulated hit direction of all colliding walls, @ref m_totalReactionWallNrm
+    [[nodiscard]] const EGG::Vector3f &totalReactionWallNrm() const {
+        return m_totalReactionWallNrm;
+    }
+
+    /// @brief Gets the smoothed back direction of the kart
+    /// @return The smoothed back direction of the kart, @ref m_smoothedBack
+    [[nodiscard]] f32 smoothedBack() const {
+        return m_smoothedBack;
+    }
+
     /// @endGetters
 
     static void SetFloorColInfo(CollisionData &colData, const EGG::Vector3f &relPos,

@@ -135,6 +135,27 @@ public:
         return m_status;
     }
 
+    /// @brief Gets the number of frames remaining for the "Horizontal Wall Glitch" state
+    /// @return The number of frames remaining for the "Horizontal Wall Glitch" state, @ref
+    /// m_hwgTimer
+    [[nodiscard]] s32 hwgTimer() const {
+        return m_hwgTimer;
+    }
+
+    /// @brief Gets the number of frames remaining to ignore invisible wall collision
+    /// @return The number of frames remaining to ignore invisible wall collision, @ref
+    /// m_halfPipeInvisibilityTimer
+    [[nodiscard]] s16 halfPipeInvisibilityTimer() const {
+        return m_halfPipeInvisibilityTimer;
+    }
+
+    /// @brief Gets the index used to map @ref m_startBoostCharge to a start boost duration
+    /// @return The index used to map @ref m_startBoostCharge to a start boost duration, @ref
+    /// m_startBoostIdx
+    [[nodiscard]] size_t startBoostIdx() const {
+        return m_startBoostIdx;
+    }
+
     /// @endGetters
 
 private:

@@ -141,6 +141,61 @@ public:
         return m_halfLength;
     }
 
+    /// @brief Gets the last frame's finalized velocity of the kart
+    /// @return The last frame's finalized velocity of the kart, @ref m_velocity
+    [[nodiscard]] const EGG::Vector3f &velocity() const {
+        return m_velocity;
+    }
+
+    /// @brief Gets the velocity of moving objects that the kart is driving on
+    /// @return The velocity of moving objects that the kart is driving on, @ref m_movingObjVel
+    [[nodiscard]] const EGG::Vector3f &movingObjVel() const {
+        return m_movingObjVel;
+    }
+
+    /// @brief Gets the velocity of moving roads that the kart is driving on
+    /// @return The velocity of moving roads that the kart is driving on, @ref m_movingRoadVel
+    [[nodiscard]] const EGG::Vector3f &movingRoadVel() const {
+        return m_movingRoadVel;
+    }
+
+    /// @brief Gets the trick rotation that decays 10% per frame
+    /// @return The trick rotation that decays 10% per frame, @ref m_decayingStuntRot
+    [[nodiscard]] const EGG::Quatf &decayingStuntRot() const {
+        return m_decayingStuntRot;
+    }
+
+    /// @brief Gets the trick rotation applied only for the current frame
+    /// @return The trick rotation applied only for the current frame, @ref m_instantaneousStuntRot
+    [[nodiscard]] const EGG::Quatf &instantaneousStuntRot() const {
+        return m_instantaneousStuntRot;
+    }
+
+    /// @brief Gets the combined stunt rotations
+    /// @return The combined stunt rotations, @ref m_stuntRot
+    [[nodiscard]] const EGG::Quatf &stuntRot() const {
+        return m_stuntRot;
+    }
+
+    /// @brief Gets the corrective rotation that decays 10% per frame
+    /// @return The corrective rotation that decays 10% per frame, @ref m_decayingExtraRot
+    [[nodiscard]] const EGG::Quatf &decayingExtraRot() const {
+        return m_decayingExtraRot;
+    }
+
+    /// @brief Gets the corrective rotation applied only for the current frame
+    /// @return The corrective rotation applied only for the current frame, @ref
+    /// m_instantaneousExtraRot
+    [[nodiscard]] const EGG::Quatf &instantaneousExtraRot() const {
+        return m_instantaneousExtraRot;
+    }
+
+    /// @brief Gets the combined corrective rotations
+    /// @return The combined corrective rotations, @ref m_extraRot
+    [[nodiscard]] const EGG::Quatf &extraRot() const {
+        return m_extraRot;
+    }
+
     /// @endGetters
 
     [[nodiscard]] static KartPhysics *Create(const KartParam &param);

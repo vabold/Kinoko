@@ -50,6 +50,19 @@ public:
         return m_sinkDepth;
     }
 
+    /// @brief Gets the lean angle of the kart incurred from drifting, SSMT, or burnout
+    /// @return The lean angle of the kart incurred from drifting, SSMT, or burnout, @ref
+    /// m_leanAngle
+    [[nodiscard]] f32 leanAngle() const {
+        return m_leanAngle;
+    }
+
+    /// @brief Gets the maximum vehicle offset applied downward into collision
+    /// @return The maximum vehicle offset applied downward into collision, @ref m_targetSinkDepth
+    [[nodiscard]] f32 targetSinkDepth() const {
+        return m_targetSinkDepth;
+    }
+
     /// @endGetters
 
 protected:

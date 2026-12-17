@@ -130,6 +130,12 @@ public:
         return m_roadSpeedDecay;
     }
 
+    /// @brief Gets the ID of the currently active @ref System::MapdataAreaBase
+    /// @return The ID of the currently active @ref System::MapdataAreaBase, @ref m_areaId
+    [[nodiscard]] s16 areaId() const {
+        return m_areaId;
+    }
+
     /// @endGetters
 
 private:

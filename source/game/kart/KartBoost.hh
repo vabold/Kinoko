@@ -34,6 +34,20 @@ public:
 
     /// @beginGetters
 
+    /// @brief Gets the remaining frames of a boost type
+    /// @param type The boost type
+    /// @return The remaining frames of the boost type, from @ref m_timers
+    [[nodiscard]] s16 timer(Type type) const {
+        return m_timers[static_cast<size_t>(type)];
+    }
+
+    /// @brief Checks whether a boost type is active
+    /// @param type The boost type
+    /// @return Whether the boost type is active, from @ref m_active
+    [[nodiscard]] bool isActive(Type type) const {
+        return m_active[static_cast<size_t>(type)];
+    }
+
     /// @brief Gets the current boost multiplier
     /// @return The current boost multiplier, @ref m_multiplier
     [[nodiscard]] f32 multiplier() const {
