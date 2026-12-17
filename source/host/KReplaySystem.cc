@@ -219,8 +219,9 @@ s32 KReplaySystem::getDesyncingTimerIdx() const {
         return 0;
     }
 
+    const auto &lapTimers = m_currentGhost->lapTimers();
     for (size_t i = 0; i < 3; ++i) {
-        if (m_currentGhost->lapTimer(i) != player.getLapSplit(i + 1)) {
+        if (lapTimers[i] != player.getLapSplit(i + 1)) {
             return i + 1;
         }
     }
@@ -242,7 +243,7 @@ KReplaySystem::DesyncingTimerPair KReplaySystem::getDesyncingTimer(s32 i) const 
         ASSERT(correct != incorrect);
         return DesyncingTimerPair(correct, incorrect);
     } else if (cond == std::strong_ordering::greater) {
-        const auto &correct = m_currentGhost->lapTimer(i - 1);
+        const auto &correct = m_currentGhost->lapTimers()[i - 1];
         const auto incorrect = System::RaceManager::Instance()->player().getLapSplit(i);
         ASSERT(correct != incorrect);
         return DesyncingTimerPair(correct, incorrect);

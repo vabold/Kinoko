@@ -108,13 +108,10 @@ public:
 
     /// @beginGetters
 
-    /// @brief Gets the lap timer at the provided index
-    /// @param i The index of the lap to get the timer for
-    /// @return Const ref to the lap @ref Timer for the specified lap index from @ref m_lapTimes
-    /// @pre Requires that `i` is less than the size of @ref m_lapTimes (5)
-    [[nodiscard]] const Timer &lapTimer(size_t i) const {
-        ASSERT(i < m_lapTimes.size());
-        return m_lapTimes[i];
+    /// @brief Gets the ghost's lap timers
+    /// @return A const ref to the array of lap timers, @ref m_lapTimes
+    [[nodiscard]] const std::array<Timer, 5> &lapTimers() const {
+        return m_lapTimes;
     }
 
     /// @brief Gets the total race time

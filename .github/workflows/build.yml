@@ -111,9 +111,44 @@ jobs:
         run: cmake -B build/python -G Ninja -DKINOKO_BUILD_PYTHON=ON -DPython_EXECUTABLE="$(which python)"
       - name: Compile
         run: cmake --build build/python
-      - name: Type-check the package
+      - name: Type-check the package and example
         working-directory: build/python
-        run: python -m mypy --strict kinoko
+        run: python -m mypy --strict kinoko ../../bindings/python/examples/play_ghost.py
+      - name: Upload artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: Kinoko Python
+          path: |
+            build/python/kinoko
+            bindings/python/examples/play_ghost.py
+            samples/rmc3-rta-1-17-843.rkg
+  bindings-verify:
+    name: Verify Python bindings
+    runs-on: ubuntu-latest
+    needs: bindings
+    timeout-minutes: 10
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: Kinoko Python
+      - name: Download dependencies
+        run: curl -L -o Runtime.tar.gz "${{ secrets.RUNTIME_DEPENDENCIES }}"
+      - name: Extract dependencies
+        run: mkdir -p out && tar -xzf Runtime.tar.gz -C out
+      - name: Install packages
+        run: |
+          sudo add-apt-repository ppa:ubuntu-toolchain-r/test -y
+          sudo apt-get update -y
+          sudo apt-get install -y libstdc++6
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+      - name: Replay a ghost
+        run: python bindings/python/examples/play_ghost.py samples/rmc3-rta-1-17-843.rkg --root out
+        env:
+          PYTHONPATH: build/python
 
   website:
     name: Generate website assets
