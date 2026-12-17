@@ -31,6 +31,56 @@ public:
         return m_suspScale;
     }
 
+    /// @brief Gets the max suspension overtravel across all wheels
+    /// @return The max suspension overtravel across all wheels, @ref m_maxSuspOvertravel
+    [[nodiscard]] const EGG::Vector3f &maxSuspOvertravel() const {
+        return m_maxSuspOvertravel;
+    }
+
+    /// @brief Gets the min suspension overtravel across all wheels
+    /// @return The min suspension overtravel across all wheels, @ref m_minSuspOvertravel
+    [[nodiscard]] const EGG::Vector3f &minSuspOvertravel() const {
+        return m_minSuspOvertravel;
+    }
+
+    /// @brief Gets the number of floors collided this frame by the body or wheels
+    /// @return The number of floors collided this frame by the body or wheels, @ref
+    /// m_floorCollisionCount
+    [[nodiscard]] u16 floorCollisionCount() const {
+        return m_floorCollisionCount;
+    }
+
+    /// @brief Gets the number of moving objects collided this frame
+    /// @return The number of moving objects collided this frame, @ref m_movingObjCollisionCount
+    [[nodiscard]] u16 movingObjCollisionCount() const {
+        return m_movingObjCollisionCount;
+    }
+
+    /// @brief Gets the number of moving water collisions this frame
+    /// @return The number of moving water collisions this frame, @ref m_movingWaterCollisionCount
+    [[nodiscard]] u16 movingWaterCollisionCount() const {
+        return m_movingWaterCollisionCount;
+    }
+
+    /// @brief Gets the accumulated road velocity from moving object floor collisions
+    /// @return The accumulated road velocity from moving object floor collisions, @ref m_objVel
+    [[nodiscard]] const EGG::Vector3f &objVel() const {
+        return m_objVel;
+    }
+
+    /// @brief Gets the number of frames to apply movement from wall collision
+    /// @return The number of frames to apply movement from wall collision, @ref
+    /// m_sideCollisionTimer
+    [[nodiscard]] s16 sideCollisionTimer() const {
+        return m_sideCollisionTimer;
+    }
+
+    /// @brief Gets the dot product between floor and colliding wall normals
+    /// @return The dot product between floor and colliding wall normals, @ref m_colPerpendicularity
+    [[nodiscard]] f32 colPerpendicularity() const {
+        return m_colPerpendicularity;
+    }
+
     /// @endGetters
 
 private:

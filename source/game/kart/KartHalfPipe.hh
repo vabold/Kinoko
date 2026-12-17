@@ -20,6 +20,17 @@ namespace Kart {
 /// while performing a trick, and applying variable length boosts after landing from the zipper.
 class KartHalfPipe : private KartObjectProxy {
 public:
+    /// @brief The type of trick being performed
+    enum class StuntType {
+        None = -1,     ///< No trick is being performed
+        Backflip = 0,  ///< The kart is performing a backflip
+        Frontflip = 1, ///< The kart is performing a frontflip
+        Side360 = 2,   ///< The kart is performing a 360-degree side trick
+        Backside = 3,  ///< The kart rotates along the backside of the halfpipe
+        Frontside = 4, ///< The kart rotates along the frontside of the halfpipe
+        Side720 = 5,   ///< The kart is performing a 720-degree side trick
+    };
+
     KartHalfPipe();
     ~KartHalfPipe() override;
 
@@ -34,18 +45,79 @@ public:
         return 65.0f;
     }
 
-private:
-    /// @brief The type of trick being performed
-    enum class StuntType {
-        None = -1,     ///< No trick is being performed
-        Backflip = 0,  ///< The kart is performing a backflip
-        Frontflip = 1, ///< The kart is performing a frontflip
-        Side360 = 2,   ///< The kart is performing a 360-degree side trick
-        Backside = 3,  ///< The kart rotates along the backside of the halfpipe
-        Frontside = 4, ///< The kart rotates along the frontside of the halfpipe
-        Side720 = 5,   ///< The kart is performing a 720-degree side trick
-    };
+    /// @beginGetters
 
+    /// @brief Gets whether the kart is currently touching a half-pipe zipper
+    /// @return Whether the kart is currently touching a half-pipe zipper, @ref m_touchingZipper
+    [[nodiscard]] bool touchingZipper() const {
+        return m_touchingZipper;
+    }
+
+    /// @brief Gets the type of trick being performed (or -1 if no trick)
+    /// @return The type of trick being performed (or -1 if no trick), @ref m_stunt
+    [[nodiscard]] StuntType stunt() const {
+        return m_stunt;
+    }
+
+    /// @brief Gets the trick input type
+    /// @return The trick input type, @ref m_trick
+    [[nodiscard]] System::Trick trick() const {
+        return m_trick;
+    }
+
+    /// @brief Gets the rotation quaternion for the current state of a trick
+    /// @return The rotation quaternion for the current state of a trick, @ref m_stuntRot
+    [[nodiscard]] const EGG::Quatf &stuntRot() const {
+        return m_stuntRot;
+    }
+
+    /// @brief Gets the rotation of the kart on the zipper before gaining airtime
+    /// @return The rotation of the kart on the zipper before gaining airtime, @ref m_launchRot
+    [[nodiscard]] const EGG::Quatf &launchRot() const {
+        return m_launchRot;
+    }
+
+    /// @brief Gets the direction of rotation (1 - Counter-clockwise, -1 - Clockwise)
+    /// @return The direction of rotation (1 - Counter-clockwise, -1 - Clockwise), @ref m_rotSign
+    [[nodiscard]] f32 rotSign() const {
+        return m_rotSign;
+    }
+
+    /// @brief Gets the rotation direction sign to use for an upcoming trick
+    /// @return The rotation direction sign to use for an upcoming trick, @ref m_nextSign
+    [[nodiscard]] f32 nextSign() const {
+        return m_nextSign;
+    }
+
+    /// @brief Gets the number of frames remaining before the buffered trick input will be dropped
+    /// @return The number of frames remaining before the buffered trick input will be dropped, @ref
+    /// m_leniencyTimer
+    [[nodiscard]] s16 leniencyTimer() const {
+        return m_leniencyTimer;
+    }
+
+    /// @brief Gets how long the animation of an attempted trick would be
+    /// @return How long the animation of an attempted trick would be, @ref m_attemptedTrickTimer
+    [[nodiscard]] s32 attemptedTrickTimer() const {
+        return m_attemptedTrickTimer;
+    }
+
+    /// @brief Gets the delay timer for applying a boost after landing from a zipper
+    /// @return The delay timer for applying a boost after landing from a zipper, @ref
+    /// m_landingBoostDelayTimer
+    [[nodiscard]] s16 landingBoostDelayTimer() const {
+        return m_landingBoostDelayTimer;
+    }
+
+    /// @brief Gets the position of the kart on the previous frame
+    /// @return The position of the kart on the previous frame, @ref m_prevPos
+    [[nodiscard]] const EGG::Vector3f &lastPos() const {
+        return m_prevPos;
+    }
+
+    /// @endGetters
+
+private:
     /// @brief Angle properties corresponding with the stunts
     struct StuntProperties {
         f32 initRotSpeed;   ///< The initial change in angle per frame

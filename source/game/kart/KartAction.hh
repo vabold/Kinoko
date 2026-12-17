@@ -76,6 +76,151 @@ public:
         return m_flags;
     }
 
+    /// @brief Gets the current action being applied to the kart
+    /// @return The current action being applied to the kart, @ref m_currentAction
+    [[nodiscard]] Action currentAction() const {
+        return m_currentAction;
+    }
+
+    /// @brief Gets the number of frames elapsed since the current action started
+    /// @return The number of frames elapsed since the current action started, @ref m_frame
+    [[nodiscard]] u32 frame() const {
+        return m_frame;
+    }
+
+    /// @brief Gets the current action's priority
+    /// @return The current action's priority, @ref m_priority
+    [[nodiscard]] s16 priority() const {
+        return m_priority;
+    }
+
+    /// @brief Gets the total frame duration of the current crush action
+    /// @return The total frame duration of the current crush action, @ref m_crushActionDuration
+    [[nodiscard]] u32 crushActionDuration() const {
+        return m_crushActionDuration;
+    }
+
+    /// @brief Gets the accumulated rotation angle of the current spinout or launch
+    /// @return The accumulated rotation angle of the current spinout or launch, @ref m_rotAngle
+    [[nodiscard]] f32 rotAngle() const {
+        return m_rotAngle;
+    }
+
+    /// @brief Gets the current per-frame increment to @ref m_rotAngle
+    /// @return The current per-frame increment to @ref m_rotAngle, @ref m_rotAngVel
+    [[nodiscard]] f32 rotAngVel() const {
+        return m_rotAngVel;
+    }
+
+    /// @brief Gets the angle at which @ref m_rotAngle stops increasing
+    /// @return The angle at which @ref m_rotAngle stops increasing, @ref m_finalRotAngle
+    [[nodiscard]] f32 finalRotAngle() const {
+        return m_finalRotAngle;
+    }
+
+    /// @brief Gets the incremental rotation quaternion applied to the kart
+    /// @return The incremental rotation quaternion applied to the kart, @ref m_rotation
+    [[nodiscard]] const EGG::Quatf &rotation() const {
+        return m_rotation;
+    }
+
+    /// @brief Gets the axis that the kart rotates around during launch actions
+    /// @return The axis that the kart rotates around during launch actions, @ref m_rotAxis
+    [[nodiscard]] const EGG::Vector3f &rotAxis() const {
+        return m_rotAxis;
+    }
+
+    /// @brief Gets the rotation direction (`1.0f` if counter-clockwise, `-1.0f` if clockwise)
+    /// @return The rotation direction (`1.0f` if counter-clockwise, `-1.0f` if clockwise), @ref
+    /// m_rotationSide
+    [[nodiscard]] f32 rotationSide() const {
+        return m_rotationSide;
+    }
+
+    /// @brief Gets the rate that decays @ref m_rotAngVel each frame past the slowdown threshold
+    /// @return The rate that decays @ref m_rotAngVel each frame past the slowdown threshold, @ref
+    /// m_decayRate
+    [[nodiscard]] f32 decayRate() const {
+        return m_decayRate;
+    }
+
+    /// @brief Gets the amount subtracted from @ref m_decayRate past the slowdown threshold
+    /// @return The amount subtracted from @ref m_decayRate past the slowdown threshold, @ref
+    /// m_decayRateDelta
+    [[nodiscard]] f32 decayRateDelta() const {
+        return m_decayRateDelta;
+    }
+
+    /// @brief Gets the current pitch of the kart during a large flip action
+    /// @return The current pitch of the kart during a large flip action, @ref m_pitch
+    [[nodiscard]] f32 pitch() const {
+        return m_pitch;
+    }
+
+    /// @brief Gets the current per-frame rate at which the kart's pitch changes
+    /// @return The current per-frame rate at which the kart's pitch changes, @ref m_pitchRotVel
+    [[nodiscard]] f32 pitchRotVel() const {
+        return m_pitchRotVel;
+    }
+
+    /// @brief Gets the cumulative pitch traveled so far
+    /// @return The cumulative pitch traveled so far, @ref m_pitchTraveled
+    [[nodiscard]] f32 pitchTraveled() const {
+        return m_pitchTraveled;
+    }
+
+    /// @brief Gets the wobble cycle phase that affects side-to-side rotation mid-flip
+    /// @return The wobble cycle phase that affects side-to-side rotation mid-flip, @ref
+    /// m_wobblePhase
+    [[nodiscard]] f32 wobblePhase() const {
+        return m_wobblePhase;
+    }
+
+    /// @brief Gets the number of frames elapsed in the post-bounce phase of a large flip action
+    /// @return The number of frames elapsed in the post-bounce phase of a large flip action, @ref
+    /// m_flipBounceFrames
+    [[nodiscard]] u16 flipBounceFrames() const {
+        return m_flipBounceFrames;
+    }
+
+    /// @brief Gets the rotation that @ref calcLanding() waits for before allowing landing
+    /// @return The rotation that @ref calcLanding() waits for before allowing landing, @ref
+    /// m_landingRotAngle
+    [[nodiscard]] f32 landingRotAngle() const {
+        return m_landingRotAngle;
+    }
+
+    /// @brief Gets the number of frames elapsed since the start of a ground-start double flip
+    /// @return The number of frames elapsed since the start of a ground-start double flip, @ref
+    /// m_groundStartLaunchTimer
+    [[nodiscard]] s32 groundStartLaunchTimer() const {
+        return m_groundStartLaunchTimer;
+    }
+
+    /// @brief Gets the direction that the kart is launched towards
+    /// @return The direction that the kart is launched towards, @ref m_launchDir
+    [[nodiscard]] const EGG::Vector3f &launchDir() const {
+        return m_launchDir;
+    }
+
+    /// @brief Gets the depth of the collision that caused a launch action to start
+    /// @return The depth of the collision that caused a launch action to start, @ref m_hitDepth
+    [[nodiscard]] const EGG::Vector3f &hitDepth() const {
+        return m_hitDepth;
+    }
+
+    /// @brief Gets the velocity of the colliding object
+    /// @return The velocity of the colliding object, @ref m_velocity
+    [[nodiscard]] const EGG::Vector3f &colliderVelocity() const {
+        return m_velocity;
+    }
+
+    /// @brief Gets the smoothed up vector of the kart
+    /// @return The smoothed up vector of the kart, @ref m_up
+    [[nodiscard]] const EGG::Vector3f &up() const {
+        return m_up;
+    }
+
     /// @endGetters
 
 private:

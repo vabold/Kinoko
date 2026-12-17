@@ -248,6 +248,90 @@ public:
         return m_headingExtVel;
     }
 
+    /// @brief Gets the resistance to rotational change, as a 3x3 matrix
+    /// @return The resistance to rotational change, as a 3x3 matrix, @ref m_inertiaTensor
+    [[nodiscard]] const EGG::Matrix34f &inertiaTensor() const {
+        return m_inertiaTensor;
+    }
+
+    /// @brief Gets the acceleration, which is basically @ref m_totalForce
+    /// @return The acceleration, which is basically @ref m_totalForce, @ref m_acceleration
+    [[nodiscard]] const EGG::Vector3f &acceleration() const {
+        return m_acceleration;
+    }
+
+    /// @brief Gets the min of the max speed and the magnitude of @ref m_velocity
+    /// @return The min of the max speed and the magnitude of @ref m_velocity, @ref m_speedNorm
+    [[nodiscard]] f32 speedNorm() const {
+        return m_speedNorm;
+    }
+
+    /// @brief Gets the torque from linear motion and rotation
+    /// @return The torque from linear motion and rotation, @ref m_totalTorque
+    [[nodiscard]] const EGG::Vector3f &totalTorque() const {
+        return m_totalTorque;
+    }
+
+    /// @brief Gets the rotation from trick animations
+    /// @return The rotation from trick animations, @ref m_stuntRot
+    [[nodiscard]] const EGG::Quatf &stuntRot() const {
+        return m_stuntRot;
+    }
+
+    /// @brief Gets the rotation from automatic drifts and actions
+    /// @return The rotation from automatic drifts and actions, @ref m_extraRot
+    [[nodiscard]] const EGG::Quatf &extraRot() const {
+        return m_extraRot;
+    }
+
+    /// @brief Gets the unit vector pointing up from the vehicle
+    /// @return The unit vector pointing up from the vehicle, @ref m_up
+    [[nodiscard]] const EGG::Vector3f &up() const {
+        return m_up;
+    }
+
+    /// @brief Gets the scalar for damping the main rotation
+    /// @return The scalar for damping the main rotation, @ref m_stabilizationFactor
+    [[nodiscard]] f32 stabilizationFactor() const {
+        return m_stabilizationFactor;
+    }
+
+    /// @brief Gets the bike-only target up vector used for stabilization
+    /// @return The bike-only target up vector used for stabilization, @ref m_stabilizeUp
+    [[nodiscard]] const EGG::Vector3f &stabilizeUp() const {
+        return m_stabilizeUp;
+    }
+
+    /// @brief Gets the scalar for damping angular velocity
+    /// @return The scalar for damping angular velocity, @ref m_angVel0YFactor
+    [[nodiscard]] f32 angVel0YFactor() const {
+        return m_angVel0YFactor;
+    }
+
+    /// @brief Gets the kart's current per-axis scale
+    /// @return The kart's current per-axis scale, @ref m_scale
+    [[nodiscard]] const EGG::Vector3f &scale() const {
+        return m_scale;
+    }
+
+    /// @brief Gets whether the vehicle is being returned to an upwards orientation
+    /// @return Whether the vehicle is being returned to an upwards orientation, @ref m_forceUpright
+    [[nodiscard]] bool isForceUpright() const {
+        return m_forceUpright;
+    }
+
+    /// @brief Gets whether gravity is disabled while respawning
+    /// @return Whether gravity is disabled while respawning, @ref m_noGravity
+    [[nodiscard]] bool noGravity() const {
+        return m_noGravity;
+    }
+
+    /// @brief Gets whether external velocity is capped at zero
+    /// @return Whether external velocity is capped at zero, @ref m_killExtVelY
+    [[nodiscard]] bool killExtVelY() const {
+        return m_killExtVelY;
+    }
+
     /// @endGetters
 
 protected:

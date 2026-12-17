@@ -196,6 +196,12 @@ public:
         return m_collisionData;
     }
 
+    /// @brief Gets the scale factor applied to all hitboxes in this group
+    /// @return The scale factor applied to all hitboxes in this group, @ref m_hitboxScale
+    [[nodiscard]] f32 hitboxScale() const {
+        return m_hitboxScale;
+    }
+
     /// @endGetters
 
 private:

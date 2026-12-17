@@ -91,6 +91,67 @@ public:
         return m_trickDelay;
     }
 
+    /// @brief Gets the trick controller input received from the player
+    /// @return The trick controller input received from the player, @ref m_nextTrick
+    [[nodiscard]] System::Trick nextTrick() const {
+        return m_nextTrick;
+    }
+
+    /// @brief Gets the accumulated angle of rotation during the trick (in degrees)
+    /// @return The accumulated angle of rotation during the trick (in degrees), @ref m_angle
+    [[nodiscard]] f32 angle() const {
+        return m_angle;
+    }
+
+    /// @brief Gets the target total rotation for the trick (in degrees)
+    /// @return The target total rotation for the trick (in degrees), @ref m_targetAngle
+    [[nodiscard]] f32 targetAngle() const {
+        return m_targetAngle;
+    }
+
+    /// @brief Gets the current change in angle per frame (in degrees)
+    /// @return The current change in angle per frame (in degrees), @ref m_rotSpeed
+    [[nodiscard]] f32 rotSpeed() const {
+        return m_rotSpeed;
+    }
+
+    /// @brief Gets the direction of rotation (1 - Counter-clockwise, -1 - Clockwise)
+    /// @return The direction of rotation (1 - Counter-clockwise, -1 - Clockwise), @ref m_rotSign
+    [[nodiscard]] f32 rotSign() const {
+        return m_rotSign;
+    }
+
+    /// @brief Gets the decay factor for the kart's rotation speed during the trick
+    /// @return The decay factor for the kart's rotation speed during the trick, @ref m_decayRate
+    [[nodiscard]] f32 decayRate() const {
+        return m_decayRate;
+    }
+
+    /// @brief Gets the amount subtracted from the decay rate every frame
+    /// @return The amount subtracted from the decay rate every frame, @ref m_decayRateDelta
+    [[nodiscard]] f32 decayRateDelta() const {
+        return m_decayRateDelta;
+    }
+
+    /// @brief Gets the current rotation of the kart due to the trick
+    /// @return The current rotation of the kart due to the trick, @ref m_rot
+    [[nodiscard]] const EGG::Quatf &rot() const {
+        return m_rot;
+    }
+
+    /// @brief Gets the number of frames remaining before the buffered trick input will be dropped
+    /// @return The number of frames remaining before the buffered trick input will be dropped, @ref
+    /// m_leniencyTimer
+    [[nodiscard]] s16 leniencyTimer() const {
+        return m_leniencyTimer;
+    }
+
+    /// @brief Gets the properties of the trick being performed
+    /// @return The properties of the trick being performed, @ref m_properties
+    [[nodiscard]] const TrickProperties &properties() const {
+        return m_properties;
+    }
+
     /// @endGetters
 
 protected:
