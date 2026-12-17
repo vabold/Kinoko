@@ -173,8 +173,15 @@ public:
 
     /// @brief Retrieves a specific hitbox by its index
     /// @param hitboxIdx The index of the hitbox to retrieve
-    /// @return The hitbox at the specified index from @ref m_hitboxes
+    /// @return A ref to the hitbox at the specified index from @ref m_hitboxes
     [[nodiscard]] Hitbox &hitbox(u16 hitboxIdx) {
+        return m_hitboxes[hitboxIdx];
+    }
+
+    /// @brief Retrieves a specific hitbox by its index
+    /// @param hitboxIdx The index of the hitbox to retrieve
+    /// @return A const ref to the hitbox at the specified index from @ref m_hitboxes
+    [[nodiscard]] const Hitbox &hitbox(u16 hitboxIdx) const {
         return m_hitboxes[hitboxIdx];
     }
 

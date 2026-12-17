@@ -111,6 +111,12 @@ public:
         return m_hitboxGroup;
     }
 
+    /// @brief Gets the collision group of the kart
+    /// @return A const pointer to the collision group of the kart, @ref m_hitboxGroup
+    [[nodiscard]] const CollisionGroup *hitboxGroup() const {
+        return m_hitboxGroup;
+    }
+
     /// @brief Gets the x-axis pose of the kart
     /// @return A const reference to the x-axis of the kart, @ref m_xAxis
     [[nodiscard]] const EGG::Vector3f &xAxis() const {
