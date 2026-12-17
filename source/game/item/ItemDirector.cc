@@ -33,6 +33,15 @@ KartItem &ItemDirector::kartItem(size_t idx) {
     return m_karts[idx];
 }
 
+/// @brief Fetches the @ref KartItem object for the given player index
+/// @param idx The index of the player to retrieve the @ref KartItem for
+/// @return A const reference to the @ref KartItem object for that player
+/// @pre The index must be within the valid range of player indices.
+const KartItem &ItemDirector::kartItem(size_t idx) const {
+    ASSERT(idx < m_karts.size());
+    return m_karts[idx];
+}
+
 /// @brief Fetches the @ref ItemInventory object for the given player index
 /// @param idx The index of the player to retrieve the @ref ItemInventory for
 /// @return A const reference to the @ref ItemInventory object for that player

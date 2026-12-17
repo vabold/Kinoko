@@ -13,6 +13,16 @@ namespace Kinoko::Item {
 /// whether the user is able to use an item (countdown, burnout, in cannon, etc).
 class KartItem final : Kart::KartObjectProxy {
 public:
+    /// @brief Flags pertaining to the ability to use an item and the controller input state
+    enum class eFlags {
+        Lockout = 10,              ///< The player cannot currently use an item
+        ItemButtonHold = 12,       ///< The item button is currently being held down
+        ItemButtonActivation = 14, ///< The item button was pressed this frame
+    };
+
+    /// @brief A bitfield of @ref eFlags that represents the state of item usage
+    typedef EGG::TBitFlag<u16, eFlags> Flags;
+
     KartItem();
     ~KartItem();
 
@@ -35,20 +45,16 @@ public:
         return m_inventory;
     }
 
+    /// @brief Gets the item usage flags
+    /// @return The item usage flags, @ref m_flags
+    [[nodiscard]] const Flags &flags() const {
+        return m_flags;
+    }
+
     /// @endGetters
 
 private:
-    /// @brief Flags pertaining to the ability to use an item and the controller input state
-    enum class eFlags {
-        Lockout = 10,              ///< The player cannot currently use an item
-        ItemButtonHold = 12,       ///< The item button is currently being held down
-        ItemButtonActivation = 14, ///< The item button was pressed this frame
-    };
-
     void useMushroom();
-
-    /// @brief A bitfield of @ref eFlags that represents the state of item usage
-    typedef EGG::TBitFlag<u16, eFlags> Flags;
 
     Flags m_flags;             ///< Bit flags for item usage state
     ItemInventory m_inventory; ///< The current item inventory for the kart
