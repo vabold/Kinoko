@@ -193,6 +193,12 @@ public:
         return m_frameCounter;
     }
 
+    /// @brief Checks whether the race has started
+    /// @return `true` if the race has started, `false` otherwise, @ref m_started
+    [[nodiscard]] bool started() const {
+        return m_started;
+    }
+
     /// @endGetters
 
     /// @beginSetters

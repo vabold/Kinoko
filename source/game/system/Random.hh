@@ -66,6 +66,22 @@ public:
         return range * getF32();
     }
 
+    /// @beginGetters
+
+    /// @brief Gets the current state of the RNG
+    /// @return The current state, @ref m_x
+    [[nodiscard]] u64 val() const {
+        return m_x;
+    }
+
+    /// @brief Gets the initial seed value for the RNG
+    /// @return The initial seed, @ref m_seed
+    [[nodiscard]] u64 seed() const {
+        return m_seed;
+    }
+
+    /// @endGetters
+
 private:
     u64 m_x;    ///< The current state of the RNG
     u64 m_seed; ///< The initial seed value for the RNG
