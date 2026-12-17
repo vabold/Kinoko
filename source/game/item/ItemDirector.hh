@@ -30,6 +30,7 @@ public:
     /// @beginGetters
 
     [[nodiscard]] KartItem &kartItem(size_t idx);
+    [[nodiscard]] const KartItem &kartItem(size_t idx) const;
     [[nodiscard]] const ItemInventory &itemInventory(size_t idx) const;
 
     /// @endGetters

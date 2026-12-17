@@ -156,6 +156,11 @@ void BindSystem(nb::module_ &system);
 /// @details Defined in @ref game/kart.cc
 void BindKart(nb::module_ &kart);
 
+/// @brief Creates the bindings for the @ref Item namespace
+/// @param item The `item` module
+/// @details Defined in @ref game/item.cc
+void BindItem(nb::module_ &item);
+
 } // namespace Kinoko::Bindings
 
 namespace nanobind::detail {
