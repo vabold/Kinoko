@@ -111,10 +111,10 @@ struct BSP {
 
     f32 offsetY;                     ///< The body's position above the floor
     std::array<Hitbox, 16> hitboxes; ///< Array of vehicle hitboxes, not all of which are active
-    EGG::Vector3f cuboids[2];        ///< Cuboid dimensions for computing moment of inertia
-    f32 angVel0Factor;               ///< Multiplier applied to angular velocity on the vehicle
-    f32 _1a0;                        ///< Unused
-    std::array<Wheel, 4> wheels;     ///< Array of vehicle wheels, not all of which are active
+    std::array<EGG::Vector3f, 2> cuboids; ///< Cuboid dimensions for computing moment of inertia
+    f32 angVel0Factor;                    ///< Multiplier applied to angular velocity on the vehicle
+    f32 _1a0;                             ///< Unused
+    std::array<Wheel, 4> wheels;          ///< Array of vehicle wheels, not all of which are active
     f32 rumbleHeight; ///< Max vertical distance of the vehicle body's rumble animation
     u16 rumbleSpeed;  ///< Speed of the vehicle body's rumble animation
     u16 _25a;         ///< Padding

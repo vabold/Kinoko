@@ -48,7 +48,7 @@ void KartObjectProxy::setRot(const EGG::Quatf &q) {
 /// @brief Sets the kart's inertia scale in the kart's @ref KartDynamics subsystem
 /// @param scale The new inertia scale to set
 void KartObjectProxy::setInertiaScale(const EGG::Vector3f &scale) {
-    const EGG::Vector3f *cuboids = bsp().cuboids;
+    const auto &cuboids = bsp().cuboids;
     dynamics()->setInertia(cuboids[0] * scale, cuboids[1] * scale);
 }
 

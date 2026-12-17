@@ -10,11 +10,13 @@ NB_MODULE(_kinoko, m) {
 
     // One submodule per C++ namespace
     auto system = m.def_submodule("system", "Kinoko::System");
+    auto kart = m.def_submodule("kart", "Kinoko::Kart");
     auto host = m.def_submodule("host", "Kinoko::Host");
 
     // Base classes must be registered before the classes derived from them, and a default argument
     // is converted when its function is bound, so its type must be registered first too
     Kinoko::Bindings::BindCommon(m);
     Kinoko::Bindings::BindSystem(system);
+    Kinoko::Bindings::BindKart(kart);
     Kinoko::Bindings::BindHost(m, host);
 }

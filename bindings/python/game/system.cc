@@ -15,6 +15,13 @@
 
 namespace Kinoko::Bindings {
 
+void CheckPlayerIdx(size_t idx) {
+    const auto &raceConfig = Singleton<System::RaceConfig>();
+    if (idx >= raceConfig.raceScenario().playerCount) {
+        throw std::out_of_range("There is no player with that index");
+    }
+}
+
 namespace {
 
 using namespace System;

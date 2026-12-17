@@ -7,6 +7,8 @@
 
 #include <Common.hh>
 
+#include <egg/math/Matrix.hh>
+#include <egg/math/Quat.hh>
 #include <egg/math/Vector.hh>
 
 #include <nanobind/nanobind.h>
@@ -14,6 +16,7 @@
 #include <concepts>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace nb = nanobind;
 
@@ -40,6 +43,15 @@ namespace nb = nanobind;
 /// references if the race is restarted.
 #define KINOKO_REF_PROP(T, name, getter) \
     def_prop_ro(name, [](const T &self) { return &self.getter(); }, nb::rv_policy::reference)
+
+/// @brief Binds a bitfield getter as a read-only property that returns the set of flags that are on
+/// @param T The C++ class type
+/// @param name The name for the property
+/// @param getter The name of the C++ class's bitfield getter function
+/// @param E The bitfield's flag enum, which must already be bound with `nb::enum_`
+/// @see FlagSet
+#define KINOKO_FLAGS_PROP(T, name, getter, E) \
+    def_prop_ro(name, [](const T &self) { return FlagSet<E>(self.getter()); })
 
 /// @brief Houses the bindings that enable a Python script to interface with Kinoko
 namespace Kinoko::Bindings {
@@ -81,6 +93,48 @@ auto SingletonGetter() {
     }(Getter);
 }
 
+/// @brief Gets the members of a bound enum
+/// @tparam E The C++ enum type, which must already be bound with `nb::enum_`
+/// @return The enum's members, in the order they were bound
+/// @details Collected from the Python enum on the first call and cached. Uses an STL container
+/// because Kinoko's heaps may not exist yet. Only these members are reported when @ref FlagSet
+/// turns a bitfield into a set, so that unused bits are not exposed.
+template <typename E>
+const std::vector<E> &EnumMembers() {
+    static const std::vector<E> members = [] {
+        std::vector<E> result;
+
+        for (nb::handle member : nb::type<E>()) {
+            result.push_back(nb::cast<E>(member));
+        }
+
+        return result;
+    }();
+
+    return members;
+}
+
+/// @brief Turns a bitfield into the set of named flags that are on
+/// @tparam E The C++ enum type for the flags, which must already be bound with `nb::enum_`
+/// @tparam Bits The bitfield type, which has an `onBit(E)` function (e.g. EGG::TBitFlag)
+/// @param bits The bitfield to read
+/// @return The members of `E`, from @ref EnumMembers, that are on in `bits`
+template <typename E, typename Bits>
+nb::typed<nb::set, E> FlagSet(const Bits &bits) {
+    nb::typed<nb::set, E> flags;
+    for (E flag : EnumMembers<E>()) {
+        if (bits.onBit(flag)) {
+            flags.add(nb::cast(flag));
+        }
+    }
+    return flags;
+}
+
+/// @brief Throws `IndexError` if there is no player with this index
+/// @param idx The index to check
+/// @details Defined in @ref game/system.cc
+void CheckPlayerIdx(size_t idx);
+
 /// @brief Creates the bindings for the @ref Host namespace
 /// @param kinoko The top-level `kinoko` module
 /// @param host The `kinoko.host` submodule
@@ -97,6 +151,11 @@ void BindCommon(nb::module_ &kinoko);
 /// @details Defined in @ref game/system.cc
 void BindSystem(nb::module_ &system);
 
+/// @brief Creates the bindings for the @ref Kart namespace
+/// @param kart The `kart` module
+/// @details Defined in @ref game/kart.cc
+void BindKart(nb::module_ &kart);
+
 } // namespace Kinoko::Bindings
 
 namespace nanobind::detail {
@@ -108,12 +167,15 @@ inline bool LoadFloatTuple(handle src, Kinoko::f32 *out, size_t n) noexcept {
 
     for (size_t i = 0; i < n; ++i) {
         double d = PyFloat_AsDouble(PyTuple_GET_ITEM(src.ptr(), i));
+
         if (d == -1.0 && PyErr_Occurred()) {
             PyErr_Clear();
             return false;
         }
+
         out[i] = static_cast<Kinoko::f32>(d);
     }
+
     return true;
 }
 
@@ -123,15 +185,89 @@ struct type_caster<Kinoko::EGG::Vector2f> {
 
     bool from_python(handle src, uint32_t, cleanup_list *) noexcept {
         Kinoko::f32 f[2];
+
         if (!LoadFloatTuple(src, f, 2)) {
             return false;
         }
+
         value = Value(f[0], f[1]);
         return true;
     }
 
     static handle from_cpp(const Value &v, rv_policy, cleanup_list *) noexcept {
         return make_tuple(v.x, v.y).release();
+    }
+};
+
+template <>
+struct type_caster<Kinoko::EGG::Vector3f> {
+    NB_TYPE_CASTER(Kinoko::EGG::Vector3f, const_name("tuple[float, float, float]"))
+
+    bool from_python(handle src, uint32_t, cleanup_list *) noexcept {
+        Kinoko::f32 f[3];
+
+        if (!LoadFloatTuple(src, f, 3)) {
+            return false;
+        }
+
+        value = Value(f[0], f[1], f[2]);
+        return true;
+    }
+
+    static handle from_cpp(const Value &v, rv_policy, cleanup_list *) noexcept {
+        return make_tuple(v.x, v.y, v.z).release();
+    }
+};
+
+template <>
+struct type_caster<Kinoko::EGG::Quatf> {
+    NB_TYPE_CASTER(Kinoko::EGG::Quatf, const_name("tuple[float, float, float, float]"))
+
+    bool from_python(handle src, uint32_t, cleanup_list *) noexcept {
+        Kinoko::f32 f[4];
+
+        if (!LoadFloatTuple(src, f, 4)) {
+            return false;
+        }
+
+        value = Value(f[3], f[0], f[1], f[2]);
+        return true;
+    }
+
+    static handle from_cpp(const Value &q, rv_policy, cleanup_list *) noexcept {
+        return make_tuple(q.v.x, q.v.y, q.v.z, q.w).release();
+    }
+};
+
+template <>
+struct type_caster<Kinoko::EGG::Matrix34f> {
+    NB_TYPE_CASTER(Kinoko::EGG::Matrix34f,
+            const_name("tuple[tuple[float, float, float, float], tuple[float, float, float, "
+                       "float], tuple[float, float, float, float]]"))
+
+    bool from_python(handle src, uint32_t, cleanup_list *) noexcept {
+        if (!PyTuple_Check(src.ptr()) || PyTuple_GET_SIZE(src.ptr()) != 3) {
+            return false;
+        }
+
+        for (size_t row = 0; row < 3; ++row) {
+            Kinoko::f32 f[4];
+
+            if (!LoadFloatTuple(PyTuple_GET_ITEM(src.ptr(), row), f, 4)) {
+                return false;
+            }
+
+            for (size_t col = 0; col < 4; ++col) {
+                value[row, col] = f[col];
+            }
+        }
+
+        return true;
+    }
+
+    static handle from_cpp(const Value &m, rv_policy, cleanup_list *) noexcept {
+        auto row = [&m](size_t r) { return make_tuple(m[r, 0], m[r, 1], m[r, 2], m[r, 3]); };
+        return make_tuple(row(0), row(1), row(2)).release();
     }
 };
 
