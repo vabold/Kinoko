@@ -7,6 +7,7 @@
 
 #include <Common.hh>
 
+#include <egg/math/BoundBox.hh>
 #include <egg/math/Matrix.hh>
 #include <egg/math/Quat.hh>
 #include <egg/math/Vector.hh>
@@ -14,6 +15,7 @@
 #include <nanobind/nanobind.h>
 
 #include <concepts>
+#include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -176,6 +178,11 @@ void BindKart(nb::module_ &kart);
 /// @details Defined in @ref game/item.cc
 void BindItem(nb::module_ &item);
 
+/// @brief Creates the bindings for the @ref Field namespace
+/// @param field The `field` module
+/// @details Defined in @ref game/field.cc
+void BindField(nb::module_ &field);
+
 } // namespace Kinoko::Bindings
 
 namespace nanobind::detail {
@@ -288,6 +295,59 @@ struct type_caster<Kinoko::EGG::Matrix34f> {
     static handle from_cpp(const Value &m, rv_policy, cleanup_list *) noexcept {
         auto row = [&m](size_t r) { return make_tuple(m[r, 0], m[r, 1], m[r, 2], m[r, 3]); };
         return make_tuple(row(0), row(1), row(2)).release();
+    }
+};
+
+template <>
+struct type_caster<Kinoko::EGG::BoundBox3f> {
+    NB_TYPE_CASTER(Kinoko::EGG::BoundBox3f,
+            const_name("tuple[tuple[float, float, float], tuple[float, float, float]]"))
+
+    bool from_python(handle src, uint32_t, cleanup_list *) noexcept {
+        if (!PyTuple_Check(src.ptr()) || PyTuple_GET_SIZE(src.ptr()) != 2) {
+            return false;
+        }
+
+        Kinoko::f32 lo[3], hi[3];
+        if (!LoadFloatTuple(PyTuple_GET_ITEM(src.ptr(), 0), lo, 3) ||
+                !LoadFloatTuple(PyTuple_GET_ITEM(src.ptr(), 1), hi, 3)) {
+            return false;
+        }
+        value.min = Kinoko::EGG::Vector3f(lo[0], lo[1], lo[2]);
+        value.max = Kinoko::EGG::Vector3f(hi[0], hi[1], hi[2]);
+        return true;
+    }
+
+    static handle from_cpp(const Value &b, rv_policy, cleanup_list *) noexcept {
+        return make_tuple(b.min, b.max).release();
+    }
+};
+
+// Converts a span to a list
+template <typename T>
+struct type_caster<std::span<T>> {
+    using Caster = make_caster<std::remove_cv_t<T>>;
+
+    NB_TYPE_CASTER(std::span<T>, const_name("list[") + Caster::Name + const_name("]"))
+
+    static handle from_cpp(std::span<T> src, rv_policy policy, cleanup_list *cleanup) noexcept {
+        PyObject *list = PyList_New(static_cast<Py_ssize_t>(src.size()));
+        if (!list) {
+            return {};
+        }
+
+        for (size_t i = 0; i < src.size(); ++i) {
+            handle h = Caster::from_cpp(src[i], policy, cleanup);
+
+            if (!h.is_valid()) {
+                Py_DECREF(list);
+                return {};
+            }
+
+            PyList_SET_ITEM(list, static_cast<Py_ssize_t>(i), h.ptr());
+        }
+
+        return list;
     }
 };
 

@@ -174,6 +174,7 @@ if(KINOKO_BUILD_PYTHON)
     set(KINOKO_STUB_DIR ${KINOKO_PACKAGE_DIR}/_kinoko)
     set(KINOKO_STUBS
         ${KINOKO_STUB_DIR}/__init__.pyi
+        ${KINOKO_STUB_DIR}/field.pyi
         ${KINOKO_STUB_DIR}/host.pyi
         ${KINOKO_STUB_DIR}/item.pyi
         ${KINOKO_STUB_DIR}/kart.pyi
