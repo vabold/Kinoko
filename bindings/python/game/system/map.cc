@@ -97,13 +97,7 @@ void BindPointInfo(nb::module_ &system) {
         return self.setting(idx);
     };
 
-    auto PointInfoPoints = [](nb::handle self) {
-        nb::typed<nb::list, MapdataPointInfo::Point> points;
-        for (const auto &point : nb::cast<const MapdataPointInfo &>(self).points()) {
-            points.append(nb::cast(&point, nb::rv_policy::reference_internal, self));
-        }
-        return points;
-    };
+    auto PointInfoPoints = [](const MapdataPointInfo &self) { return self.points().view(); };
 
     nb::class_<MapdataPointInfo> pointInfo(system, "MapdataPointInfo");
 

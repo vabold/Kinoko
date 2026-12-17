@@ -337,6 +337,11 @@ void BindKartParam(nb::module_ &kart) {
 }
 
 void BindCollisionData(nb::module_ &kart) {
+    // A data member, not a getter, so KINOKO_FLAGS_PROP can't be used
+    auto ClosestFloorFlags = [](const CollisionData &self) {
+        return FlagSet<Field::KColType>(self.closestFloorFlags);
+    };
+
     nb::class_<CollisionData>(kart, "CollisionData")
             .def_ro("tangent_off", &CollisionData::tangentOff)
             .def_ro("floor_nrm", &CollisionData::floorNrm)
@@ -348,7 +353,9 @@ void BindCollisionData(nb::module_ &kart) {
             .def_ro("road_velocity", &CollisionData::roadVelocity)
             .def_ro("speed_factor", &CollisionData::speedFactor)
             .def_ro("rot_factor", &CollisionData::rotFactor)
+            .def_prop_ro("closest_floor_flags", ClosestFloorFlags)
             .def_ro("closest_floor_settings", &CollisionData::closestFloorSettings)
+            .def_ro("closest_wall_flags", &CollisionData::closestWallFlags)
             .def_ro("closest_wall_settings", &CollisionData::closestWallSettings)
             .def_ro("intensity", &CollisionData::intensity)
             .def_ro("col_perpendicularity", &CollisionData::colPerpendicularity)
@@ -799,6 +806,7 @@ void BindKartObjectProxy(nb::module_ &kart) {
             .KINOKO_PROP(KartObjectProxy, "susp_count", suspCount)
             .KINOKO_PROP(KartObjectProxy, "tire_count", tireCount)
             .KINOKO_PROP(KartObjectProxy, "is_post_respawn", isPostRespawn)
+            .KINOKO_PROP(KartObjectProxy, "wall_kcl_type", wallKclType)
             .KINOKO_PROP(KartObjectProxy, "wall_kcl_variant", wallKclVariant)
             .KINOKO_PROP(KartObjectProxy, "hop_stick_x", hopStickX)
             .KINOKO_FLAGS_PROP(KartObjectProxy, "status", status, eStatus)
