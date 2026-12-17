@@ -3127,6 +3127,18 @@ void KartMoveBike::cancelWheelie() {
     m_autoHardStickXFrames = 0;
 }
 
+/// @addr{0x80588FE0}
+/// @brief Checks if the bike is going fast enough to wheelie
+/// @return `true` if the bike can wheelie, `false` otherwise
+/// @details The kart can wheelie if it is traveling at 30% or more of its base speed stat
+/// @note This is a virtual function in the base game, but since its base class implementation
+/// is never called, we can de-virtualize in Kinoko.
+bool KartMoveBike::canWheelie() const {
+    constexpr f32 WHEELIE_THRESHOLD = 0.3f;
+
+    return m_speedRatioCapped >= WHEELIE_THRESHOLD && m_speed >= 0.0f;
+}
+
 /// @addr{0x80587D00}
 /// @copydoc KartMove::reset()
 /// @details Additionally resets the bike-specific wheelie-related and lean rotation-related
@@ -3438,18 +3450,6 @@ void KartMoveBike::calcWheelieInput() {
         cancelWheelie();
         m_wheelieCooldown = COOLDOWN_FRAMES;
     }
-}
-
-/// @addr{0x80588FE0}
-/// @brief Checks if the bike is going fast enough to wheelie
-/// @return `true` if the bike can wheelie, `false` otherwise
-/// @details The kart can wheelie if it is traveling at 30% or more of its base speed stat
-/// @note This is a virtual function in the base game, but since its base class implementation
-/// is never called, we can de-virtualize in Kinoko.
-bool KartMoveBike::canWheelie() const {
-    constexpr f32 WHEELIE_THRESHOLD = 0.3f;
-
-    return m_speedRatioCapped >= WHEELIE_THRESHOLD && m_speed >= 0.0f;
 }
 
 /// @addr{0x80588860}

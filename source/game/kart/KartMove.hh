@@ -34,6 +34,51 @@ public:
         ChargedSmt = 3,  ///< Drifting and a super mini-turbo has been charged
     };
 
+    /// @brief Flags used to track various states and conditions of the kart
+    enum class eFlags {
+        Respawned = 0,        ///< Set when Lakitu lets go of the player, cleared when landing
+        DriftReset = 1,       ///< Set when a manual drift has been cancelled
+        SsmtCharged = 2,      ///< Set after holding a stand-still mini-turbo for 75 frames
+        LaunchBoost = 4,      ///< Set if the kart is in a zipper or ramp boost
+        SsmtLeeway = 5,       ///< If set, activates SSMT when not pressing A or B
+        TrickableSurface = 6, ///< Set when driving on a trickable surface
+        WallBounce = 8,       ///< Set when our speed loss from wall collision is > 30.0f
+    };
+
+    /// @brief Bitfield representing the various flags defined in @ref eFlags
+    typedef EGG::TBitFlag<u16, eFlags> Flags;
+
+    /// @brief The direction the player is currently driving in
+    enum class DrivingDirection {
+        Forwards = 0,            ///< The kart is driving forwards
+        Braking = 1,             ///< The kart is currently braking
+        WaitingForBackwards = 2, ///< Holding reverse but waiting on a 15 frame delay
+        Backwards = 3,           ///< The kart is reversing
+    };
+
+    /// @brief Properties for a jump pad
+    struct JumpPadProperties {
+        f32 minSpeed; ///< The minimum travel speed of the kart when hitting the jump pad
+        f32 maxSpeed; ///< The maximum travel speed of the kart when hitting the jump pad
+        f32 velY;     ///< The vertical velocity applied to the kart by the jump pad
+    };
+
+    /// @brief Houses parameters that vary between the drift type (inward bike, outward bike, kart)
+    struct DriftingParameters {
+        f32 hopVelY;             ///< The initial upward velocity applied when starting a drift hop
+        f32 stabilizationFactor; ///< Overrides the kart's rotation stabilization factor mid-hop
+        f32 _8;                  ///< Unused in Kinoko
+        f32 boostRotFactor;      ///< Scalar applied to @ref m_standStillBoostRot
+    };
+
+    /// @brief Houses parameters for the currently active cannon
+    struct CannonParameter {
+        f32 speed;          ///< Speed that the kart travels while in the cannon
+        f32 height;         ///< Peak arc height of the cannon path to create a parabolic path
+        f32 decelThreshold; ///< Distance from end of cannon at which deceleration begins
+        f32 endSpeed; ///< Target speed the kart will decelerate towards near the end of the cannon
+    };
+
     KartMove();
     ~KartMove() override;
 
@@ -291,6 +336,13 @@ public:
         return m_padType;
     }
 
+    /// @brief Gets the type of jump pad or ramp the kart is interacting with
+    /// @return Const ref to the type of jump pad or ramp the kart is interacting with, @ref
+    /// m_padType
+    [[nodiscard]] const PadType &padType() const {
+        return m_padType;
+    }
+
     /// @brief Gets the @ref KartJump subsystem
     /// @return Ref to the @ref KartJump subsystem instance, @ref m_jump
     [[nodiscard]] KartJump *jump() {
@@ -333,56 +385,342 @@ public:
         return m_burnout;
     }
 
+    /// @brief Gets the @ref KartBurnout subsystem
+    /// @return Const ref to the @ref KartBurnout subsystem instance, @ref m_burnout
+    [[nodiscard]] const KartBurnout &burnout() const {
+        return m_burnout;
+    }
+
+    /// @brief Gets the base speed for the current character/vehicle stats
+    /// @return The base speed for the current character/vehicle stats, @ref m_baseSpeed
+    [[nodiscard]] f32 baseSpeed() const {
+        return m_baseSpeed;
+    }
+
+    /// @brief Gets the kart's speed on the last frame
+    /// @return The kart's speed on the last frame, @ref m_lastSpeed
+    [[nodiscard]] f32 lastSpeed() const {
+        return m_lastSpeed;
+    }
+
+    /// @brief Gets the multiplier that decays speed after 5 frames of airtime
+    /// @return The multiplier that decays speed after 5 frames of airtime, @ref
+    /// m_speedDragMultiplier
+    [[nodiscard]] f32 speedDragMultiplier() const {
+        return m_speedDragMultiplier;
+    }
+
+    /// @brief Gets the facing direction that is snapped on landing
+    /// @return The facing direction that is snapped on landing, @ref m_landingDir
+    [[nodiscard]] const EGG::Vector3f &landingDir() const {
+        return m_landingDir;
+    }
+
+    /// @brief Gets the vector that eases @ref m_dir toward the target forward direction
+    /// @return The vector that eases @ref m_dir toward the target forward direction, @ref m_dirDiff
+    [[nodiscard]] const EGG::Vector3f &dirDiff() const {
+        return m_dirDiff;
+    }
+
+    /// @brief Gets whether @ref m_landingDir was set this frame
+    /// @return Whether @ref m_landingDir was set this frame, @ref m_hasLandingDir
+    [[nodiscard]] bool hasLandingDir() const {
+        return m_hasLandingDir;
+    }
+
+    /// @brief Gets the facing angle of an outward-drifting vehicle
+    /// @return The facing angle of an outward-drifting vehicle, @ref m_outsideDriftAngle
+    [[nodiscard]] f32 outsideDriftAngle() const {
+        return m_outsideDriftAngle;
+    }
+
+    /// @brief Gets the angle correction that decays after landing
+    /// @return The angle correction that decays after landing, @ref m_landingAngle
+    [[nodiscard]] f32 landingAngle() const {
+        return m_landingAngle;
+    }
+
+    /// @brief Gets the prior frame's outward-drifting facing direction
+    /// @return The prior frame's outward-drifting facing direction, @ref m_outsideDriftLastDir
+    [[nodiscard]] const EGG::Vector3f &outsideDriftLastDir() const {
+        return m_outsideDriftLastDir;
+    }
+
+    /// @brief Gets the minimum speed multiplier of all wheel floor collisions
+    /// @return The minimum speed multiplier of all wheel floor collisions, @ref
+    /// m_kclWheelSpeedFactor
+    [[nodiscard]] f32 kclWheelSpeedFactor() const {
+        return m_kclWheelSpeedFactor;
+    }
+
+    /// @brief Gets the minimum rotation multiplier of all wheel floor collisions
+    /// @return The minimum rotation multiplier of all wheel floor collisions, @ref
+    /// m_kclWheelRotFactor
+    [[nodiscard]] f32 kclWheelRotFactor() const {
+        return m_kclWheelRotFactor;
+    }
+
+    /// @brief Gets the timer that prevents subsequent hops until reset
+    /// @return The timer that prevents subsequent hops until reset, @ref m_hopFrame
+    [[nodiscard]] s32 hopFrame() const {
+        return m_hopFrame;
+    }
+
+    /// @brief Gets the up vector when the drift hop began
+    /// @return The up vector when the drift hop began, @ref m_hopUp
+    [[nodiscard]] const EGG::Vector3f &hopUp() const {
+        return m_hopUp;
+    }
+
+    /// @brief Gets the direction vector when the drift hop began
+    /// @return The direction vector when the drift hop began, @ref m_hopDir
+    [[nodiscard]] const EGG::Vector3f &hopDir() const {
+        return m_hopDir;
+    }
+
+    /// @brief Gets the pitch velocity based on up/down stick inputs
+    /// @return The pitch velocity based on up/down stick inputs, @ref m_divingRot
+    [[nodiscard]] f32 divingRot() const {
+        return m_divingRot;
+    }
+
+    /// @brief Gets the pitch velocity during stand-still boost charging
+    /// @return The pitch velocity during stand-still boost charging, @ref m_standStillBoostRot
+    [[nodiscard]] f32 standStillBoostRot() const {
+        return m_standStillBoostRot;
+    }
+
+    /// @brief Gets the current super mini-turbo charge of the kart
+    /// @return The current super mini-turbo charge of the kart, @ref m_smtCharge
+    [[nodiscard]] u16 smtCharge() const {
+        return m_smtCharge;
+    }
+
+    /// @brief Gets the bonus added to angular velocity when outside drifting
+    /// @return The bonus added to angular velocity when outside drifting, @ref m_outsideDriftBonus
+    [[nodiscard]] f32 outsideDriftBonus() const {
+        return m_outsideDriftBonus;
+    }
+
+    /// @brief Gets the @ref KartBoost subsystem
+    /// @return Const ref to the @ref KartBoost subsystem instance, @ref m_boost
+    [[nodiscard]] const KartBoost &boost() const {
+        return m_boost;
+    }
+
+    /// @brief Gets the number of frames in the current zipper boost
+    /// @return The number of frames in the current zipper boost, @ref m_zipperBoostTimer
+    [[nodiscard]] s16 zipperBoostTimer() const {
+        return m_zipperBoostTimer;
+    }
+
+    /// @brief Gets the total duration of the active zipper boost
+    /// @return The total duration of the active zipper boost, @ref m_zipperBoostDuration
+    [[nodiscard]] s16 zipperBoostDuration() const {
+        return m_zipperBoostDuration;
+    }
+
+    /// @brief Gets the number of frames until the kart is affected by offroad again
+    /// @return The number of frames until the kart is affected by offroad again, @ref
+    /// m_offroadInvincibilityTimer
+    [[nodiscard]] s16 offroadInvincibilityTimer() const {
+        return m_offroadInvincibilityTimer;
+    }
+
+    /// @brief Gets the number of frames spent charging a stand-still mini-turbo
+    /// @return The number of frames spent charging a stand-still mini-turbo, @ref m_ssmtCharge
+    [[nodiscard]] s16 ssmtCharge() const {
+        return m_ssmtCharge;
+    }
+
+    /// @brief Gets the timer that prevents a stand-still mini-turbo reset if the accelerate input
+    /// drops for 1 frame
+    /// @return The timer that prevents a stand-still mini-turbo reset if the accelerate input drops
+    /// for 1 frame, @ref m_ssmtLeewayTimer
+    [[nodiscard]] s16 ssmtLeewayTimer() const {
+        return m_ssmtLeewayTimer;
+    }
+
+    /// @brief Gets the counter that tracks the delay before starting to reverse
+    /// @return The counter that tracks the delay before starting to reverse, @ref
+    /// m_ssmtDisableAccelTimer
+    [[nodiscard]] s16 ssmtDisableAccelTimer() const {
+        return m_ssmtDisableAccelTimer;
+    }
+
+    /// @brief Gets the "true" turn magnitude
+    /// @return The "true" turn magnitude, @ref m_realTurn
+    [[nodiscard]] f32 realTurn() const {
+        return m_realTurn;
+    }
+
+    /// @brief Gets the magnitude and direction of the stick input, based on the kart's stats
+    /// @return The magnitude and direction of the stick input, based on the kart's stats, @ref
+    /// m_weightedTurn
+    [[nodiscard]] f32 weightedTurn() const {
+        return m_weightedTurn;
+    }
+
+    /// @brief Gets the speed modifier while shocked
+    /// @return The speed modifier while shocked, @ref m_shockSpeedMultiplier
+    [[nodiscard]] f32 shockSpeedMultiplier() const {
+        return m_shockSpeedMultiplier;
+    }
+
+    /// @brief Gets the number of frames until the mushroom boost runs out
+    /// @return The number of frames until the mushroom boost runs out, @ref m_mushroomBoostTimer
+    [[nodiscard]] u16 mushroomBoostTimer() const {
+        return m_mushroomBoostTimer;
+    }
+
+    /// @brief Gets the number of frames remaining in the shocked state
+    /// @return The number of frames remaining in the shocked state, @ref m_shockTimer
+    [[nodiscard]] u16 shockTimer() const {
+        return m_shockTimer;
+    }
+
+    /// @brief Gets the number of frames remaining in the crushed state
+    /// @return The number of frames remaining in the crushed state, @ref m_crushTimer
+    [[nodiscard]] u16 crushTimer() const {
+        return m_crushTimer;
+    }
+
+    /// @brief Gets the number of frames of airtime not pertaining to zippers
+    /// @return The number of frames of airtime not pertaining to zippers, @ref m_nonZipperAirtime
+    [[nodiscard]] u32 nonZipperAirtime() const {
+        return m_nonZipperAirtime;
+    }
+
+    /// @brief Gets the minimum kart travel speed for the current jump pad
+    /// @return The minimum kart travel speed for the current jump pad, @ref m_jumpPadMinSpeed
+    [[nodiscard]] f32 jumpPadMinSpeed() const {
+        return m_jumpPadMinSpeed;
+    }
+
+    /// @brief Gets the maximum kart travel speed for the current jump pad
+    /// @return The maximum kart travel speed for the current jump pad, @ref m_jumpPadMaxSpeed
+    [[nodiscard]] f32 jumpPadMaxSpeed() const {
+        return m_jumpPadMaxSpeed;
+    }
+
+    /// @brief Gets the speed multiplier when activating the current jump pad
+    /// @return The speed multiplier when activating the current jump pad, @ref
+    /// m_jumpPadBoostMultiplier
+    [[nodiscard]] f32 jumpPadBoostMultiplier() const {
+        return m_jumpPadBoostMultiplier;
+    }
+
+    /// @brief Gets the speed limit when activating the current jump pad
+    /// @return The speed limit when activating the current jump pad, @ref m_jumpPadSoftSpeedLimit
+    [[nodiscard]] f32 jumpPadSoftSpeedLimit() const {
+        return m_jumpPadSoftSpeedLimit;
+    }
+
+    /// @brief Gets the number of frames remaining in the active ramp boost
+    /// @return The number of frames remaining in the active ramp boost, @ref m_rampBoostTimer
+    [[nodiscard]] u16 rampBoostTimer() const {
+        return m_rampBoostTimer;
+    }
+
+    /// @brief Gets the lean angle during automatic transmission drifts
+    /// @return The lean angle during automatic transmission drifts, @ref m_autoDriftAngle
+    [[nodiscard]] f32 autoDriftAngle() const {
+        return m_autoDriftAngle;
+    }
+
+    /// @brief Gets the number of frames a drift-worthy stick input has been held
+    /// @return The number of frames a drift-worthy stick input has been held, @ref
+    /// m_autoDriftStartFrameCounter
+    [[nodiscard]] s16 autoDriftStartFrameCounter() const {
+        return m_autoDriftStartFrameCounter;
+    }
+
+    /// @brief Gets the length from the kart's cannon entry to the cannon exit
+    /// @return The length from the kart's cannon entry to the cannon exit, @ref m_cannonLength
+    [[nodiscard]] f32 cannonLength() const {
+        return m_cannonLength;
+    }
+
+    /// @brief Gets the position of the kart upon entering a cannon
+    /// @return The position of the kart upon entering a cannon, @ref m_cannonEntryPos
+    [[nodiscard]] const EGG::Vector3f &cannonEntryPos() const {
+        return m_cannonEntryPos;
+    }
+
+    /// @brief Gets the direction of the kart while in the cannon
+    /// @return The direction of the kart while in the cannon, @ref m_cannonDir
+    [[nodiscard]] const EGG::Vector3f &cannonDir() const {
+        return m_cannonDir;
+    }
+
+    /// @brief Gets the upward unit vector orthogonal to the cannon direction
+    /// @return The upward unit vector orthogonal to the cannon direction, @ref m_cannonOrthog
+    [[nodiscard]] const EGG::Vector3f &cannonOrthog() const {
+        return m_cannonOrthog;
+    }
+
+    /// @brief Gets the distance traveled so far in the cannon
+    /// @return The distance traveled so far in the cannon, @ref m_cannonProgress
+    [[nodiscard]] const EGG::Vector3f &cannonProgress() const {
+        return m_cannonProgress;
+    }
+
+    /// @brief Gets the current relative velocity due to a hop
+    /// @return The current relative velocity due to a hop, @ref m_hopVelY
+    [[nodiscard]] f32 hopVelY() const {
+        return m_hopVelY;
+    }
+
+    /// @brief Gets the number of frames since a respawn snapped the kart's position
+    /// @return The number of frames since a respawn snapped the kart's position, @ref
+    /// m_timeInRespawn
+    [[nodiscard]] s16 timeInRespawn() const {
+        return m_timeInRespawn;
+    }
+
+    /// @brief Gets the remaining duration of the respawn boost leniency timer before landing
+    /// @return The remaining duration of the respawn boost leniency timer before landing, @ref
+    /// m_respawnPreLandTimer
+    [[nodiscard]] s16 respawnPreLandTimer() const {
+        return m_respawnPreLandTimer;
+    }
+
+    /// @brief Gets the cooldown after a @ref Reaction::SmallBump collision
+    /// @return The cooldown after a @ref Reaction::SmallBump collision, @ref m_bumpTimer
+    [[nodiscard]] s16 bumpTimer() const {
+        return m_bumpTimer;
+    }
+
+    /// @brief Gets the current state of the kart's driving direction
+    /// @return The current state of the kart's driving direction, @ref m_drivingDirection
+    [[nodiscard]] DrivingDirection drivingDirection() const {
+        return m_drivingDirection;
+    }
+
+    /// @brief Gets the counter that tracks the 15 frame delay before reversing
+    /// @return The counter that tracks the 15 frame delay before reversing, @ref
+    /// m_backwardsAllowCounter
+    [[nodiscard]] s16 backwardsAllowCounter() const {
+        return m_backwardsAllowCounter;
+    }
+
+    /// @brief Gets the bitfield of movement-related kart flags
+    /// @return The bitfield of movement-related kart flags, @ref m_flags
+    [[nodiscard]] const Flags &flags() const {
+        return m_flags;
+    }
+
+    /// @brief Gets the raw stick magnitude and direction
+    /// @return The raw stick magnitude and direction, @ref m_rawTurn
+    [[nodiscard]] f32 rawTurn() const {
+        return m_rawTurn;
+    }
+
     /// @endGetters
 
     [[nodiscard]] static f32 CalcSlerpRate(f32 scale, const EGG::Quatf &from, const EGG::Quatf &to);
 
 protected:
-    /// @brief Flags used to track various states and conditions of the kart
-    enum class eFlags {
-        Respawned = 0,        ///< Set when Lakitu lets go of the player, cleared when landing
-        DriftReset = 1,       ///< Set when a manual drift has been cancelled
-        SsmtCharged = 2,      ///< Set after holding a stand-still mini-turbo for 75 frames
-        LaunchBoost = 4,      ///< Set if the kart is in a zipper or ramp boost
-        SsmtLeeway = 5,       ///< If set, activates SSMT when not pressing A or B
-        TrickableSurface = 6, ///< Set when driving on a trickable surface
-        WallBounce = 8,       ///< Set when our speed loss from wall collision is > 30.0f
-    };
-
-    /// @brief Bitfield representing the various flags defined in @ref eFlags
-    typedef EGG::TBitFlag<u16, eFlags> Flags;
-
-    /// @brief The direction the player is currently driving in
-    enum class DrivingDirection {
-        Forwards = 0,            ///< The kart is driving forwards
-        Braking = 1,             ///< The kart is currently braking
-        WaitingForBackwards = 2, ///< Holding reverse but waiting on a 15 frame delay
-        Backwards = 3,           ///< The kart is reversing
-    };
-
-    /// @brief Properties for a jump pad
-    struct JumpPadProperties {
-        f32 minSpeed; ///< The minimum travel speed of the kart when hitting the jump pad
-        f32 maxSpeed; ///< The maximum travel speed of the kart when hitting the jump pad
-        f32 velY;     ///< The vertical velocity applied to the kart by the jump pad
-    };
-
-    /// @brief Houses parameters that vary between the drift type (inward bike, outward bike, kart)
-    struct DriftingParameters {
-        f32 hopVelY;             ///< The initial upward velocity applied when starting a drift hop
-        f32 stabilizationFactor; ///< Overrides the kart's rotation stabilization factor mid-hop
-        f32 _8;                  ///< Unused in Kinoko
-        f32 boostRotFactor;      ///< Scalar applied to @ref m_standStillBoostRot
-    };
-
-    /// @brief Houses parameters for the currently active cannon
-    struct CannonParameter {
-        f32 speed;          ///< Speed that the kart travels while in the cannon
-        f32 height;         ///< Peak arc height of the cannon path to create a parabolic path
-        f32 decelThreshold; ///< Distance from end of cannon at which deceleration begins
-        f32 endSpeed; ///< Target speed the kart will decelerate towards near the end of the cannon
-    };
-
     virtual void reset(bool preserveScale, bool preserveFloorCount);
 
     void calcDive();
@@ -608,6 +946,61 @@ public:
     [[nodiscard]] f32 leanRot() const override;
 
     void cancelWheelie();
+    [[nodiscard]] bool canWheelie() const;
+
+    /// @beginGetters
+
+    /// @brief Gets the maximum leaning rotation
+    /// @return The maximum leaning rotation, @ref m_leanRotCap
+    [[nodiscard]] f32 leanRotCap() const {
+        return m_leanRotCap;
+    }
+
+    /// @brief Gets the incrementor for leaning rotation
+    /// @return The incrementor for leaning rotation, @ref m_leanRotInc
+    [[nodiscard]] f32 leanRotInc() const {
+        return m_leanRotInc;
+    }
+
+    /// @brief Gets the X-axis rotation from wheeling
+    /// @return The X-axis rotation from wheeling, @ref m_wheelieRot
+    [[nodiscard]] f32 wheelieRot() const {
+        return m_wheelieRot;
+    }
+
+    /// @brief Gets the maximum wheelie rotation
+    /// @return The maximum wheelie rotation, @ref m_maxWheelieRot
+    [[nodiscard]] f32 maxWheelieRot() const {
+        return m_maxWheelieRot;
+    }
+
+    /// @brief Gets the duration of the current wheelie
+    /// @return The duration of the current wheelie, @ref m_wheelieFrames
+    [[nodiscard]] u32 wheelieFrames() const {
+        return m_wheelieFrames;
+    }
+
+    /// @brief Gets the number of frames before another wheelie can start
+    /// @return The number of frames before another wheelie can start, @ref m_wheelieCooldown
+    [[nodiscard]] s16 wheelieCooldown() const {
+        return m_wheelieCooldown;
+    }
+
+    /// @brief Gets the wheelie rotation decrementor, used after a wheelie has ended
+    /// @return The wheelie rotation decrementor, used after a wheelie has ended, @ref
+    /// m_wheelieRotDec
+    [[nodiscard]] f32 wheelieRotDec() const {
+        return m_wheelieRotDec;
+    }
+
+    /// @brief Gets the timer that cancels wheelies after 15 frames with automatic transmission
+    /// @return The timer that cancels wheelies after 15 frames with automatic transmission, @ref
+    /// m_autoHardStickXFrames
+    [[nodiscard]] s16 autoHardStickXFrames() const {
+        return m_autoHardStickXFrames;
+    }
+
+    /// @endGetters
 
 private:
     void calcVehicleRotation(f32 turn) override;
@@ -621,7 +1014,6 @@ private:
     void startWheelie();
     void calcWheelieInput();
 
-    [[nodiscard]] bool canWheelie() const;
     [[nodiscard]] f32 wheelieRotFactor() const;
 
     f32 m_leanRot;         ///< Z-axis rotation of the bike from leaning
