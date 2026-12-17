@@ -51,6 +51,12 @@ public:
         return m_start + m_size - 1;
     }
 
+    /// @brief Gets the number of checkpoints in this checkpath
+    /// @return The number of checkpoints in this checkpath, @ref m_size
+    [[nodiscard]] u8 size() const {
+        return m_size;
+    }
+
     /// @brief Gets the indices of the next connected checkpaths
     /// @return The indices of the next connected checkpaths, @ref m_next
     [[nodiscard]] const std::array<u8, MAX_NEIGHBORS> &next() const {

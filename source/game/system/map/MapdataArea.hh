@@ -75,6 +75,36 @@ public:
         return m_index;
     }
 
+    /// @brief Gets the position of the area
+    /// @return The position of the area, @ref m_position
+    [[nodiscard]] const EGG::Vector3f &position() const {
+        return m_position;
+    }
+
+    /// @brief Gets the rotation of the area
+    /// @return The rotation of the area in degrees, @ref m_rotation
+    [[nodiscard]] const EGG::Vector3f &rotation() const {
+        return m_rotation;
+    }
+
+    /// @brief Gets the scale of the area
+    /// @return The scale of the area, @ref m_scale
+    [[nodiscard]] const EGG::Vector3f &scale() const {
+        return m_scale;
+    }
+
+    /// @brief Gets the index of the route associated with the area
+    /// @return The index of the @ref MapdataPointInfo, or -1 if there is no route, @ref m_railId
+    [[nodiscard]] s8 railId() const {
+        return m_railId;
+    }
+
+    /// @brief Gets the dimensions of the area
+    /// @return The half-width (X), height (Y), and half-depth (Z) of the area, @ref m_dimensions
+    [[nodiscard]] const EGG::Vector3f &dimensions() const {
+        return m_dimensions;
+    }
+
     /// @endGetters
 
 protected:

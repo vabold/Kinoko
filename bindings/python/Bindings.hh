@@ -130,6 +130,16 @@ nb::typed<nb::set, E> FlagSet(const Bits &bits) {
     return flags;
 }
 
+/// @brief Helper function that throws `IndexError` if an index is out of range
+/// @param idx The index to check
+/// @param count The number of valid indices
+/// @details Kinoko returns `nullptr` or asserts on a bad index, so the bindings check it first
+inline void CheckIdx(size_t idx, size_t count) {
+    if (idx >= count) {
+        throw std::out_of_range("Index out of range");
+    }
+}
+
 /// @brief Throws `IndexError` if there is no player with this index
 /// @param idx The index to check
 /// @details Defined in @ref game/system.cc
@@ -150,6 +160,11 @@ void BindCommon(nb::module_ &kinoko);
 /// @param system The `system` module
 /// @details Defined in @ref game/system.cc
 void BindSystem(nb::module_ &system);
+
+/// @brief Creates the bindings for the map family of classes in the @ref System namespace
+/// @param system The `system` module
+/// @details Defined in @ref game/system/map.cc
+void BindSystemMap(nb::module_ &system);
 
 /// @brief Creates the bindings for the @ref Kart namespace
 /// @param kart The `kart` module

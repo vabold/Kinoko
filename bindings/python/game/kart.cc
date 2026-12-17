@@ -380,9 +380,7 @@ void BindHitbox(nb::module_ &kart) {
 
 void BindCollisionGroup(nb::module_ &kart) {
     auto GroupHitbox = [](const CollisionGroup &self, u16 idx) {
-        if (idx >= self.hitboxCount()) {
-            throw std::out_of_range("Hitbox index out of range (see hitbox_count)");
-        }
+        CheckIdx(idx, self.hitboxCount());
         return &self.hitbox(idx);
     };
 
@@ -732,9 +730,7 @@ void BindKartDynamics(nb::module_ &kart) {
 
 void BindKartObjectProxy(nb::module_ &kart) {
     static constexpr auto CheckTireIdx = [](const KartObjectProxy &kart, u16 idx) {
-        if (idx >= kart.tireCount()) {
-            throw std::out_of_range("Tire index out of range");
-        }
+        CheckIdx(idx, kart.tireCount());
     };
 
     auto WheelPos = [](const KartObjectProxy &self, u16 idx) {

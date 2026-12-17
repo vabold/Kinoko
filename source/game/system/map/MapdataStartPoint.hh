@@ -24,6 +24,22 @@ public:
     void findKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &rot, u8 placement,
             u8 playerCount) const;
 
+    /// @beginGetters
+
+    /// @brief Gets the position of the starting point
+    /// @return The position of the starting point, @ref m_position
+    [[nodiscard]] const EGG::Vector3f &position() const {
+        return m_position;
+    }
+
+    /// @brief Gets the rotation of the starting point
+    /// @return The rotation of the starting point, @ref m_rotation
+    [[nodiscard]] const EGG::Vector3f &rotation() const {
+        return m_rotation;
+    }
+
+    /// @endGetters
+
 private:
     [[maybe_unused]] const SData *const m_rawData; ///< Pointer to the raw starting point data
     EGG::Vector3f m_position;                      ///< Position of the starting point

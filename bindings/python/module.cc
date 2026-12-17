@@ -18,6 +18,7 @@ NB_MODULE(_kinoko, m) {
     // is converted when its function is bound, so its type must be registered first too
     Kinoko::Bindings::BindCommon(m);
     Kinoko::Bindings::BindSystem(system);
+    Kinoko::Bindings::BindSystemMap(system);
     Kinoko::Bindings::BindKart(kart);
     Kinoko::Bindings::BindItem(item);
     Kinoko::Bindings::BindHost(m, host);
