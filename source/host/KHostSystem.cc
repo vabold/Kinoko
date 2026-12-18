@@ -162,9 +162,12 @@ Host::Context KHostSystem::saveState() const {
 /// @param state The state to load
 /// @details This overwrites the current state of the game. The settings set by @ref configure()
 /// are not restored, so @ref config() may not match the loaded race, and the next @ref reset() uses
-/// the current settings.
+/// the current settings. The state may have been saved by a different @ref KHostSystem instance.
 void KHostSystem::loadState(const Host::Context &state) {
     Host::Context::SetActiveContext(state);
+
+    // The state may come from another KHostSystem, whose init callback would use that one's config
+    System::RaceConfig::RegisterInitCallback(OnInit, &m_config);
 }
 
 /// @brief Creates the singleton instance of the @ref KHostSystem
