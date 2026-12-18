@@ -150,6 +150,83 @@ jobs:
         env:
           PYTHONPATH: build/python
 
+  bindings-windows:
+    name: Build Python bindings (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout (Push)
+        if: github.event_name == 'push'
+        uses: actions/checkout@v5
+      - name: Checkout (Pull Request)
+        if: github.event_name == 'pull_request_target'
+        uses: actions/checkout@v5
+        with:
+          allow-unsafe-pr-checkout: true
+          ref: "refs/pull/${{ github.event.number }}/merge"
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-python
+            mingw-w64-x86_64-mypy
+      - name: Configure CMake
+        run: cmake -B build/python -G Ninja -DKINOKO_BUILD_PYTHON=ON -DPython_EXECUTABLE="$(cygpath -m "$(which python)")"
+      - name: Compile
+        run: cmake --build build/python
+      - name: Type-check the package and example
+        working-directory: build/python
+        run: python -m mypy --strict kinoko ../../bindings/python/examples/play_ghost.py
+      # The GCC runtime is linked statically, so the module must not need MSYS2's runtime DLLs
+      - name: Check the module's DLLs
+        run: |
+          objdump -p build/python/kinoko/_kinoko*.pyd | grep 'DLL Name'
+          ! objdump -p build/python/kinoko/_kinoko*.pyd | grep -E 'libstdc\+\+|libgcc_s|libwinpthread'
+      - name: Upload artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: Kinoko Python (Windows)
+          path: |
+            build/python/kinoko
+            bindings/python/examples/play_ghost.py
+            samples/rmc3-rta-1-17-843.rkg
+  bindings-verify-windows:
+    name: Verify Python bindings (Windows)
+    runs-on: windows-latest
+    needs: bindings-windows
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: >-
+            mingw-w64-x86_64-python
+            curl
+            tar
+      - name: Download artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: Kinoko Python (Windows)
+      - name: Download dependencies
+        run: curl -L -o Runtime.tar.gz "${{ secrets.RUNTIME_DEPENDENCIES }}"
+      - name: Extract dependencies
+        run: mkdir -p out && tar -xzf Runtime.tar.gz -C out
+      - name: Replay a ghost
+        run: python bindings/python/examples/play_ghost.py samples/rmc3-rta-1-17-843.rkg --root out
+        env:
+          PYTHONPATH: build/python
+
   website:
     name: Generate website assets
     runs-on: ubuntu-latest
