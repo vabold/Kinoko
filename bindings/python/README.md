@@ -1,6 +1,6 @@
 # Python Bindings
 
-The `kinoko` Python package allows a user to use Kinoko from Python. For now, it exposes Kinoko's courses, characters, vehicles and weight classes. It's built from source with GCC on every platform.
+The `kinoko` Python package allows a user to run Kinoko from Python. You can do things such as start a race, feed controller inputs frame by frame, and read the race's state (race timer, lap progress, controller inputs, etc.). It's built from source with GCC on every platform.
 
 ## Requirements
 
@@ -8,6 +8,7 @@ The `kinoko` Python package allows a user to use Kinoko from Python. For now, it
 - ninja 1.3
 - CMake 3.15 or newer, and Ninja
 - Python 3.10 or newer, with its development headers
+- The game files Kinoko needs (see [Extracting Files](../../README.md#extracting-files))
 
 ### Linux
 
@@ -56,9 +57,23 @@ export PYTHONPATH=$PWD/build/python
 
 ## Usage
 
+You can begin running Kinoko via the module with the following snippet:
+
 ```python
 import kinoko
 
-print(kinoko.Course.SNES_Mario_Circuit_3.value)       # 24
-print(kinoko.Character.Funky_Kong in kinoko.Character) # True
+kinoko.host.init()
+system = kinoko.KHostSystem.create_instance()
 ```
+
+`host.init()` must be called in order to allocate the game's memory space and to make sure that denormalized floats behave how they would in-game.
+
+[examples/play_ghost.py](examples/play_ghost.py) replays a ghost file and checks that the race times match:
+
+```bash
+python bindings/python/examples/play_ghost.py --root out samples/bc-ng-rta-2-20-001.rkg
+```
+
+`--root` is the directory containing the extracted `Race` folder from the game's files.
+
+Game objects (singletons and everything their getters return) are only valid until `KHostSystem.reset()`, `KHostSystem.destroy_instance()` or `load_state()`, at which point they must be fetched again.
