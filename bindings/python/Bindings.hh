@@ -26,34 +26,44 @@ namespace nb = nanobind;
 /// @param T The C++ class type
 /// @param name The name for the property
 /// @param getter The name of the C++ class's getter function
-#define KINOKO_PROP(T, name, getter) def_prop_ro(name, [](const T &self) { return self.getter(); })
+/// @param ... An optional docstring for the property
+#define KINOKO_PROP(T, name, getter, ...) \
+    def_prop_ro(name, [](const T &self) { return self.getter(); } __VA_OPT__(, ) __VA_ARGS__)
 
 /// @brief Binds a getter that returns a pointer into game memory as a read-only property
 /// @param T The C++ class type
 /// @param name The name for the property
 /// @param getter The name of the C++ class's getter function
+/// @param ... An optional docstring for the property
 /// @warning The lifecycle of the pointed-to memory is not managed by Python, so users need to
 /// re-fetch pointers if the race is restarted.
-#define KINOKO_PTR_PROP(T, name, getter) \
-    def_prop_ro(name, [](const T &self) { return self.getter(); }, nb::rv_policy::reference)
+#define KINOKO_PTR_PROP(T, name, getter, ...) \
+    def_prop_ro( \
+            name, [](const T &self) { return self.getter(); }, \
+            nb::rv_policy::reference __VA_OPT__(, ) __VA_ARGS__)
 
 /// @brief Binds a getter that returns a reference into game memory as a read-only property
 /// @param T The C++ class type
 /// @param name The name for the property
 /// @param getter The name of the C++ class's getter function
+/// @param ... An optional docstring for the property
 /// @warning The lifecycle of the reference is not managed by Python, so users need to re-fetch
 /// references if the race is restarted.
-#define KINOKO_REF_PROP(T, name, getter) \
-    def_prop_ro(name, [](const T &self) { return &self.getter(); }, nb::rv_policy::reference)
+#define KINOKO_REF_PROP(T, name, getter, ...) \
+    def_prop_ro( \
+            name, [](const T &self) { return &self.getter(); }, \
+            nb::rv_policy::reference __VA_OPT__(, ) __VA_ARGS__)
 
 /// @brief Binds a bitfield getter as a read-only property that returns the set of flags that are on
 /// @param T The C++ class type
 /// @param name The name for the property
 /// @param getter The name of the C++ class's bitfield getter function
 /// @param E The bitfield's flag enum, which must already be bound with `nb::enum_`
+/// @param ... An optional docstring for the property
 /// @see FlagSet
-#define KINOKO_FLAGS_PROP(T, name, getter, E) \
-    def_prop_ro(name, [](const T &self) { return FlagSet<E>(self.getter()); })
+#define KINOKO_FLAGS_PROP(T, name, getter, E, ...) \
+    def_prop_ro(name, \
+            [](const T &self) { return FlagSet<E>(self.getter()); } __VA_OPT__(, ) __VA_ARGS__)
 
 /// @brief Binds a base class `T` to `scope` under the same name it has in C++
 /// @param scope The module or class to bind into
