@@ -55,6 +55,64 @@ namespace nb = nanobind;
 #define KINOKO_FLAGS_PROP(T, name, getter, E) \
     def_prop_ro(name, [](const T &self) { return FlagSet<E>(self.getter()); })
 
+/// @brief Binds a base class `T` to `scope` under the same name it has in C++
+/// @param scope The module or class to bind into
+/// @param T The class to bind, which must be named without a namespace qualifier
+/// @param ... An optional docstring and any other `nb::class_` arguments
+/// @details This is added to prevent typos and ensure that the Python class names always match the
+/// C++ names.
+#define KINOKO_CLASS(scope, T, ...) nb::class_<T>(scope, #T __VA_OPT__(, ) __VA_ARGS__)
+
+/// @brief Binds a class `T` derived from `Base` to `scope` under the same name it has in C++
+/// @param scope The module or class to bind into
+/// @param T The class to bind, which must be named without a namespace qualifier
+/// @param Base The class's base class, which must already be bound
+/// @param ... An optional docstring and any other `nb::class_` arguments
+/// @details This is added to prevent typos and ensure that the Python class names always match the
+/// C++ names.
+#define KINOKO_SUBCLASS(scope, T, Base, ...) \
+    nb::class_<T, Base>(scope, #T __VA_OPT__(, ) __VA_ARGS__)
+
+/// @brief Binds an enum `E` to `scope` under the same name it has in C++
+/// @param scope The module or class to bind into
+/// @param E The enum to bind, which must be named without a namespace qualifier
+/// @param ... An optional docstring and any other `nb::enum_` arguments
+/// @details This is added to prevent typos and ensure that the Python enum names always match the
+/// C++ names.
+#define KINOKO_ENUM(scope, E, ...) nb::enum_<E>(scope, #E __VA_OPT__(, ) __VA_ARGS__)
+
+/// @brief Binds an enumerator of `E` under the same name it has in C++
+/// @param E The enumerator's enum type
+/// @param name The enumerator to bind, without the enum qualifier
+/// @param ... An optional docstring for the enumerator
+/// @details This is added to prevent typos and ensure that the Python enumerator names always match
+/// the C++ names. Enumerators named `None` must be bound with `value()` under another name, since
+/// `None` is reserved in Python.
+#define KINOKO_VALUE(E, name, ...) value(#name, E::name __VA_OPT__(, ) __VA_ARGS__)
+
+/// @brief Binds a const method of a singleton class as a static function that calls it on the
+/// singleton's instance
+/// @param T The singleton class
+/// @param name The name for the static function
+/// @param getter The name of the singleton class's const method
+/// @param ... An optional docstring and any other `def_static` arguments, such as `nb::arg`
+/// @see SingletonGetter
+#define KINOKO_STATIC(T, name, getter, ...) \
+    def_static(name, SingletonGetter<&T::getter>() __VA_OPT__(, ) __VA_ARGS__)
+
+/// @brief Binds a const method of a singleton class that returns a pointer or reference into game
+/// memory as a static function that calls it on the singleton's instance
+/// @param T The singleton class
+/// @param name The name for the static function
+/// @param getter The name of the singleton class's const method
+/// @param ... An optional docstring and any other `def_static` arguments, such as `nb::arg`
+/// @warning The lifecycle of the pointed-to memory is not managed by Python, so users need to
+/// re-fetch pointers if the race is restarted.
+/// @see SingletonGetter
+#define KINOKO_STATIC_REF(T, name, getter, ...) \
+    def_static(name, SingletonGetter<&T::getter>(), \
+            nb::rv_policy::reference __VA_OPT__(, ) __VA_ARGS__)
+
 /// @brief Houses the bindings that enable a Python script to interface with Kinoko
 namespace Kinoko::Bindings {
 
