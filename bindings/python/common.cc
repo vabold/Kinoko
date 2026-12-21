@@ -5,7 +5,7 @@
 namespace Kinoko::Bindings {
 
 void BindCommon(nb::module_ &kinoko) {
-    nb::enum_<Course>(kinoko, "Course")
+    nb::enum_<Course>(kinoko, "Course", "Maps a course to its internal ID")
             .value("Mario_Circuit", Course::Mario_Circuit)
             .value("Moo_Moo_Meadows", Course::Moo_Moo_Meadows)
             .value("Mushroom_Gorge", Course::Mushroom_Gorge)
@@ -54,7 +54,7 @@ void BindCommon(nb::module_ &kinoko) {
             .value("Draw_Demo", Course::Draw_Demo)
             .value("Ending_Demo", Course::Ending_Demo);
 
-    nb::enum_<Vehicle>(kinoko, "Vehicle")
+    nb::enum_<Vehicle>(kinoko, "Vehicle", "Maps a vehicle to its internal ID")
             .value("Standard_Kart_S", Vehicle::Standard_Kart_S)
             .value("Standard_Kart_M", Vehicle::Standard_Kart_M)
             .value("Standard_Kart_L", Vehicle::Standard_Kart_L)
@@ -92,7 +92,7 @@ void BindCommon(nb::module_ &kinoko) {
             .value("Dolphin_Dasher", Vehicle::Dolphin_Dasher)
             .value("Phantom", Vehicle::Phantom);
 
-    nb::enum_<Character>(kinoko, "Character")
+    nb::enum_<Character>(kinoko, "Character", "Maps a character to its internal ID")
             .value("Mario", Character::Mario)
             .value("Baby_Peach", Character::Baby_Peach)
             .value("Waluigi", Character::Waluigi)
@@ -142,7 +142,7 @@ void BindCommon(nb::module_ &kinoko) {
             .value("Daisy_Biker_Outfit", Character::Daisy_Biker_Outfit)
             .value("Rosalina_Biker_Outfit", Character::Rosalina_Biker_Outfit);
 
-    nb::enum_<WeightClass>(kinoko, "WeightClass")
+    nb::enum_<WeightClass>(kinoko, "WeightClass", "The character weight classes")
             .value("Invalid", WeightClass::Invalid)
             .value("Light", WeightClass::Light)
             .value("Medium", WeightClass::Medium)
