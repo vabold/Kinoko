@@ -69,6 +69,12 @@ public:
         return m_params[i];
     }
 
+    /// @brief Gets the array of area settings
+    /// @return A const ref to the array of area settings, @ref m_params
+    [[nodiscard]] const std::array<s16, 2> &params() const {
+        return m_params;
+    }
+
     /// @brief Gets the index of the entry in the AREA section of the KMP
     /// @return The index of the entry in the AREA section of the KMP
     [[nodiscard]] s16 index() const {

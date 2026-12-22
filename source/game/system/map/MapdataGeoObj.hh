@@ -66,6 +66,12 @@ public:
         return m_settings[idx];
     }
 
+    /// @brief Gets the object's array of settings
+    /// @return A const ref to the array of settings for the object, @ref m_settings
+    [[nodiscard]] const std::array<s16, 8> &settings() const {
+        return m_settings;
+    }
+
     /// @brief Gets the presence flag of the object
     /// @return The presence flag of the object, @ref m_presenceFlag
     [[nodiscard]] u16 presenceFlag() const {
