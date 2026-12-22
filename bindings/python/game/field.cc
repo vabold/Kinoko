@@ -23,43 +23,43 @@ namespace {
 using namespace Field;
 
 void BindKColType(nb::module_ &field) {
-    nb::enum_<KColType>(field, "KColType")
-            .value("Road", KColType::Road)
-            .value("SlipperyRoad", KColType::SlipperyRoad)
-            .value("WeakOffRoad", KColType::WeakOffRoad)
-            .value("OffRoad", KColType::OffRoad)
-            .value("HeavyOffRoad", KColType::HeavyOffRoad)
-            .value("SlipperyRoad2", KColType::SlipperyRoad2)
-            .value("BoostPad", KColType::BoostPad)
-            .value("BoostRamp", KColType::BoostRamp)
-            .value("JumpPad", KColType::JumpPad)
-            .value("ItemRoad", KColType::ItemRoad)
-            .value("SolidOOB", KColType::SolidOOB)
-            .value("MovingWater", KColType::MovingWater)
-            .value("Wall", KColType::Wall)
-            .value("InvisibleWall", KColType::InvisibleWall)
-            .value("ItemWall", KColType::ItemWall)
-            .value("Wall2", KColType::Wall2)
-            .value("FallBoundary", KColType::FallBoundary)
-            .value("CannonTrigger", KColType::CannonTrigger)
-            .value("ForceRecalculateRoute", KColType::ForceRecalculateRoute)
-            .value("HalfpipeRamp", KColType::HalfpipeRamp)
-            .value("PlayerWall", KColType::PlayerWall)
-            .value("MovingRoad", KColType::MovingRoad)
-            .value("StickyRoad", KColType::StickyRoad)
-            .value("Road2", KColType::Road2)
-            .value("SoundTrigger", KColType::SoundTrigger)
-            .value("WeakWall", KColType::WeakWall)
-            .value("EffectTrigger", KColType::EffectTrigger)
-            .value("ItemStateModifier", KColType::ItemStateModifier)
-            .value("HalfpipeInvisibleWall", KColType::HalfpipeInvisibleWall)
-            .value("RotatingRoad", KColType::RotatingRoad)
-            .value("SpecialWall", KColType::SpecialWall)
-            .value("InvisibleWall2", KColType::InvisibleWall2);
+    KINOKO_ENUM(field, KColType, "KCL attribute types")
+            .KINOKO_VALUE(KColType, Road)
+            .KINOKO_VALUE(KColType, SlipperyRoad)
+            .KINOKO_VALUE(KColType, WeakOffRoad)
+            .KINOKO_VALUE(KColType, OffRoad)
+            .KINOKO_VALUE(KColType, HeavyOffRoad)
+            .KINOKO_VALUE(KColType, SlipperyRoad2)
+            .KINOKO_VALUE(KColType, BoostPad)
+            .KINOKO_VALUE(KColType, BoostRamp)
+            .KINOKO_VALUE(KColType, JumpPad)
+            .KINOKO_VALUE(KColType, ItemRoad)
+            .KINOKO_VALUE(KColType, SolidOOB)
+            .KINOKO_VALUE(KColType, MovingWater)
+            .KINOKO_VALUE(KColType, Wall)
+            .KINOKO_VALUE(KColType, InvisibleWall)
+            .KINOKO_VALUE(KColType, ItemWall)
+            .KINOKO_VALUE(KColType, Wall2)
+            .KINOKO_VALUE(KColType, FallBoundary)
+            .KINOKO_VALUE(KColType, CannonTrigger)
+            .KINOKO_VALUE(KColType, ForceRecalculateRoute)
+            .KINOKO_VALUE(KColType, HalfpipeRamp)
+            .KINOKO_VALUE(KColType, PlayerWall)
+            .KINOKO_VALUE(KColType, MovingRoad)
+            .KINOKO_VALUE(KColType, StickyRoad)
+            .KINOKO_VALUE(KColType, Road2)
+            .KINOKO_VALUE(KColType, SoundTrigger)
+            .KINOKO_VALUE(KColType, WeakWall)
+            .KINOKO_VALUE(KColType, EffectTrigger)
+            .KINOKO_VALUE(KColType, ItemStateModifier)
+            .KINOKO_VALUE(KColType, HalfpipeInvisibleWall)
+            .KINOKO_VALUE(KColType, RotatingRoad)
+            .KINOKO_VALUE(KColType, SpecialWall)
+            .KINOKO_VALUE(KColType, InvisibleWall2);
 }
 
 void BindKColData(nb::module_ &field) {
-    using Geometry = KColData::KCollisionPrismGeometry;
+    using KCollisionPrismGeometry = KColData::KCollisionPrismGeometry;
 
     auto PrismCount = [](const KColData &self) { return self.prismGeometry().size(); };
 
@@ -73,37 +73,45 @@ void BindKColData(nb::module_ &field) {
         return self.prismAttributes()[idx];
     };
 
-    nb::class_<KColData> kcolData(field, "KColData");
+    auto kcolData = KINOKO_CLASS(field, KColData, "The parsed data from a `.kcl` file");
 
-    nb::class_<Geometry>(kcolData, "KCollisionPrismGeometry")
-            .def_ro("vtx", &Geometry::vtx)
-            .def_ro("enrm1", &Geometry::enrm1)
-            .def_ro("enrm2", &Geometry::enrm2)
-            .def_ro("enrm3", &Geometry::enrm3)
-            .def_ro("fnrm", &Geometry::fnrm)
-            .def_ro("height", &Geometry::height);
+    KINOKO_CLASS(kcolData, KCollisionPrismGeometry,
+            "Represents the geometry for a particular KCL prism")
+            .def_ro("vtx", &KCollisionPrismGeometry::vtx, "The first vertex of the prism")
+            .def_ro("enrm1", &KCollisionPrismGeometry::enrm1, "The first edge's normal")
+            .def_ro("enrm2", &KCollisionPrismGeometry::enrm2, "The second edge's normal")
+            .def_ro("enrm3", &KCollisionPrismGeometry::enrm3, "The third edge's normal")
+            .def_ro("fnrm", &KCollisionPrismGeometry::fnrm, "The prism's face normal")
+            .def_ro("height", &KCollisionPrismGeometry::height, "The height of the prism");
 
-    kcolData.KINOKO_PROP(KColData, "bbox", bbox)
-            .def_prop_ro("prism_count", PrismCount)
-            .def("prism_geometry", PrismGeometry, nb::arg("idx"), nb::rv_policy::reference_internal)
-            .def("prism_attribute", PrismAttribute, nb::arg("idx"));
+    kcolData.KINOKO_PROP(KColData, "bbox", bbox, "The bounding box containing all KCL prisms")
+            .def_prop_ro("prism_count", PrismCount, "The number of KCL prisms on the course")
+            .def("prism_geometry", PrismGeometry, nb::arg("idx"), nb::rv_policy::reference_internal,
+                    "The geometry for the KCL prism at index `idx`")
+            .def("prism_attribute", PrismAttribute, nb::arg("idx"),
+                    "The KCL attributes for the prism at index `idx`");
 }
 
 void BindCourseColMgr(nb::module_ &field) {
-    nb::class_<CourseColMgr>(field, "CourseColMgr")
-            .def_static("data", SingletonGetter<&CourseColMgr::data>(), nb::rv_policy::reference);
+    KINOKO_CLASS(field, CourseColMgr, "Manager singleton for course KCL queries")
+            .KINOKO_STATIC_REF(CourseColMgr, "data", data, "The course's parsed KCL data");
 }
 
 void BindRail(nb::module_ &field) {
-    nb::class_<Rail>(field, "Rail")
-            .KINOKO_PROP(Rail, "point_count", pointCount)
-            .KINOKO_PROP(Rail, "is_oscillating", isOscillating)
-            .KINOKO_PROP(Rail, "points", points)
-            .KINOKO_PROP(Rail, "path_length", getPathLength)
-            .KINOKO_PROP(Rail, "path_percentages", getPathPercentages);
+    KINOKO_CLASS(field, Rail,
+            "A series of points in 3D space that define a path that an object travels along")
+            .KINOKO_PROP(Rail, "is_oscillating", isOscillating,
+                    "If `True`, objects move back-and-forth along the rail. If `False` the rail is "
+                    "a loop.")
+            .KINOKO_PROP(Rail, "points", points, "A `list` of the points that define the rail path")
+            .KINOKO_PROP(Rail, "path_length", getPathLength, "The total length of the rail");
 
-    nb::class_<RailLine, Rail>(field, "RailLine");
-    nb::class_<RailSpline, Rail>(field, "RailSpline");
+    KINOKO_SUBCLASS(field, RailLine, Rail, "A rail comprised of straight lines between points");
+    KINOKO_SUBCLASS(field, RailSpline, Rail,
+            "A smoothed rail comprised of cubic bezier curves between points")
+            .KINOKO_PROP(RailSpline, "path_percentages", getPathPercentages,
+                    "A `list` of the fraction of each cubic bezier curve's arc length at its 10 "
+                    "sample points, restarting at 0 for each curve. The last entry is unused.");
 }
 
 void BindRailManager(nb::module_ &field) {
@@ -113,49 +121,103 @@ void BindRailManager(nb::module_ &field) {
         return railMgr.rail(idx);
     };
 
-    nb::class_<RailManager>(field, "RailManager")
-            .def_static("rail", RailAt, nb::arg("idx"), nb::rv_policy::reference);
+    KINOKO_CLASS(field, RailManager,
+            "Singleton that exposes access to the parsed rails on the course")
+            .def_static("rail", RailAt, nb::arg("idx"), nb::rv_policy::reference,
+                    "Gets the rail corresponding to the provided `idx`");
 }
 
 void BindRailInterpolator(nb::module_ &field) {
-    nb::class_<RailInterpolator>(field, "RailInterpolator")
-            .KINOKO_PROP(RailInterpolator, "rail_length", railLength)
-            .KINOKO_REF_PROP(RailInterpolator, "cur_point", curPoint)
-            .KINOKO_REF_PROP(RailInterpolator, "next_point", nextPoint)
-            .KINOKO_PTR_PROP(RailInterpolator, "rail", rail)
-            .KINOKO_PROP(RailInterpolator, "point_count", pointCount)
-            .KINOKO_PROP(RailInterpolator, "speed", speed)
-            .KINOKO_PROP(RailInterpolator, "cur_pos", curPos)
-            .KINOKO_PROP(RailInterpolator, "cur_tangent_dir", curTangentDir)
-            .KINOKO_PROP(RailInterpolator, "curr_speed", currSpeed)
-            .KINOKO_PROP(RailInterpolator, "curr_segment_length", getCurrSegmentLength)
-            .KINOKO_PROP(RailInterpolator, "segment_t", segmentT)
+    KINOKO_CLASS(field, RailInterpolator,
+            "Responsible for interpolating an object's progression along a rail based on its "
+            "current position and speed")
+            .KINOKO_PROP(RailInterpolator, "rail_length", railLength,
+                    "The sum of the length of all rail edges")
+            .KINOKO_REF_PROP(RailInterpolator, "cur_point", curPoint,
+                    "The rail point that the interpolator is currently at or past")
+            .KINOKO_REF_PROP(RailInterpolator, "next_point", nextPoint,
+                    "The rail point that the interpolator is approaching")
+            .KINOKO_PTR_PROP(RailInterpolator, "rail", rail,
+                    "The underlying rail associated with this interpolator instance")
+            .KINOKO_PROP(RailInterpolator, "point_count", pointCount,
+                    "The number of points along the rail")
+            .KINOKO_PROP(RailInterpolator, "speed", speed,
+                    "The default speed of the rail interpolator")
+            .KINOKO_PROP(RailInterpolator, "cur_pos", curPos,
+                    "The current position of the interpolator")
+            .KINOKO_PROP(RailInterpolator, "cur_tangent_dir", curTangentDir,
+                    "The current tangent direction of the interpolator along the rail")
+            .KINOKO_PROP(RailInterpolator, "curr_speed", currSpeed,
+                    "The current speed of the interpolator")
+            .KINOKO_PROP(RailInterpolator, "curr_segment_length", getCurrSegmentLength,
+                    "The length of the current rail segment")
+            .KINOKO_PROP(RailInterpolator, "segment_t", segmentT,
+                    "The normalized position along the current rail edge")
             .KINOKO_PROP(RailInterpolator, "is_movement_direction_forward",
-                    isMovementDirectionForward)
-            .KINOKO_PROP(RailInterpolator, "cur_point_idx", curPointIdx)
-            .KINOKO_PROP(RailInterpolator, "next_point_idx", nextPointIdx);
+                    isMovementDirectionForward,
+                    "`True` if the object is moving forward along the rail, `False` if it is "
+                    "moving backward")
+            .KINOKO_PROP(RailInterpolator, "cur_point_idx", curPointIdx,
+                    "The index of the rail point that the interpolator is at or past")
+            .KINOKO_PROP(RailInterpolator, "next_point_idx", nextPointIdx,
+                    "The index of the rail point that the interpolator is approaching");
 
-    nb::class_<RailLinearInterpolator, RailInterpolator>(field, "RailLinearInterpolator");
-    nb::class_<RailSmoothInterpolator, RailInterpolator>(field, "RailSmoothInterpolator");
+    KINOKO_SUBCLASS(field, RailLinearInterpolator, RailInterpolator,
+            "Interpolates along a rail linearly");
+    KINOKO_SUBCLASS(field, RailSmoothInterpolator, RailInterpolator,
+            "Interpolates along a rail using cubic bezier curves");
 }
 
 void BindObjectCollision(nb::module_ &field) {
-    nb::class_<ObjectCollisionBase>(field, "ObjectCollisionBase")
-            .KINOKO_PROP(ObjectCollisionBase, "velocity", velocity)
-            .KINOKO_PROP(ObjectCollisionBase, "bounding_radius", getBoundingRadius);
+    KINOKO_CLASS(field, ObjectCollisionBase,
+            "Abstract base class for collision representations of in-game objects\n\n"
+            "NOTE: World-space and scaled values, such as `center`, `world_points` and `velocity`, "
+            "are stale until a kart gets close to the object. The game only updates an object's "
+            "collision shape when it checks collision against it.")
+            .KINOKO_PROP(ObjectCollisionBase, "velocity", velocity,
+                    "The current velocity of the associated object")
+            .KINOKO_PROP(ObjectCollisionBase, "bounding_radius", getBoundingRadius,
+                    "The radius of the sphere bounding the collision object");
 
-    nb::class_<ObjectCollisionConvexHull, ObjectCollisionBase>(field, "ObjectCollisionConvexHull")
-            .KINOKO_PROP(ObjectCollisionConvexHull, "world_points", worldPoints);
+    KINOKO_SUBCLASS(field, ObjectCollisionConvexHull, ObjectCollisionBase,
+            "Defines the collision for a convex hull, which is the smallest convex set of points "
+            "that contains a shape")
+            .KINOKO_PROP(ObjectCollisionConvexHull, "world_points", worldPoints,
+                    "The hull's vertices in world space")
+            .KINOKO_PROP(ObjectCollisionConvexHull, "scaled_radius", scaledRadius,
+                    "The scaled radius of the hull's bounding sphere");
 
-    nb::class_<ObjectCollisionBox, ObjectCollisionConvexHull>(field, "ObjectCollisionBox");
+    KINOKO_SUBCLASS(field, ObjectCollisionBox, ObjectCollisionConvexHull,
+            "Defines the smallest convex hull for a box-shaped object")
+            .KINOKO_PROP(ObjectCollisionBox, "dimensions", dimensions,
+                    "The half-width, quarter-height, and half-depth of the box")
+            .KINOKO_PROP(ObjectCollisionBox, "scale", scale,
+                    "Scale transform factor applied to the box's dimensions");
 
-    nb::class_<ObjectCollisionCylinder, ObjectCollisionBase>(field, "ObjectCollisionCylinder")
-            .KINOKO_PROP(ObjectCollisionCylinder, "center", center)
-            .KINOKO_PROP(ObjectCollisionCylinder, "top", top)
-            .KINOKO_PROP(ObjectCollisionCylinder, "bottom", bottom);
+    KINOKO_SUBCLASS(field, ObjectCollisionCylinder, ObjectCollisionBase,
+            "Defines the collision for a cylindrical object")
+            .KINOKO_PROP(ObjectCollisionCylinder, "radius", radius,
+                    "The base radius of the cylinder")
+            .KINOKO_PROP(ObjectCollisionCylinder, "height", height,
+                    "The base half-height of the cylinder")
+            .KINOKO_PROP(ObjectCollisionCylinder, "scaled_radius", scaledRadius,
+                    "The current scaled radius of the cylinder")
+            .KINOKO_PROP(ObjectCollisionCylinder, "scaled_height", scaledHeight,
+                    "The current scaled half-height of the cylinder")
+            .KINOKO_PROP(ObjectCollisionCylinder, "center", center,
+                    "The center of the cylinder in world space")
+            .KINOKO_PROP(ObjectCollisionCylinder, "top", top,
+                    "The top point of the cylinder in world space")
+            .KINOKO_PROP(ObjectCollisionCylinder, "bottom", bottom,
+                    "The bottom point of the cylinder in world space");
 
-    nb::class_<ObjectCollisionSphere, ObjectCollisionBase>(field, "ObjectCollisionSphere")
-            .KINOKO_PROP(ObjectCollisionSphere, "center", center);
+    KINOKO_SUBCLASS(field, ObjectCollisionSphere, ObjectCollisionBase,
+            "Defines the collision for a spherical object")
+            .KINOKO_PROP(ObjectCollisionSphere, "radius", radius, "The base radius of the sphere")
+            .KINOKO_PROP(ObjectCollisionSphere, "scaled_radius", scaledRadius,
+                    "The current scaled radius of the sphere")
+            .KINOKO_PROP(ObjectCollisionSphere, "center", center,
+                    "The position of the sphere in world space");
 }
 
 void BindObjectDirector(nb::module_ &field) {
@@ -181,22 +243,31 @@ void BindObjectDirector(nb::module_ &field) {
         return RisingWaterDirector().distAboveRisingWater(posY);
     };
 
-    nb::class_<ObjectDirector>(field, "ObjectDirector")
-            .def_static("objects", Objects, nb::rv_policy::reference)
-            .def_static("managed_objects", SingletonGetter<&ObjectDirector::managedObjects>(),
-                    nb::rv_policy::reference)
-            .def_static("psea", SingletonGetter<&ObjectDirector::psea>(), nb::rv_policy::reference)
-            .def_static("rising_water_kill_plane_height", RisingWaterKillPlaneHeight)
-            .def_static("dist_above_rising_water", DistAboveRisingWater, nb::arg("pos_y"))
-            .def_static("wanwan_max_pitch", &ObjectDirector::WanwanMaxPitch);
+    KINOKO_CLASS(field, ObjectDirector,
+            "Singleton class that manages collidable objects and their interactions")
+            .def_static("objects", Objects, nb::rv_policy::reference,
+                    "All objects registered to the director")
+            .KINOKO_STATIC_REF(ObjectDirector, "managed_objects", managedObjects,
+                    "All objects that are meant to be accessed by other objects")
+            .KINOKO_STATIC_REF(ObjectDirector, "psea", psea,
+                    "The rising water object on GCN Peach Beach")
+            .def_static("rising_water_kill_plane_height", RisingWaterKillPlaneHeight,
+                    "Returns the height of the kill plane for the rising water object")
+            .def_static("dist_above_rising_water", DistAboveRisingWater, nb::arg("pos_y"),
+                    "Calculates the difference in height between `pos_y` and the rising water "
+                    "object. This is positive if `pos_y` is above the water and negative if below.")
+            .def_static("wanwan_max_pitch", &ObjectDirector::WanwanMaxPitch,
+                    "The maximum pitch angle of the MC and rMC Chain Chomp based on the current "
+                    "course");
 }
 
 void BindObjectDrivableDirector(nb::module_ &field) {
-    nb::class_<ObjectDrivableDirector>(field, "ObjectDrivableDirector")
-            .def_static("obake_manager", SingletonGetter<&ObjectDrivableDirector::obakeManager>(),
-                    nb::rv_policy::reference)
-            .def_static("has_calc_objects",
-                    SingletonGetter<&ObjectDrivableDirector::hasCalcObjects>());
+    KINOKO_CLASS(field, ObjectDrivableDirector,
+            "Singleton that manages all drivable objects and their collision interactions")
+            .KINOKO_STATIC_REF(ObjectDrivableDirector, "obake_manager", obakeManager,
+                    "The SNES Ghost Valley 2 block manager object")
+            .KINOKO_STATIC(ObjectDrivableDirector, "has_calc_objects", hasCalcObjects,
+                    "Checks whether any drivable objects require per-frame calculation");
 }
 
 } // namespace

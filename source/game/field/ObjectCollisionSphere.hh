@@ -18,6 +18,18 @@ public:
 
     /// @beginGetters
 
+    /// @brief Gets the base radius of the sphere
+    /// @return The base radius of the sphere, @ref m_radius
+    [[nodiscard]] f32 radius() const {
+        return m_radius;
+    }
+
+    /// @brief Gets the current scaled radius of the sphere
+    /// @return The scaled radius of the sphere, @ref m_scaledRadius
+    [[nodiscard]] f32 scaledRadius() const {
+        return m_scaledRadius;
+    }
+
     /// @brief Gets the center position of the sphere in world space
     /// @return The center position of the sphere in world space, @ref m_center
     [[nodiscard]] const EGG::Vector3f &center() const {

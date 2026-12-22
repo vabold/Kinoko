@@ -16,6 +16,22 @@ public:
     void transform(const EGG::Matrix34f &mat, const EGG::Vector3f &scale,
             const EGG::Vector3f &speed) override;
 
+    /// @beginGetters
+
+    /// @brief Gets the half-width, quarter-height, and half-depth of the box
+    /// @return The box's dimensions, @ref m_dimensions
+    [[nodiscard]] const EGG::Vector3f &dimensions() const {
+        return m_dimensions;
+    }
+
+    /// @brief Gets the scale factor applied to the box's dimensions
+    /// @return The box's scale, @ref m_scale
+    [[nodiscard]] const EGG::Vector3f &scale() const {
+        return m_scale;
+    }
+
+    /// @endGetters
+
 private:
     EGG::Vector3f m_dimensions; ///< Half-width, quarter-height, and half-depth of the box
     EGG::Vector3f m_center;     ///< Center point of the box in local space
