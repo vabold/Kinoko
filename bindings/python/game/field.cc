@@ -262,8 +262,15 @@ void BindObjectDirector(nb::module_ &field) {
 }
 
 void BindObjectDrivableDirector(nb::module_ &field) {
+    auto Objects = []() {
+        const auto &objects = Singleton<ObjectDrivableDirector>().objects();
+        return std::span(objects.begin(), objects.end());
+    };
+
     KINOKO_CLASS(field, ObjectDrivableDirector,
             "Singleton that manages all drivable objects and their collision interactions")
+            .def_static("objects", Objects, nb::rv_policy::reference,
+                    "All drivable objects registered to the director, such as `ObjectKCL` objects")
             .KINOKO_STATIC_REF(ObjectDrivableDirector, "obake_manager", obakeManager,
                     "The SNES Ghost Valley 2 block manager object")
             .KINOKO_STATIC(ObjectDrivableDirector, "has_calc_objects", hasCalcObjects,

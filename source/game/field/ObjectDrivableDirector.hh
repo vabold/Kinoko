@@ -71,6 +71,12 @@ public:
 
     /// @beginGetters
 
+    /// @brief Gets all drivable objects registered to the director
+    /// @return Const ref to the list of all drivable objects, @ref m_objects
+    [[nodiscard]] const fixed_vector<ObjectDrivable *> &objects() const {
+        return m_objects;
+    }
+
     /// @brief Gets the SNES Ghost Valley 2 block manager object
     /// @return A pointer to the @ref ObjectObakeManager instance, @ref m_obakeManager
     [[nodiscard]] ObjectObakeManager *obakeManager() const {

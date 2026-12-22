@@ -48,10 +48,16 @@ public:
         return m_settings[idx];
     }
 
+    /// @brief Gets the array of route settings
+    /// @return A const ref to the array of route settings, @ref m_settings
+    [[nodiscard]] const std::array<u8, 2> &settings() const {
+        return m_settings;
+    }
+
     /// @brief Gets the points in the route
-    /// @return The points in the route, @ref m_points
-    [[nodiscard]] const owning_span<Point> &points() const {
-        return m_points;
+    /// @return A span of the points in the route, from @ref m_points
+    [[nodiscard]] std::span<const Point> points() const {
+        return m_points.view();
     }
 
     /// @endGetters
