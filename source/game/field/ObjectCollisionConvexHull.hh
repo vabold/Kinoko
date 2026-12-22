@@ -25,6 +25,12 @@ public:
         return m_worldPoints.view();
     }
 
+    /// @brief Gets the scaled radius of the hull's bounding sphere
+    /// @return The scaled radius of the hull's bounding sphere, @ref m_scaledRadius
+    [[nodiscard]] f32 scaledRadius() const {
+        return m_scaledRadius;
+    }
+
     /// @endGetters
 
     /// @beginSetters

@@ -21,6 +21,30 @@ public:
 
     /// @beginGetters
 
+    /// @brief Gets the base radius of the cylinder
+    /// @return The base radius of the cylinder, @ref m_radius
+    [[nodiscard]] f32 radius() const {
+        return m_radius;
+    }
+
+    /// @brief Gets the base half-height of the cylinder
+    /// @return The base half-height of the cylinder, @ref m_height
+    [[nodiscard]] f32 height() const {
+        return m_height;
+    }
+
+    /// @brief Gets the current scaled radius of the cylinder
+    /// @return The scaled radius of the cylinder, @ref m_scaledRadius
+    [[nodiscard]] f32 scaledRadius() const {
+        return m_scaledRadius;
+    }
+
+    /// @brief Gets the current scaled half-height of the cylinder
+    /// @return The current scaled half-height of the cylinder, @ref m_scaledHeight
+    [[nodiscard]] f32 scaledHeight() const {
+        return m_scaledHeight;
+    }
+
     /// @brief Gets the center position of the cylinder in world space
     /// @return The center position of the cylinder in world space, @ref m_center
     [[nodiscard]] const EGG::Vector3f &center() const {
