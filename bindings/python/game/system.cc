@@ -26,6 +26,13 @@ namespace {
 
 using namespace System;
 
+enum class ButtonMask : u16 {
+    Accelerate = 1 << static_cast<int>(eButton::Accelerate),
+    Brake = 1 << static_cast<int>(eButton::Brake),
+    Item = 1 << static_cast<int>(eButton::Item),
+    Drift = 1 << static_cast<int>(eButton::Drift),
+};
+
 // One frame of controller inputs, in the form KHostSystem.set_inputs_raw_stick() takes
 struct ControllerInput {
     u8 buttons;
@@ -33,10 +40,30 @@ struct ControllerInput {
     u8 stickYRaw;
     Trick trick;
 
+    std::string ButtonsRepr() const {
+        u8 remaining = buttons;
+        std::string result;
+        for (ButtonMask mask : EnumMembers<ButtonMask>()) {
+            auto bit = static_cast<u8>(mask);
+            if (remaining & bit) {
+                nb::str name(nb::cast(mask).attr("name"));
+                result += std::format("{}eButton.{}", result.empty() ? "" : "|", name.c_str());
+                remaining = static_cast<u8>(remaining & ~bit);
+            }
+        }
+
+        // Bits that aren't a known button, so they aren't hidden
+        if (remaining != 0 || result.empty()) {
+            result += std::format("{}{}", result.empty() ? "" : "|", remaining);
+        }
+
+        return result;
+    }
+
     std::string repr() const {
         nb::str trickRepr = nb::repr(nb::cast(trick));
         return std::format("ControllerInput(buttons={}, stick_x_raw={}, stick_y_raw={}, trick={})",
-                buttons, stickXRaw, stickYRaw, trickRepr.c_str());
+                ButtonsRepr(), stickXRaw, stickYRaw, trickRepr.c_str());
     }
 };
 
@@ -190,97 +217,111 @@ void CheckRkg(nb::bytes data) {
     }
 }
 
-nb::typed<nb::set, eButton> Buttons(const RaceInputState &self) {
-    constexpr std::array<eButton, 4> BUTTONS = {
-            {eButton::Accelerate, eButton::Brake, eButton::Item, eButton::Drift}};
-
-    nb::typed<nb::set, eButton> buttons;
-    for (eButton button : BUTTONS) {
-        if (self.buttons.onBit(button)) {
-            buttons.add(nb::cast(button));
-        }
-    }
-
-    return buttons;
-}
-
 void BindRaceConfig(nb::module_ &system) {
     using Player = RaceConfig::Player;
     using Type = Player::Type;
+    using Scenario = RaceConfig::Scenario;
 
-    nb::class_<RaceConfig> raceConfig(system, "RaceConfig");
-    nb::class_<Player> player(raceConfig, "Player");
+    auto RaceScenario = []() { return &Singleton<RaceConfig>().raceScenario(); };
 
-    nb::enum_<Type>(player, "Type")
-            .value("Local", Type::Local)
-            .value("Ghost", Type::Ghost)
+    auto raceConfig = KINOKO_CLASS(system, RaceConfig,
+            "Houses the configuration for the current race and all players");
+    auto player = KINOKO_CLASS(raceConfig, Player, "Represents a player participating in the race");
+
+    KINOKO_ENUM(player, Type, "Describes the type of a player")
+            .KINOKO_VALUE(Type, Local)
+            .KINOKO_VALUE(Type, Ghost)
             .value("NoPlayer", Type::None);
 
-    player.def_ro("character", &Player::character)
-            .def_ro("vehicle", &Player::vehicle)
-            .def_ro("type", &Player::type)
-            .def_ro("drift_is_auto", &Player::driftIsAuto);
+    player.def_ro("character", &Player::character, "The character used by the player")
+            .def_ro("vehicle", &Player::vehicle, "The vehicle used by the player")
+            .def_ro("type", &Player::type, "The type of this player")
+            .def_ro("drift_is_auto", &Player::driftIsAuto,
+                    "`True` if the player is using Auto transmission, `False` if Manual");
 
-    nb::class_<RaceConfig::Scenario>(raceConfig, "Scenario")
-            .def_ro("players", &RaceConfig::Scenario::players)
-            .def_ro("player_count", &RaceConfig::Scenario::playerCount)
-            .def_ro("course", &RaceConfig::Scenario::course);
+    KINOKO_CLASS(raceConfig, Scenario, "Information about the race configuration")
+            .def_ro("players", &Scenario::players, "List of players in the current race")
+            .def_ro("player_count", &Scenario::playerCount, "The number of players")
+            .def_ro("course", &Scenario::course, "The course that the race is occurring on");
 
-    raceConfig.def_static(
-            "race_scenario", []() { return &Singleton<RaceConfig>().raceScenario(); },
-            nb::rv_policy::reference);
+    raceConfig.def_static("race_scenario", RaceScenario, nb::rv_policy::reference,
+            "The current race's configuration info");
 }
 
 void BindInputs(nb::module_ &system) {
     auto PlayerInput = []() -> const KPad * { return &Singleton<KPadDirector>().playerInput(); };
+    auto ButtonBits = [](const RaceInputState &self) { return self.buttons.getDirect(); };
+
     auto HostController = []() -> const KPadController * {
         return Singleton<KPadDirector>().hostController();
     };
 
-    nb::enum_<Trick>(system, "Trick")
+    KINOKO_ENUM(system, Trick, "The type of trick input")
             .value("NoTrick", Trick::None)
-            .value("Up", Trick::Up)
-            .value("Down", Trick::Down)
-            .value("Left", Trick::Left)
-            .value("Right", Trick::Right);
+            .KINOKO_VALUE(Trick, Up)
+            .KINOKO_VALUE(Trick, Down)
+            .KINOKO_VALUE(Trick, Left)
+            .KINOKO_VALUE(Trick, Right);
 
-    nb::enum_<eButton>(system, "eButton")
-            .value("Accelerate", eButton::Accelerate)
-            .value("Brake", eButton::Brake)
-            .value("Item", eButton::Item)
-            .value("Drift", eButton::Drift);
+    nb::enum_<ButtonMask>(system, "eButton", nb::is_arithmetic(),
+            "Bitmasks of the controller face buttons. The values are bit indices which can be "
+            "ANDed with `RaceInputState.buttons` or ORed together for `KHostSystem.set_inputs()`.")
+            .KINOKO_VALUE(ButtonMask, Accelerate)
+            .KINOKO_VALUE(ButtonMask, Brake)
+            .KINOKO_VALUE(ButtonMask, Item)
+            .KINOKO_VALUE(ButtonMask, Drift,
+                    "A fake button that is normally set in a ghost `.rkg` file whenever a drift "
+                    "hop starts. Setting this button manually will cause the ghost to perform a "
+                    "drift hop, even if they are at a standstill. Such a scenario will desync the "
+                    "player and will only succeed in ghost replays.");
 
-    nb::enum_<ControlSource>(system, "ControlSource")
-            .value("Unknown", ControlSource::Unknown)
-            .value("Core", ControlSource::Core)
-            .value("Freestyle", ControlSource::Freestyle)
-            .value("Classic", ControlSource::Classic)
-            .value("Gamecube", ControlSource::Gamecube)
-            .value("Ghost", ControlSource::Ghost)
-            .value("AI", ControlSource::AI)
-            .value("Host", ControlSource::Host);
+    KINOKO_ENUM(system, ControlSource, "The type of controller")
+            .KINOKO_VALUE(ControlSource, Unknown)
+            .KINOKO_VALUE(ControlSource, Core, "WiiMote")
+            .KINOKO_VALUE(ControlSource, Freestyle, "WiiMote + Nunchuk")
+            .KINOKO_VALUE(ControlSource, Classic)
+            .KINOKO_VALUE(ControlSource, Gamecube)
+            .KINOKO_VALUE(ControlSource, Ghost, "The inputs are driven by the ghost data")
+            .KINOKO_VALUE(ControlSource, AI, "CPU player controller")
+            .KINOKO_VALUE(ControlSource, Host, "Controls are set via `KHostSystem`");
 
-    nb::class_<RaceInputState>(system, "RaceInputState")
-            .def_prop_ro("buttons", &Buttons)
-            .def_ro("stick", &RaceInputState::stick)
-            .def_ro("trick", &RaceInputState::trick)
-            .KINOKO_PROP(RaceInputState, "is_valid", isValid)
-            .KINOKO_PROP(RaceInputState, "is_buttons_valid", isButtonsValid)
-            .KINOKO_PROP(RaceInputState, "is_trick_valid", isTrickValid);
+    KINOKO_CLASS(system, RaceInputState, "Represents the current state of controller inputs")
+            .def_prop_ro("buttons", ButtonBits,
+                    "The face buttons being pressed, as a bitfield of `eButton` masks")
+            .def_ro("stick", &RaceInputState::stick,
+                    "The X and Y stick positions, which are floats in the range `[-1.0, 1.0]`")
+            .def_ro("trick", &RaceInputState::trick, "The current trick input")
+            .KINOKO_PROP(RaceInputState, "is_valid", isValid,
+                    "Whether the current controller state is valid")
+            .KINOKO_PROP(RaceInputState, "is_buttons_valid", isButtonsValid,
+                    "`True` unless any undefined bits were set in the buttons bitfield")
+            .KINOKO_PROP(RaceInputState, "is_trick_valid", isTrickValid,
+                    "`True` unless an invalid value was set for the trick input");
 
-    nb::class_<KPadController>(system, "KPadController")
-            .KINOKO_PROP(KPadController, "control_source", controlSource)
-            .KINOKO_REF_PROP(KPadController, "race_input_state", raceInputState)
-            .KINOKO_PROP(KPadController, "drift_is_auto", driftIsAuto);
+    KINOKO_CLASS(system, KPadController,
+            "An abstraction for a controller state, which wraps around `RaceInputState` which "
+            "stores the current inputs")
+            .KINOKO_PROP(KPadController, "control_source", controlSource,
+                    "The source of controller input")
+            .KINOKO_REF_PROP(KPadController, "race_input_state", raceInputState,
+                    "The current inputs in the race")
+            .KINOKO_PROP(KPadController, "drift_is_auto", driftIsAuto,
+                    "`True` if the player is using Auto transmission, `False` for Manual");
 
-    nb::class_<KPad>(system, "KPad")
-            .KINOKO_REF_PROP(KPad, "current_state", currentState)
-            .KINOKO_REF_PROP(KPad, "last_state", lastState)
-            .KINOKO_PROP(KPad, "drift_is_auto", driftIsAuto);
+    KINOKO_CLASS(system, KPad,
+            "A wrapper class which owns a `KPadController` and the current and previous frames' "
+            "`RaceInputState`")
+            .KINOKO_REF_PROP(KPad, "current_state", currentState, "The current frame's input state")
+            .KINOKO_REF_PROP(KPad, "last_state", lastState, "The last frame's input state")
+            .KINOKO_PROP(KPad, "drift_is_auto", driftIsAuto,
+                    "`True` if the player is using Auto transmission, `False` for Manual");
 
-    nb::class_<KPadDirector>(system, "KPadDirector")
-            .def_static("player_input", PlayerInput, nb::rv_policy::reference)
-            .def_static("host_controller", HostController, nb::rv_policy::reference);
+    KINOKO_CLASS(system, KPadDirector,
+            "Singleton instance which manages controllers and race inputs every frame")
+            .def_static("player_input", PlayerInput, nb::rv_policy::reference,
+                    "Gets the `KPad` instance for the player")
+            .def_static("host_controller", HostController, nb::rv_policy::reference,
+                    "Gets the `KPadController` that the `KHostSystem` interfaces with");
 }
 
 void BindGhost(nb::module_ &system) {
@@ -289,26 +330,31 @@ void BindGhost(nb::module_ &system) {
         new (self) LoadedGhost(static_cast<const u8 *>(data.data()));
     };
 
-    nb::class_<ControllerInput>(system, "ControllerInput",
+    KINOKO_CLASS(system, ControllerInput,
             "One frame of controller inputs. The fields are the arguments of "
-            "KHostSystem.set_inputs_raw_stick()")
-            .def_ro("buttons", &ControllerInput::buttons)
-            .def_ro("stick_x_raw", &ControllerInput::stickXRaw)
-            .def_ro("stick_y_raw", &ControllerInput::stickYRaw)
-            .def_ro("trick", &ControllerInput::trick)
+            "`KHostSystem.set_inputs_raw_stick()`")
+            .def_ro("buttons", &ControllerInput::buttons,
+                    "A bitfield of the face buttons defined in `eButton`")
+            .def_ro("stick_x_raw", &ControllerInput::stickXRaw,
+                    "The X-axis stick position, an integer in the range `[0, 14]`")
+            .def_ro("stick_y_raw", &ControllerInput::stickYRaw,
+                    "The Y-axis stick position, an integer in the range `[0, 14]`")
+            .def_ro("trick", &ControllerInput::trick, "The trick input")
             .def("__repr__", &ControllerInput::repr);
 
     nb::class_<LoadedGhost>(system, "GhostFile", "A ghost (.rkg) file")
             .def("__init__", InitGhost, nb::arg("data"),
                     "Parses the contents of a .rkg file, compressed or not. Raises "
-                    "ValueError if the file is invalid")
-            .KINOKO_PROP(LoadedGhost, "race_timer", raceTimer)
-            .KINOKO_PROP(LoadedGhost, "lap_timers", lapTimers)
-            .KINOKO_PROP(LoadedGhost, "character", character)
-            .KINOKO_PROP(LoadedGhost, "vehicle", vehicle)
-            .KINOKO_PROP(LoadedGhost, "course", course)
-            .KINOKO_PROP(LoadedGhost, "drift_is_auto", driftIsAuto)
-            .def_ro("inputs", &LoadedGhost::inputs);
+                    "`ValueError` if the file is invalid")
+            .KINOKO_PROP(LoadedGhost, "race_timer", raceTimer, "The final time of the ghost")
+            .KINOKO_PROP(LoadedGhost, "lap_timers", lapTimers, "List of lap splits")
+            .KINOKO_PROP(LoadedGhost, "character", character, "The character used by the ghost")
+            .KINOKO_PROP(LoadedGhost, "vehicle", vehicle, "The vehicle used by the ghost")
+            .KINOKO_PROP(LoadedGhost, "course", course, "The course the ghost was set on")
+            .KINOKO_PROP(LoadedGhost, "drift_is_auto", driftIsAuto,
+                    "`True` if the ghost is using Auto transmission, `False` for Manual")
+            .def_ro("inputs", &LoadedGhost::inputs,
+                    "Gets a list of the ghost's inputs for every frame");
 }
 
 void BindTimer(nb::module_ &system) {
@@ -321,26 +367,31 @@ void BindTimer(nb::module_ &system) {
         return self == nb::cast<const Timer &>(other);
     };
 
-    nb::class_<Timer>(system, "Timer")
+    auto TimerFmt = [](const Timer &t) {
+        return std::format("{}:{:02}.{:03}", t.min, t.sec, t.mil);
+    };
+
+    KINOKO_CLASS(system, Timer, "Timer object that stores minutes, seconds, and milliseconds")
             .def_ro("min", &Timer::min)
             .def_ro("sec", &Timer::sec)
             .def_ro("mil", &Timer::mil)
-            .def_ro("valid", &Timer::valid)
+            .def_ro("valid", &Timer::valid, "Whether the timer has been initialized")
             .def("__eq__", TimerEq, nb::arg("other").none())
-            .def("__repr__", [](const Timer &t) {
-                return std::format("{}:{:02}.{:03}", t.min, t.sec, t.mil);
-            });
+            .def("__repr__", TimerFmt, "Writes out the timer in the format `M:SS.mmm`");
 
-    nb::class_<TimerManager>(system, "TimerManager")
-            .KINOKO_PROP(TimerManager, "current_timer", currentTimer)
-            .KINOKO_PROP(TimerManager, "frame_counter", frameCounter)
-            .KINOKO_PROP(TimerManager, "started", started);
+    KINOKO_CLASS(system, TimerManager, "Manages the race timer")
+            .KINOKO_PROP(TimerManager, "current_timer", currentTimer,
+                    "The current race time elapsed")
+            .KINOKO_PROP(TimerManager, "frame_counter", frameCounter,
+                    "The number of frames elapsed in the race")
+            .KINOKO_PROP(TimerManager, "started", started,
+                    "Whether the countdown has ended and the race has started");
 }
 
 void BindRandom(nb::module_ &system) {
-    nb::class_<Random>(system, "Random")
-            .KINOKO_PROP(Random, "val", val)
-            .KINOKO_PROP(Random, "seed", seed);
+    KINOKO_CLASS(system, Random, "The game's Random Number Generator state manager")
+            .KINOKO_PROP(Random, "val", val, "The current value of the RNG state")
+            .KINOKO_PROP(Random, "seed", seed, "The starting seed for the RNG state machine");
 }
 
 void BindRaceManager(nb::module_ &system) {
@@ -355,45 +406,67 @@ void BindRaceManager(nb::module_ &system) {
         return self.getLapSplit(lap);
     };
 
-    nb::class_<RaceManager> raceManager(system, "RaceManager");
+    auto raceManager = KINOKO_CLASS(system, RaceManager,
+            "Singleton that manages the race and lap times, player information including lap "
+            "progress, and the RNG state machine");
 
-    nb::enum_<Stage>(raceManager, "Stage")
-            .value("Intro", Stage::Intro)
-            .value("Countdown", Stage::Countdown)
-            .value("Race", Stage::Race)
-            .value("FinishLocal", Stage::FinishLocal)
-            .value("FinishGlobal", Stage::FinishGlobal);
+    KINOKO_ENUM(raceManager, Stage, "Describes the different phases of the race")
+            .KINOKO_VALUE(Stage, Intro, "Fade-in and camera pan")
+            .KINOKO_VALUE(Stage, Countdown, "The countdown before the race starts")
+            .KINOKO_VALUE(Stage, Race, "The race is active, after the countdown")
+            .KINOKO_VALUE(Stage, FinishLocal, "The local player has finished")
+            .KINOKO_VALUE(Stage, FinishGlobal, "All players have finished");
 
-    nb::class_<Player>(raceManager, "Player")
-            .KINOKO_PROP(Player, "checkpoint_id", checkpointId)
-            .KINOKO_PROP(Player, "race_completion", raceCompletion)
-            .KINOKO_PROP(Player, "jugem_id", jugemId)
-            .KINOKO_PROP(Player, "driving_wrong_way", drivingWrongWay)
-            .KINOKO_PROP(Player, "current_lap", currentLap)
-            .KINOKO_PROP(Player, "lap_completion", lapCompletion)
-            .KINOKO_PROP(Player, "max_lap", maxLap)
-            .KINOKO_PROP(Player, "max_kcp", maxKcp)
-            .KINOKO_PROP(Player, "checkpoint_factor", checkpointFactor)
-            .KINOKO_PROP(Player, "checkpoint_start_lap_completion", checkpointStartLapCompletion)
-            .KINOKO_PROP(Player, "lap_timers", lapTimers)
-            .KINOKO_PROP(Player, "race_timer", raceTimer)
-            .KINOKO_PTR_PROP(Player, "inputs", inputs)
-            .def("lap_split", PlayerLapSplit, nb::arg("lap"));
+    KINOKO_CLASS(raceManager, Player, "Represents a player participating in the race")
+            .KINOKO_PROP(Player, "checkpoint_id", checkpointId,
+                    "The current checkpoint ID that the player is in")
+            .KINOKO_PROP(Player, "race_completion", raceCompletion,
+                    "The player's overall progression through the race, with the integer component "
+                    "representing the number of laps and the decimal representing progress through "
+                    "the current lap")
+            .KINOKO_PROP(Player, "jugem_id", jugemId, "The current respawn point ID")
+            .KINOKO_PROP(Player, "driving_wrong_way", drivingWrongWay,
+                    "`True` if the player is considered to be driving the wrong way")
+            .KINOKO_PROP(Player, "current_lap", currentLap, "The lap the player is currently on")
+            .KINOKO_PROP(Player, "lap_completion", lapCompletion,
+                    "The fraction of the current lap completed")
+            .KINOKO_PROP(Player, "max_lap", maxLap,
+                    "The highest lap the player has reached thus far")
+            .KINOKO_PROP(Player, "max_kcp", maxKcp,
+                    "The highest key checkpoint ID reached this lap")
+            .KINOKO_PROP(Player, "checkpoint_factor", checkpointFactor,
+                    "The proportion of the lap represented by the current checkpoint")
+            .KINOKO_PROP(Player, "checkpoint_start_lap_completion", checkpointStartLapCompletion,
+                    "The lap completion at the current checkpoint's start")
+            .KINOKO_PROP(Player, "lap_timers", lapTimers,
+                    "Gets a list of the total race time at the moment each lap was completed. "
+                    "List elements are invalid timers if that index's lap has not been completed.")
+            .KINOKO_PROP(Player, "race_timer", raceTimer,
+                    "Gets the player's final race time. This timer is invalid until the race "
+                    "actually finishes.")
+            .KINOKO_PTR_PROP(Player, "inputs", inputs, "Gets the player's `KPad` instance")
+            .def("lap_split", PlayerLapSplit, nb::arg("lap"),
+                    "Gets the lap split time for the provided 1-indexed `lap`");
 
-    raceManager.def_static("stage", SingletonGetter<&RaceManager::stage>())
-            .def_static("is_stage_reached", SingletonGetter<&RaceManager::isStageReached>(),
-                    nb::arg("stage"))
-            .def_static("countdown_timer", SingletonGetter<&RaceManager::getCountdownTimer>())
-            .def_static("timer", SingletonGetter<&RaceManager::timer>())
-            .def_static("intro_timer", SingletonGetter<&RaceManager::introTimer>())
-            .def_static("player", SingletonGetter<&RaceManager::player>(), nb::rv_policy::reference)
-            .def_static("timer_manager", SingletonGetter<&RaceManager::timerManager>(),
-                    nb::rv_policy::reference)
-            .def_static("jugem_point", SingletonGetter<&RaceManager::jugemPoint>(),
-                    nb::rv_policy::reference)
+    raceManager.KINOKO_STATIC(RaceManager, "stage", stage, "The current stage of the race")
+            .KINOKO_STATIC(RaceManager, "is_stage_reached", isStageReached, nb::arg("stage"),
+                    "Helper function that checks whether the provided `stage` has been reached")
+            .KINOKO_STATIC(RaceManager, "countdown_timer", getCountdownTimer,
+                    "The number of frames remaining in the countdown stage")
+            .KINOKO_STATIC(RaceManager, "timer", timer,
+                    "The number of frames elapsed since the countdown, including the race")
+            .KINOKO_STATIC(RaceManager, "intro_timer", introTimer,
+                    "The number of frames elapsed before the countdown, maxed at `172`")
+            .KINOKO_STATIC_REF(RaceManager, "player", player, "Gets the player instance")
+            .KINOKO_STATIC_REF(RaceManager, "timer_manager", timerManager,
+                    "Gets the timer manager associated with the race")
+            .KINOKO_STATIC_REF(RaceManager, "jugem_point", jugemPoint,
+                    "Gets the `MapdataJugemPoint` object associated with the player's current "
+                    "`jugem_id`")
             .def_static(
                     "random", []() { return &Singleton<RaceManager>().random(); },
-                    nb::rv_policy::reference);
+                    nb::rv_policy::reference,
+                    "Gets the instance of the RNG state machine associated with this race");
 }
 
 } // namespace
