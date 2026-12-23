@@ -1,0 +1,131 @@
+name: Release
+
+on:
+  push:
+    tags: ["*"]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Build (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Install packages
+        run: |
+          sudo add-apt-repository ppa:ubuntu-toolchain-r/test -y
+          sudo apt-get update -y
+          sudo apt-get install -y ninja-build gcc-14 g++-14
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+      - name: Configure CMake
+        run: >-
+          cmake -B build/release -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_CXX_COMPILER=g++-14
+          -DCMAKE_EXE_LINKER_FLAGS=-static
+      - name: Compile
+        run: cmake --build build/release
+      - name: Check the executable is static
+        run: |
+          file build/release/kinoko
+          file build/release/kinoko | grep -q 'statically linked'
+      - name: Print version
+        run: build/release/kinoko --version
+      - name: Package
+        run: |
+          mkdir -p dist/kinoko
+          cp build/release/kinoko LICENSE README.md dist/kinoko/
+          tar -czf "dist/kinoko-${GITHUB_REF_NAME}-linux-x86_64.tar.gz" -C dist kinoko
+      - name: Upload artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: release-linux
+          path: dist/*.tar.gz
+
+  windows:
+    name: Build (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      # Keep LF endings so MSYS2's git doesn't see every file as modified and add -dirty
+      - name: Disable CRLF conversion
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: >-
+            git
+            zip
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-python
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$(pwd)"
+      - name: Configure CMake
+        run: >-
+          cmake -B build/release -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_EXE_LINKER_FLAGS=-static
+      - name: Compile
+        run: cmake --build build/release
+      - name: Check the executable's DLLs
+        run: |
+          objdump -p build/release/kinoko.exe | grep 'DLL Name'
+          ! objdump -p build/release/kinoko.exe | grep -E 'libstdc\+\+|libgcc_s|libwinpthread'
+      - name: Print version
+        run: build/release/kinoko.exe --version
+      - name: Package
+        run: |
+          mkdir -p dist/kinoko
+          cp build/release/kinoko.exe LICENSE README.md dist/kinoko/
+          cd dist && zip -r "kinoko-${GITHUB_REF_NAME}-windows-x86_64.zip" kinoko
+      - name: Upload artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: release-windows
+          path: dist/*.zip
+
+  release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    needs: [linux, windows]
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v6
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "Kinoko $TAG" --generate-notes --verify-tag
+          fi
