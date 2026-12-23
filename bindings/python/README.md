@@ -68,7 +68,7 @@ system = kinoko.KHostSystem.create_instance()
 
 `host.init()` must be called in order to allocate the game's memory space and to make sure that denormalized floats behave how they would in-game.
 
-[examples/play_ghost.py](examples/play_ghost.py) replays a ghost file and checks that the race times match:
+[examples/play_ghost.py](examples/play_ghost.py) replays a ghost file and checks that the race times match. It also shows how to save and load a state with `KHostSystem.save_state()` and `load_state()`, and how to restart the race with `reset()`:
 
 ```bash
 python bindings/python/examples/play_ghost.py --root out samples/bc-ng-rta-2-20-001.rkg
