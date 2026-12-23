@@ -22,7 +22,7 @@ enum class ObjectId {
     KartTruck = 0xd0,        ///< The Moonview Highway trucks
     CarBody = 0xd1,          ///< The Moonview Highway cars
     W_Woodbox = 0xd3,        ///< The Toad's Factory box spawners outside the factory
-    ItemboxLine = 0xd5,      ///< Represents the Toad's Factory side stompers after the first turn
+    ItemboxLine = 0xd5,      ///< The line of item boxes and blocks that spawn in TF
     VolcanoBall = 0xd6,      ///< The Grumble Volcano fireballs that erupt from the volcano
     PenguinS = 0xd7,         ///< N64 Sherbet Land penguins that slide on their belly
     PenguinM = 0xd8,         ///< N64 Sherbet Land penguins that walk in the cave

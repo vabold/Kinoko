@@ -35,9 +35,9 @@ public:
     }
 
     /// @brief Exposes the follower birds so that @ref ObjectBirdFollower can access them
-    /// @return A const ref to the collection of follower birds, @ref m_followers
-    [[nodiscard]] const auto &followers() const {
-        return m_followers;
+    /// @return A span of the collection of follower birds, @ref m_followers
+    [[nodiscard]] std::span<const ObjectBirdFollower *const> followers() const {
+        return m_followers.view();
     }
 
     /// @endGetters
