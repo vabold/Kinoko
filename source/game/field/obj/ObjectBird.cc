@@ -227,15 +227,15 @@ void ObjectBirdFollower::calcPos() {
     constexpr f32 MAX_SPEED_FACTOR = 1.2f;
 
     EGG::Vector3f sumPos = m_bird->leader()->pos();
-    const auto &follower = m_bird->followers();
+    const auto followers = m_bird->followers();
 
-    for (u32 i = 0; i < follower.size(); ++i) {
+    for (u32 i = 0; i < followers.size(); ++i) {
         if (i != m_idx) {
-            sumPos += follower[i]->pos();
+            sumPos += followers[i]->pos();
         }
     }
 
-    EGG::Vector3f posDelta = sumPos * (1.0f / static_cast<f32>(follower.size())) - pos();
+    EGG::Vector3f posDelta = sumPos * (1.0f / static_cast<f32>(followers.size())) - pos();
     posDelta.normalise();
     posDelta *= 0.5f;
 
