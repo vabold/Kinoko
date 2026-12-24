@@ -7,7 +7,7 @@
 
 namespace Kinoko::Kart {
 
-/// @addr{inlined in 0x80577FC4}
+/// @addr{Inlined in 0x80577FC4}
 /// @brief Default constructor
 KartBurnout::KartBurnout() = default;
 

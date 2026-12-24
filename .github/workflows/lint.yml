@@ -32,6 +32,8 @@ jobs:
         uses: actions/checkout@v5
       - name: Check tag order
         run: python3 tools/doxygen_order.py
+      - name: Check @addr case
+        run: python3 tools/doxygen_addr.py
       - name: Install Doxygen
         run: |
           sudo apt-get update -y
