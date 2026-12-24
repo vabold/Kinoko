@@ -388,7 +388,9 @@ ObjectTruckWagon::ObjectTruckWagon(const System::MapdataGeoObj &params)
     }
 
     auto *rail = RailManager::Instance()->rail(params.pathId());
-    ASSERT(rail);
+    if (!rail) {
+        PANIC("ObjectTruckWagon has an invalid pathId! (%hd)", params.pathId());
+    }
 
     if (rail->pointCount() > 40) {
         rail->checkSphereFull();

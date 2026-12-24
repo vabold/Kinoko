@@ -35,6 +35,10 @@ ObjectChoropu::ObjectChoropu(const System::MapdataGeoObj &params)
     s16 railIdx = params.pathId();
     if (railIdx != -1) {
         auto *rail = RailManager::Instance()->rail(railIdx);
+        if (!rail) {
+            PANIC("ObjectChoropu has an invalid pathId! (%hd)", railIdx);
+        }
+
         rail->checkSphereFull();
     }
 

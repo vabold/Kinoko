@@ -16,7 +16,10 @@ Stream::~Stream() = default;
 /// @pre The index must not move past the end of the stream
 void Stream::skip(u32 count) {
     m_index += count;
-    ASSERT(!bad());
+
+    if (bad()) {
+        WARN("Invalid stream index!");
+    }
 }
 
 /// @brief Moves the index to the given position
@@ -24,7 +27,10 @@ void Stream::skip(u32 count) {
 /// @pre `index` must not be past the end of the stream
 void Stream::jump(u32 index) {
     m_index = index;
-    ASSERT(!bad());
+
+    if (bad()) {
+        WARN("Invalid stream index!");
+    }
 }
 
 /// @brief Reads a `u8` and advances the index by 1 byte
@@ -153,7 +159,10 @@ void Stream::write_f64(f64 val) {
 /// @pre There must be at least `sizeof(T)` bytes left in the stream
 template <ParseableType T>
 T Stream::read() {
-    ASSERT(safe(sizeof(T)));
+    if (!safe(sizeof(T))) {
+        PANIC("Failed to read from stream!");
+    }
+
     T val;
     read(&val, sizeof(val));
     m_index += sizeof(val);
@@ -167,7 +176,10 @@ T Stream::read() {
 /// @pre There must be at least `sizeof(T)` bytes left in the stream
 template <ParseableType T>
 void Stream::write(T val) {
-    ASSERT(safe(sizeof(T)));
+    if (!safe(sizeof(T))) {
+        PANIC("Failed to write to stream!");
+    }
+
     T parsedVal = parse<T>(val, m_endian);
     write(&parsedVal, sizeof(parsedVal));
     m_index += sizeof(parsedVal);
@@ -230,10 +242,18 @@ bool RamStream::bad() const {
 /// @return A pointer to the string inside the buffer
 /// @pre The string's null terminator must be inside the buffer
 const char *RamStream::read_string() {
+    if (bad()) {
+        PANIC("Cannot read string from stream because index is beyond the buffer's size");
+    }
+
     const char *ret = reinterpret_cast<char *>(m_buffer + m_index);
+
     size_t remaining = m_size - m_index;
     size_t len = strnlen(ret, remaining);
-    ASSERT(len < remaining);
+
+    if (len == remaining) {
+        PANIC("String at end of stream is not null-terminated!");
+    }
 
     m_index += len + 1;
     return ret;
@@ -246,10 +266,13 @@ const char *RamStream::read_string() {
 /// @details Advances this stream's index past the split bytes. The new stream shares this stream's
 /// buffer, starts at index 0, and shares the same endianness as this stream.
 RamStream RamStream::split(u32 size) {
+    if (!safe(size)) {
+        PANIC("Cannot split stream into length %u bytes!", size);
+    }
+
     RamStream stream = RamStream(m_buffer + m_index, size);
     stream.m_endian = m_endian;
     m_index += size;
-    ASSERT(!bad());
 
     return stream;
 }

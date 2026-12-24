@@ -46,12 +46,14 @@ ObjectCarTGE::ObjectCarTGE(const System::MapdataGeoObj &params)
       m_tangent(EGG::Vector3f::zero),
       m_transformPending(false) {
     u32 color = static_cast<u32>(params.setting(3));
-    s16 pathId = params.pathId();
-
-    ASSERT(pathId > -1);
 
     // The base game preemptively calculates collision for all points along the rail.
-    RailManager::Instance()->rail(pathId)->checkSphereFull();
+    auto *rail = RailManager::Instance()->rail(params.pathId());
+    if (!rail) {
+        PANIC("ObjectCarTGE has an invalid pathId! (%hd)", params.pathId());
+    }
+
+    rail->checkSphereFull();
 
     const auto *name = getName();
 

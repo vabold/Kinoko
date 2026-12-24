@@ -403,13 +403,20 @@ void KTestSystem::startNextTestCase() {
     std::endian endian = parse<u16>(mark) == 0xfeff ? std::endian::big : std::endian::little;
     m_stream.setEndian(endian);
 
-    ASSERT(m_stream.read_u32() == KRKG_SIGNATURE);
+    u32 sig = m_stream.read_u32();
+    if (sig != KRKG_SIGNATURE) {
+        PANIC("Could not read KRKG signature! Expected %X, got %X", KRKG_SIGNATURE, sig);
+    }
+
     m_stream.skip(2);
     m_frameCount = m_stream.read_u16();
     m_versionMajor = m_stream.read_u16();
     m_versionMinor = m_stream.read_u16();
 
-    ASSERT(m_stream.read_u32() == m_stream.index());
+    u32 headerLen = m_stream.read_u32();
+    if (headerLen != m_stream.index()) {
+        PANIC("Incorrect KRKG header size! Expected %u, got %u", m_stream.index(), headerLen);
+    }
 
     // If we're in Ghost mode instead of Suite mode and framecount not specified, then target the
     // total framecount of the KRKG.

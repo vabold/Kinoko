@@ -23,7 +23,10 @@ ObjectHeyho::ObjectHeyho(const System::MapdataGeoObj &params)
       StateManager(this, STATE_ENTRIES),
       m_color(static_cast<Color>(params.setting(1))) {
     const auto *rail = RailManager::Instance()->rail(params.pathId());
-    ASSERT(rail);
+    if (!rail) {
+        PANIC("ObjectHeyho has an invalid pathId! (%hd)", params.pathId());
+    }
+
     const auto &railPts = rail->points();
 
     // The two endpoints are candidates for the highest Y coordinate in the route
@@ -34,7 +37,10 @@ ObjectHeyho::ObjectHeyho(const System::MapdataGeoObj &params)
     // The object should speed up as we approach the low point and slow down as we leave it
     // We form an acceleration constant so multiplying with (pos - center) gives v^2
     // This way, we can inversely correlate height difference with speed
-    ASSERT(m_apex - m_midpoint.y > std::numeric_limits<f32>::epsilon());
+    if (std::abs(m_apex - m_midpoint.y) <= std::numeric_limits<f32>::epsilon()) {
+        PANIC("ObjectHeyho's apex and midpoint are at the same height!");
+    }
+
     f32 maxVel = static_cast<f32>(params.setting(0));
     m_maxVelSq = maxVel * maxVel;
     m_accel = m_maxVelSq / (m_apex - m_midpoint.y);

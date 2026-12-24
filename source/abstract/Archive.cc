@@ -126,7 +126,9 @@ bool ArchiveHandle::open(s32 entryId, FileInfo &info) const {
 /// signature is invalid.
 ArchiveHandle::Node *ArchiveHandle::initNodes() const {
     auto *rawArchive = reinterpret_cast<RawArchive *>(m_startAddress);
-    ASSERT(rawArchive->isValidSignature());
+    if (!rawArchive->isValidSignature()) {
+        PANIC("Invalid archive header signature!");
+    }
 
     return reinterpret_cast<Node *>(
             static_cast<u8 *>(m_startAddress) + parse<u32>(rawArchive->nodesOffset));
