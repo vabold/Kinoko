@@ -28,20 +28,18 @@ public:
 
     /// @brief Fetches the rail at the given index
     /// @param idx The index of the rail to fetch
-    /// @return A pointer to the rail at the given index in @ref m_rails
-    /// @pre Requires that `idx` is a valid index within @ref m_rails
+    /// @return A pointer to the rail at the given index in @ref m_rails, or `nullptr` if the index
+    /// is invalid
     [[nodiscard]] Rail *rail(size_t idx) {
-        ASSERT(idx < m_rails.size());
-        return m_rails[idx];
+        return idx < m_rails.size() ? m_rails[idx] : nullptr;
     }
 
     /// @brief Fetches the rail at the given index
     /// @param idx The index of the rail to fetch
-    /// @return A const pointer to the rail at the given index in @ref m_rails
-    /// @pre Requires that `idx` is a valid index within @ref m_rails
+    /// @return A const pointer to the rail at the given index in @ref m_rails, or `nullptr` if the
+    /// index is invalid
     [[nodiscard]] const Rail *rail(size_t idx) const {
-        ASSERT(idx < m_rails.size());
-        return m_rails[idx];
+        return idx < m_rails.size() ? m_rails[idx] : nullptr;
     }
 
     /// @endGetters

@@ -44,9 +44,18 @@ public:
     [[nodiscard]] ResAnmChr resAnmChr(const char *pName) const {
         ResDic dic = ResDic(&m_data->dict.topLevel);
         void *dicData = dic["AnmChr(NW4R)"];
-        ASSERT(dicData);
+
+        if (!dicData) {
+            PANIC("Could not find the AnmChr(NW4R) folder in the .brres file!");
+        }
+
         void *anmChrData = ResDic(dicData)[pName];
-        ASSERT(anmChrData);
+
+        if (!anmChrData) {
+            PANIC("Could not find the %s animation in the AnmChr(NW4R) folder in the .brres file!",
+                    pName);
+        }
+
         return ResAnmChr(anmChrData);
     }
 
