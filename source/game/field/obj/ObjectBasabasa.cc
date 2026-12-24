@@ -131,7 +131,12 @@ ObjectBasabasa::ObjectBasabasa(const System::MapdataGeoObj &params)
       m_startFrame(static_cast<u32>(params.setting(6))),
       m_batSpacing(static_cast<u32>(static_cast<f32>(params.setting(5)) /
               static_cast<f32>(params.setting(0)) / static_cast<f32>(m_batsPerGroup))) {
-    f32 railLen = RailManager::Instance()->rail(params.pathId())->getPathLength();
+    const auto *rail = RailManager::Instance()->rail(params.pathId());
+    if (!rail) {
+        PANIC("ObjectBasabasa has an invalid pathId! (%hd)", params.pathId());
+    }
+
+    f32 railLen = rail->getPathLength();
     f32 speed = static_cast<f32>(params.setting(0));
     u32 groupCount = static_cast<u32>(railLen / speed / static_cast<f32>(m_initialTimer)) + 1;
 

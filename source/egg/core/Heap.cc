@@ -38,8 +38,8 @@ Heap *Heap::becomeCurrentHeap() {
 /// @param size The size of the block in bytes
 /// @param align The alignment of the block. A negative alignment allocates from the end of the heap
 /// @param pHeap The heap to allocate from, or `nullptr` to use @ref s_currentHeap
-/// @return A pointer to the block, or `nullptr` if the allocation failed
-/// @details Logs a warning and returns `nullptr` if:
+/// @return A pointer to the block, or `nullptr` if allocating from `pHeap` failed
+/// @details Panics if:
 /// - `pHeap` is `nullptr` and the allocation from @ref s_currentHeap fails.
 /// - `pHeap` and @ref s_currentHeap are both `nullptr`.
 void *Heap::Alloc(size_t size, int align, Heap *pHeap) {
@@ -62,9 +62,9 @@ void *Heap::Alloc(size_t size, int align, Heap *pHeap) {
             f32 heapFreeSizeMB = static_cast<f32>(heapFreeSize) / BYTES_TO_MBYTES;
             f32 sizeMB = static_cast<f32>(size) / BYTES_TO_MBYTES;
 
-            WARN("HEAP ALLOC FAIL (%p, %s):\nTotal bytes: %d (%.1fMBytes)\nFree bytes: %d "
-                 "(%.1fMBytes)\nAlloc bytes: %zu "
-                 "(%.1fMBytes)\nAlign: %d",
+            PANIC("HEAP ALLOC FAIL (%p, %s):\nTotal bytes: %d (%.1fMBytes)\nFree bytes: %d "
+                  "(%.1fMBytes)\nAlloc bytes: %zu "
+                  "(%.1fMBytes)\nAlign: %d",
                     currentHeap, currentHeap->getName(), heapSize, static_cast<f64>(heapSizeMB),
                     heapFreeSize, static_cast<f64>(heapFreeSizeMB), size, static_cast<f64>(sizeMB),
                     align);
@@ -73,8 +73,7 @@ void *Heap::Alloc(size_t size, int align, Heap *pHeap) {
         return block;
     }
 
-    WARN("HEAP ALLOC FAIL: Cannot allocate %zu from heap %p", size, pHeap);
-    return nullptr;
+    PANIC("HEAP ALLOC FAIL: Attempted to allocate %zu bytes from nullptr", size);
 }
 
 /// @addr{0x80229B84}

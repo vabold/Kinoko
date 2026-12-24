@@ -111,7 +111,9 @@ KartObjectManager::~KartObjectManager() {
 void KartObjectManager::loadScaleAnimations() {
     auto *resMgr = System::ResourceManager::Instance();
     const void *file = resMgr->getFile("driver.brres", nullptr, System::ArchiveId::Core);
-    ASSERT(file);
+    if (!file) {
+        PANIC("Could not find driver.brres!");
+    }
 
     // Copy construct onto the heap
     auto resAnmChr = Abstract::g3d::ResFile(file).resAnmChr("thunder_scale_up");
