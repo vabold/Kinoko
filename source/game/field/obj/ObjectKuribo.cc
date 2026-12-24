@@ -66,7 +66,7 @@ void ObjectKuribo::calc() {
     ++m_currFrame;
 }
 
-/// @addr{0x806dd278}
+/// @addr{0x806DD278}
 /// @copybrief ObjectBase::loadAnims()
 /// @details Loads the Goomba's walking animations, `walk_l` and `walk_r`.
 void ObjectKuribo::loadAnims() {
