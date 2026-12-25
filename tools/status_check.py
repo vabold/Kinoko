@@ -1,13 +1,13 @@
-# Validate that the framecounts in STATUS.md are up-to-date. This is done by trying to run the entire test case and
-# asserting that the sync framecount is the highest it currently can be. This helps us capture when changes focused
-# on one test case actually benefit a different test case.
+# Validate that the framecounts in STATUS.md are up-to-date. This is done by trying to run the
+# entire test case and asserting that the sync framecount is the highest it currently can be. This
+# helps us capture when changes focused on one test case actually benefit a different test case.
 
-from generate_tests import generate_tests
 import json
 import os
 import subprocess
 import sys
 from typing import Dict, TypedDict
+from generate_tests import generate_tests
 
 STATUS_TEST_CASE_FILENAME = 'statusTestCases.json'
 
@@ -67,55 +67,68 @@ class KinokoOutputValidator:
             desync_frame = self.get_test_case_frame_lower_bound()
             self.test_cases[name] = desync_frame
 
-    # e.g. Get "rr-ng-rta-2-24-281" from [TestDirector.cc:112] REPORT: Test Case
-    # Passed: rr-ng-rta-2-24-281 [1207 / 9060]
+    # e.g. Get "ghost-file" from
+    # [TestDirector.cc:112] REPORT: Test Case Passed: ghost-file [1207 / 9060]
     def get_test_case_name(self) -> str:
         return self.current_line.split(':')[3].split(' ')[1]
 
-    # e.g. Get the "814" from [TestDirector.hh:55] REPORT: Test Case Failed: rr-ng-rta-2-24-281 [814 / 9060]
+    # e.g. Get "814" from [TestDirector.hh:55] REPORT: Test Case Failed: ghost-file [814 / 9060]
     def get_test_case_frame_lower_bound(self) -> int:
         return int(self.current_line.split(':')[3].split('[')[1].split(' ')[0])
+
+    def validate_synced_test_case(self, test_case: TestCase) -> bool:
+        if test_case.sync_frame != test_case.total_frames:
+             # We have a synced test case, but the label is incorrect
+            print(
+                f"{test_case.name.ljust(20)}\t{test_case.sync_frame}\t->\t"
+                f"{test_case.total_frames}\t[LABEL]")
+            return False
+
+        if test_case.emoji != '✔️':
+            # Wrong emoji. It should be a checkmark.
+            print(f"{test_case.name.ljust(20)}\t❌\t->\t✔️\t[EMOJI]")
+            return False
+
+        if test_case.has_description:
+            # There should be no desync reason for a synced test case.
+            print(
+                f"{test_case.name.ljust(20)}\t"
+                "Synchronized runs should not have a desync [REASON]")
+            return False
+
+        return True
+
+    def validate_desynced_test_case(self, test_case: TestCase) -> bool:
+        if test_case.emoji != '❌':
+            # Wrong emoji. It should be an x.
+            print(f"{test_case.name.ljust(20)}\t✔️\t->\t❌\t[EMOJI]")
+            return False
+
+        if not test_case.has_description:
+            # There should be a desync reason if we haven't synced the full test case.
+            print(
+                f"{test_case.name.ljust(20)}\t"
+                "Desynchronized runs should have a desync [REASON]")
+            return False
+
+        return True
 
     def validate_test_case(self, test_case: TestCase) -> bool:
         desync_frame = self.test_cases[test_case.name]
 
         if desync_frame == test_case.total_frames:
-            if test_case.sync_frame == test_case.total_frames:
-                if test_case.emoji != '✔️':
-                    # Wrong emoji. It should be a checkmark.
-                    print(f"{test_case.name.ljust(20)}\t❌\t->\t✔️\t[EMOJI]")
-                    return False
-
-                if test_case.has_description:
-                    # There should be no desync reason for a synced test case.
-                    print(
-                        f"{test_case.name.ljust(20)}\tSynchronized runs should not have a desync reason [REASON]")
-                    return False
-                return True
-
-            # We have a synced test case, but the label is incorrect
-            print(
-                f"{test_case.name.ljust(20)}\t{test_case.sync_frame}\t->\t{test_case.total_frames}\t[LABEL]")
-            return False
+            return self.validate_synced_test_case(test_case)
 
         if desync_frame - 1 == test_case.sync_frame:
-            if test_case.emoji != '❌':
-                # Wrong emoji. It should be an x.
-                print(f"{test_case.name.ljust(20)}\t✔️\t->\t❌\t[EMOJI]")
-                return False
-
-            if not test_case.has_description:
-                # There should be a desync reason if we haven't synced the full test case.
-                print(
-                    f"{test_case.name.ljust(20)}\tDesynchronized runs should have a desync reason [REASON]")
-                return False
-            return True
+            return self.validate_desynced_test_case(test_case)
 
         # Our framecount isn't up-to-date - the test case desyncs either later or
         # earlier than captured in STATUS.md
-        early_or_late = "EARLY" if (desync_frame - 1 < test_case.sync_frame) else "LATER"
+        early_or_late = "EARLY" if (
+            desync_frame - 1 < test_case.sync_frame) else "LATER"
         print(
-            f"{test_case.name.ljust(20)}\t{test_case.sync_frame}\t->\t{desync_frame - 1}\t[{early_or_late}]")
+            f"{test_case.name.ljust(20)}\t{test_case.sync_frame}\t->\t"
+            f"{desync_frame - 1}\t[{early_or_late}]")
 
         return False
 
@@ -125,7 +138,7 @@ def get_test_cases_from_status_md() -> Dict[str, TestCase]:
     # Read STATUS.md and parse test cases to dictionary
     with open('STATUS.md', 'r', encoding='utf-8') as f:
         # Skip the first 4 lines to get to first test case line
-        for i in range(4):
+        for _ in range(4):
             next(f)
 
         for line in f:
@@ -151,7 +164,7 @@ def create_json_file(test_cases: Dict[str, TestCase]):
     for key, value in test_cases.items():
         test_case_dict[key] = value.to_json()
 
-    with open(STATUS_TEST_CASE_FILENAME, 'w') as f:
+    with open(STATUS_TEST_CASE_FILENAME, 'w', encoding='utf-8') as f:
         f.write(json.dumps(test_case_dict, indent=4))
 
 
@@ -165,14 +178,15 @@ def main():
     generate_tests(STATUS_TEST_CASE_FILENAME)
 
     # Run Kinoko. subprocess.run shell behavior varies between Windows and Linux
-    exec = os.path.join('.', 'kinoko')
+    exe = os.path.join('.', 'kinoko')
     args = [
-        exec,
+        exe,
         "test",
         "-s",
         "testCases.bin",
-    ] if sys.platform.startswith('win32') else exec + " test -s testCases.bin"
-    result = subprocess.run(args, cwd='out', shell=True, capture_output=True, text=True)
+    ] if sys.platform.startswith('win32') else exe + " test -s testCases.bin"
+    result = subprocess.run(args, cwd='out', shell=True,
+                            capture_output=True, text=True, check=False)
 
     # Check each test case is up-to-date. If not, return non-zero exit code so
     # our build action is aware.

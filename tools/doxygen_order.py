@@ -14,7 +14,8 @@ Exits with status 1 if any block is out of order.
 import os
 import re
 import sys
-from pathlib import Path
+
+from source_files import iter_source_files
 
 RANKS = {
     'addr': 0,
@@ -135,7 +136,7 @@ def check_block(block):
     """Returns (line_no, message) for the first out-of-order tag in one block, or None."""
     verbatim_end = None
     # (rank, tag, line_no) of the highest-ranked tag seen so far
-    highest = None
+    highest = (-1, None, None)
 
     for line_no, text in block:
         match = TAG_RE.match(text)
@@ -145,11 +146,11 @@ def check_block(block):
             rank = RANKS.get(tag)
 
             if rank is not None:
-                if highest is not None and rank < highest[0]:
+                if rank < highest[0]:
                     return (line_no, f'@{tag} must come before @{highest[1]} '
                             f'(line {highest[2]}); expected order is {ORDER_TEXT}')
 
-                if highest is None or rank > highest[0]:
+                if rank > highest[0]:
                     highest = (rank, tag, line_no)
 
         verbatim_end = scan_verbatim(text, verbatim_end)
@@ -157,22 +158,11 @@ def check_block(block):
     return None
 
 
-def iter_files(paths):
-    for path in paths:
-        path = Path(path)
-
-        if path.is_file():
-            yield path
-        else:
-            yield from sorted(p for p in path.rglob('*') if p.suffix in EXTENSIONS)
-
-
 def main(argv):
-    paths = argv[1:] or ['include', 'source']
     in_ci = os.environ.get('GITHUB_ACTIONS') == 'true'
     count = 0
 
-    for path in iter_files(paths):
+    for path in iter_source_files(argv[1:], EXTENSIONS):
         file = path.as_posix()
         lines = path.read_text(encoding='utf-8').splitlines()
 

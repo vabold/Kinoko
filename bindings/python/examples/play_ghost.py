@@ -1,4 +1,5 @@
-"""Example script which replays a ghost replay via the Python package and checks that the race times match the ghost.
+"""Example script which replays a ghost replay via the Python package
+and checks that the race times match the ghost.
 
 Usage: python play_ghost.py <ghost.rkg> [--root <directory containing Race/>]
 

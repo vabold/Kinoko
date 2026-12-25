@@ -1,8 +1,8 @@
 import asyncio
-import discord
-from dotenv import load_dotenv
 import os
 from typing import Optional
+import discord
+from dotenv import load_dotenv
 
 # Global variable management
 load_dotenv()
@@ -12,8 +12,9 @@ SP_PATH = os.getenv("sp_path")
 NAND_PATH = os.getenv("nand_path")
 KINOKO_PATH = os.getenv("kinoko_path")
 KINOKO_EXEC = os.getenv("kinoko_exec")
-IS_GENERATING_KRKG = False
-IS_REPLAYING_GHOST = False
+
+KRKG_LOCK = asyncio.Lock()
+REPLAY_LOCK = asyncio.Lock()
 
 client = discord.Client(intents=discord.Intents.default())
 tree = discord.app_commands.CommandTree(client)
@@ -73,7 +74,7 @@ async def dolphin_ok() -> bool:
 async def dolphin_fail() -> Optional[str]:
     fail_path = os.path.join(NAND_PATH, "fail")
     if os.path.exists(fail_path):
-        with open(fail_path, "r") as f:
+        with open(fail_path, "r", encoding="utf-8") as f:
             return f.read()
     else:
         return None
@@ -104,7 +105,8 @@ async def dolphin_generate_krkg(ghost: bytes, interaction: discord.Interaction):
 
         await respond_krkg_success(
             interaction,
-            discord.File(os.path.join(NAND_PATH, "test.krkg"), filename="test.krkg"),
+            discord.File(os.path.join(NAND_PATH, "test.krkg"),
+                         filename="test.krkg"),
         )
         return
 
@@ -112,8 +114,9 @@ async def dolphin_generate_krkg(ghost: bytes, interaction: discord.Interaction):
     if fail:
         await respond_fail_error(interaction, fail)
         return
+
     # Empty string is falsey, leading to two situations where fail is False
-    elif os.path.exists(os.path.join(NAND_PATH, "fail")):
+    if os.path.exists(os.path.join(NAND_PATH, "fail")):
         await respond_bug_error(
             interaction, "Dolphin returned fail, but there's no explanation"
         )
@@ -155,7 +158,7 @@ async def replay_run() -> int:
 async def replay_results() -> Optional[str]:
     results_path = os.path.join(KINOKO_PATH, "results.txt")
     if os.path.exists(results_path):
-        with open(results_path, "r") as f:
+        with open(results_path, "r", encoding="utf-8") as f:
             return f.read()
     else:
         return None
@@ -186,8 +189,9 @@ async def replay_exec(ghost: bytes, interaction: discord.Interaction):
             tip="This is a desync! Send the ghost in the Kinoko Discord server!",
         )
         return
+
     # Empty string is falsey, leading to two situations where fail is False
-    elif os.path.exists(os.path.join(KINOKO_PATH, "results.txt")):
+    if os.path.exists(os.path.join(KINOKO_PATH, "results.txt")):
         await respond_bug_error(
             interaction, "Kinoko closed, but there's no explanation"
         )
@@ -204,7 +208,8 @@ async def replay_exec(ghost: bytes, interaction: discord.Interaction):
 async def respond_generic_error(
     interaction: discord.Interaction, error: str, tip: Optional[str] = None
 ):
-    embed = discord.Embed(color=0xFF595E, title="Error!", description=f"### {error}")
+    embed = discord.Embed(color=0xFF595E, title="Error!",
+                          description=f"### {error}")
     embed.set_footer(text=tip)
     if (
         interaction.response.type
@@ -218,7 +223,8 @@ async def respond_generic_error(
 async def respond_generic_success(
     interaction: discord.Interaction, msg: str, tip: Optional[str] = None
 ):
-    embed = discord.Embed(color=0x5EFF59, title="Success!", description=f"### {msg}")
+    embed = discord.Embed(color=0x5EFF59, title="Success!",
+                          description=f"### {msg}")
     embed.set_footer(text=tip)
 
     if (
@@ -233,7 +239,8 @@ async def respond_generic_success(
 async def respond_fail_error(
     interaction: discord.Interaction, error: str, tip: Optional[str] = None
 ):
-    embed = discord.Embed(color=0xFF595E, title="Fail!", description=f"### {error}")
+    embed = discord.Embed(color=0xFF595E, title="Fail!",
+                          description=f"### {error}")
     embed.set_footer(text=tip)
 
     if (
@@ -246,7 +253,8 @@ async def respond_fail_error(
 
 
 async def respond_bug_error(interaction: discord.Interaction, error: str):
-    embed = discord.Embed(color=0xFFCA3A, title="BUG!", description=f"### {error}")
+    embed = discord.Embed(color=0xFFCA3A, title="BUG!",
+                          description=f"### {error}")
     embed.set_footer(
         text="This should never be visible. "
         "Please report this to a Kinoko developer if you see this!"
@@ -296,8 +304,6 @@ async def command_ping(interaction: discord.Interaction):
 async def command_generate_krkg(
     interaction: discord.Interaction, ghost: discord.Attachment
 ):
-    global IS_GENERATING_KRKG
-
     # Log when people generate KRKGs
     print(f"{interaction.user.name} is requesting to generate a KRKG!")
 
@@ -319,30 +325,16 @@ async def command_generate_krkg(
         )
         return
 
-    # We can only generate one KRKG at a time, due to how we I/O with Dolphin
-    # This theoretically creates a race condition, but with low traffic in mind,
-    # the chances of a collision are incredibly unlikely
-    # TODO: This command should use a mutex to add to a queue that another thread reads from
-    if IS_GENERATING_KRKG:
-        await respond_generic_error(
-            interaction,
-            "Already generating a KRKG",
-            "I can only handle one ghost at a time. Try again later!",
-        )
-        return
-
-    IS_GENERATING_KRKG = True
     await interaction.response.defer(ephemeral=True, thinking=True)
-    await dolphin_generate_krkg(await ghost.read(), interaction)
-    IS_GENERATING_KRKG = False
+    ghost_bytes = await ghost.read()
+    async with KRKG_LOCK:
+        await dolphin_generate_krkg(ghost_bytes, interaction)
 
 
 @tree.command(name="replay_ghost")
 async def command_replay_ghost(
     interaction: discord.Interaction, ghost: discord.Attachment
 ):
-    global IS_REPLAYING_GHOST
-
     # Log when people generate KRKGs
     print(f"{interaction.user.name} is requesting to replay a ghost!")
 
@@ -364,22 +356,10 @@ async def command_replay_ghost(
         )
         return
 
-    # We can only replay one ghost at a time, due to how we I/O with Kinoko
-    # This theoretically creates a race condition, but with low traffic in mind,
-    # the chances of a collision are incredibly unlikely
-    # TODO: This command should use a mutex to add to a queue that another thread reads from
-    if IS_REPLAYING_GHOST:
-        await respond_generic_error(
-            interaction,
-            "Already replaying a ghost",
-            "I can only handle one ghost at a time. Try again later!",
-        )
-        return
-
-    IS_REPLAYING_GHOST = True
     await interaction.response.defer(ephemeral=True, thinking=True)
-    await replay_exec(await ghost.read(), interaction)
-    IS_REPLAYING_GHOST = False
+    ghost_bytes = await ghost.read()
+    async with REPLAY_LOCK:
+        await replay_exec(ghost_bytes, interaction)
 
 
 if __name__ == "__main__":

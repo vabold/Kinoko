@@ -1,0 +1,17 @@
+[MAIN]
+output-format=colorized
+init-hook='import sys; sys.path.append("tools")'
+
+[MESSAGES CONTROL]
+disable=missing-module-docstring,
+        missing-class-docstring,
+        missing-function-docstring,
+
+[IMPORTS]
+allow-reexport-from-package=yes
+
+[FORMAT]
+max-line-length=100
+
+[TYPECHECK]
+ignored-modules=kinoko
