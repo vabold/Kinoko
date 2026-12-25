@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 
 namespace Kinoko::Abstract::File {
@@ -47,7 +48,13 @@ u8 *Load(const char *path, size_t &size) {
 
     std::ifstream file(filepath, std::ios::binary);
     if (!file) {
-        PANIC("Failed to load file %s! (KINOKO_FILESYSTEM_ROOT=%s)", path, root ? root : "(unset)");
+        std::error_code ec;
+        std::filesystem::path fullPath = std::filesystem::absolute(filepath, ec).lexically_normal();
+        PANIC("Failed to load file %s! (KINOKO_FILESYSTEM_ROOT=%s)\n"
+              "Kinoko needs files from a Mario Kart Wii disc.\n"
+              "For instructions on extracting these files, view the README at: "
+              "https://github.com/vabold/Kinoko",
+                ec ? filepath : fullPath.string().c_str(), root ? root : "(unset)");
     }
 
     file.seekg(0, std::ios::end);
