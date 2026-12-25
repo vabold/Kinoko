@@ -8,10 +8,10 @@ Usage: doxygen_addr.py [paths...]   (defaults to include/ and source/)
 Exits with status 1 if any @addr has the wrong case.
 """
 
-import os
 import re
 import sys
-from pathlib import Path
+
+from source_files import iter_source_files
 
 EXTENSIONS = {'.cc', '.hh'}
 
@@ -40,21 +40,10 @@ def check_addr(content):
     return errors
 
 
-def iter_files(paths):
-    for path in paths:
-        path = Path(path)
-
-        if path.is_file():
-            yield path
-        else:
-            yield from sorted(p for p in path.rglob('*') if p.suffix in EXTENSIONS)
-
-
 def main(argv):
-    paths = argv[1:] or ['include', 'source']
     count = 0
 
-    for path in iter_files(paths):
+    for path in iter_source_files(argv[1:], EXTENSIONS):
         lines = path.read_text(encoding='utf-8').splitlines()
 
         for line_no, line in enumerate(lines, 1):

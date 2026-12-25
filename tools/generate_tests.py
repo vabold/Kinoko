@@ -2,29 +2,39 @@ import json
 import os
 import struct
 from argparse import ArgumentParser
+from dataclasses import dataclass
 
+TEST_CASE_HEADER = b'TSTH'
+TEST_CASE_FOOTER = b'TSTF'
+
+BINARY_VER_MAJOR = 1
+BINARY_VER_MINOR = 0
+
+@dataclass
 class TestCase:
-    def __init__(self, key, value):
-        self.name = str.encode(key) + b'\x00'
-        self.rkgPath = str.encode("../"+value["rkgPath"]) + b'\x00'
-        self.krkgPath = str.encode("../"+value["krkgPath"]) + b'\x00'
-        self.targetFrame = value["targetFrame"]
+    name: bytes
+    rkg_path: bytes
+    krkg_path: bytes
+    target_frame: int
+
+    @classmethod
+    def from_json(cls, key, value):
+        return cls(
+            name=key.encode() + b'\x00',
+            rkg_path=f'../{value["rkgPath"]}'.encode() + b'\x00',
+            krkg_path=f'../{value["krkgPath"]}'.encode() + b'\x00',
+            target_frame=value['targetFrame'],
+        )
 
 def generate_tests(filename = 'testCases.json', out_filename = 'out/testCases.bin'):
     # Parse test cases from JSON
     tests = []
 
-    with open(filename) as f:
+    with open(filename, encoding='utf-8') as f:
         data = json.load(f)
 
         for key, value in data.items():
-            tests.append(TestCase(key, value))
-
-    TEST_CASE_HEADER = b'TSTH'
-    TEST_CASE_FOOTER = b'TSTF'
-
-    BINARY_VER_MAJOR = 1
-    BINARY_VER_MINOR = 0
+            tests.append(TestCase.from_json(key, value))
 
     # Generate binary (enforce big-endian)
     os.makedirs("out", exist_ok=True)
@@ -43,26 +53,26 @@ def generate_tests(filename = 'testCases.json', out_filename = 'out/testCases.bi
             f.write(struct.pack('>4s', TEST_CASE_HEADER))
 
             # Total memory size for this test case (excluding header/footer)
-            nameLen = len(test.name)
-            rkgLen = len(test.rkgPath)
-            krkgLen = len(test.krkgPath)
-            totalSize = 2 + nameLen + 2 + rkgLen + 2 + krkgLen + 2
-            f.write(struct.pack('>H', totalSize))
+            name_len = len(test.name)
+            rkg_len = len(test.rkg_path)
+            krkg_len = len(test.krkg_path)
+            total_size = 2 + name_len + 2 + rkg_len + 2 + krkg_len + 2
+            f.write(struct.pack('>H', total_size))
 
             # Test name
-            f.write(struct.pack('>H', nameLen))
-            f.write(struct.pack('>' + str(nameLen) + 's', test.name))
+            f.write(struct.pack('>H', name_len))
+            f.write(struct.pack('>' + str(name_len) + 's', test.name))
 
             # RKG
-            f.write(struct.pack('>H', rkgLen))
-            f.write(struct.pack('>' + str(rkgLen) + 's', test.rkgPath))
+            f.write(struct.pack('>H', rkg_len))
+            f.write(struct.pack('>' + str(rkg_len) + 's', test.rkg_path))
 
             # KRKG
-            f.write(struct.pack('>H', krkgLen))
-            f.write(struct.pack('>' + str(krkgLen) + 's', test.krkgPath))
+            f.write(struct.pack('>H', krkg_len))
+            f.write(struct.pack('>' + str(krkg_len) + 's', test.krkg_path))
 
             # Total frames of run sync expected
-            f.write(struct.pack('>H', test.targetFrame))
+            f.write(struct.pack('>H', test.target_frame))
 
             # Alignment check footer
             f.write(struct.pack('<4s', TEST_CASE_FOOTER))

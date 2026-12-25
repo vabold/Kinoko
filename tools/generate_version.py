@@ -69,20 +69,24 @@ def build_header(version: str, commit: str) -> str:
 
 def write_if_changed(path: str, contents: str) -> None:
     try:
-        with open(path, 'r', newline='') as f:
+        with open(path, 'r', newline='', encoding='utf-8') as f:
             if f.read() == contents:
                 return
     except FileNotFoundError:
         pass
 
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
-    with open(path, 'w', newline='') as f:
+    with open(path, 'w', newline='', encoding='utf-8') as f:
         f.write(contents)
 
 
-if __name__ == '__main__':
+def main():
     parser = ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('output', help='Path of the header to generate')
     args = parser.parse_args()
 
     write_if_changed(args.output, build_header(get_version(), get_commit()))
+
+
+if __name__ == '__main__':
+    main()

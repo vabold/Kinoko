@@ -245,8 +245,6 @@ jobs:
         uses: actions/download-artifact@v6
         with:
           name: Kinoko output
-      - name: Calculate progression
-        run: python3 tools/progress.py results.txt
       - name: Create doxygen dir
         run: mkdir -p out/website/docs
 

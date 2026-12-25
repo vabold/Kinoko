@@ -55,3 +55,16 @@ jobs:
             echo "QUIET = YES"
             echo "OUTPUT_DIRECTORY = $RUNNER_TEMP/doxygen"
           ) | doxygen -
+
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Pylint
+        run: pip install pylint discord dotenv requests
+      - name: Lint
+        run: |
+          dirs="./configure.py tools bindings/python"
+          find $dirs -regex '.*\.py' | xargs python -m pylint
