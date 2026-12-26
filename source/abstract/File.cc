@@ -2,7 +2,6 @@
 
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <filesystem>
 #include <fstream>
 
@@ -17,44 +16,26 @@ namespace Kinoko::Abstract::File {
 /// it. Otherwise, the path is relative to the current working directory. Panics if the file can't
 /// be opened or its size or data can't be read.
 u8 *Load(const char *path, size_t &size) {
-    char filepath[256];
-
     if (path[0] == '/') {
         path++;
     }
 
     const char *root = std::getenv("KINOKO_FILESYSTEM_ROOT");
-
+    std::filesystem::path filepath = path;
     if (root && root[0] != '\0') {
-        // path relative to KINOKO_FILESYSTEM_ROOT
-#ifdef _WIN32
-        const char separator = '\\';
-#else
-        const char separator = '/';
-#endif
-
-        size_t rootLen = std::strlen(root);
-        bool rootEndsWithSep = root[rootLen - 1] == separator;
-
-        if (rootEndsWithSep) {
-            std::snprintf(filepath, sizeof(filepath), "%s%s", root, path);
-        } else {
-            std::snprintf(filepath, sizeof(filepath), "%s%c%s", root, separator, path);
-        }
-    } else {
-        // Path relative to current working directory
-        std::snprintf(filepath, sizeof(filepath), "%s", path);
+        filepath = std::filesystem::path(root) / filepath;
     }
 
     std::ifstream file(filepath, std::ios::binary);
     if (!file) {
         std::error_code ec;
-        std::filesystem::path fullPath = std::filesystem::absolute(filepath, ec).lexically_normal();
+        std::filesystem::path fullPath = std::filesystem::absolute(filepath, ec);
         PANIC("Failed to load file %s! (KINOKO_FILESYSTEM_ROOT=%s)\n"
               "Kinoko needs files from a Mario Kart Wii disc.\n"
               "For instructions on extracting these files, view the README at: "
               "https://github.com/vabold/Kinoko",
-                ec ? filepath : fullPath.string().c_str(), root ? root : "(unset)");
+                (ec ? filepath : fullPath).lexically_normal().string().c_str(),
+                root ? root : "(unset)");
     }
 
     file.seekg(0, std::ios::end);
