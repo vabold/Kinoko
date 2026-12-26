@@ -577,7 +577,11 @@ ObjectCowHerd::ObjectCowHerd(const System::MapdataGeoObj &params) : ObjectCollid
         child->load();
     }
 
-    auto *rail = RailManager::Instance()->rail(static_cast<size_t>(params.pathId()));
+    auto *rail = RailManager::Instance()->rail(params.pathId());
+    if (!rail) {
+        PANIC("ObjectCowHerd has an invalid pathId! (%hd)", params.pathId());
+    }
+
     rail->checkSphereFull();
 }
 

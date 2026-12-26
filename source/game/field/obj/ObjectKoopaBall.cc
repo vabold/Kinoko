@@ -64,7 +64,11 @@ void ObjectKoopaBall::init() {
 
     auto *resMgr = System::ResourceManager::Instance();
     const void *file = resMgr->getFile("bombCore.brres", nullptr, System::ArchiveId::Core);
-    ASSERT(file);
+
+    if (!file) {
+        PANIC("Could not find bombCore.brres!");
+    }
+
     Abstract::g3d::ResFile resFile = Abstract::g3d::ResFile(file);
 
     m_bombCoreDrawMdl->linkAnims(0, &resFile, "bombCore", Render::AnmType::Chr);

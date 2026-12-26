@@ -27,9 +27,11 @@ ObjectVolcanoBallLauncher::ObjectVolcanoBallLauncher(const System::MapdataGeoObj
       m_initDelay(static_cast<f32>(params.setting(1))),
       m_cycleDuration(static_cast<f32>(params.setting(2))) {
     const auto *rail = RailManager::Instance()->rail(params.pathId());
-    ASSERT(rail);
-    const auto &points = rail->points();
+    if (!rail) {
+        PANIC("ObjectVolcanoBallLauncher has an invalid pathId! (%hd)", params.pathId());
+    }
 
+    const auto &points = rail->points();
     f32 pos = 0.0f;
 
     for (auto &point : points) {

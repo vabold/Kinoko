@@ -140,6 +140,10 @@ void ObjectBase::loadRail() {
     }
 
     auto *point = System::CourseMap::Instance()->getPointInfo(pathId);
+    if (!point) {
+        PANIC("%s has an invalid pathId! (%hd)", getName(), pathId);
+    }
+
     f32 speed = static_cast<f32>(m_mapObj->setting(0));
 
     if (point->setting(0) == 0) {

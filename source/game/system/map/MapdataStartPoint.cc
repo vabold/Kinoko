@@ -84,7 +84,10 @@ void MapdataStartPoint::findKartStartPoint(EGG::Vector3f &pos, EGG::Vector3f &ro
 
     CourseMap *courseMap = CourseMap::Instance();
     const MapdataStageInfo *stageInfo = courseMap->getStageInfo();
-    ASSERT(stageInfo);
+    if (!stageInfo) {
+        PANIC("Missing stage info in `course.kmp`!");
+    }
+
     int translationDirection = stageInfo->polePosition() == 1 ? -1 : 1;
 
     f32 cos = EGG::Mathf::CosFIdx(courseMap->skewAngle() * DEG2FIDX);

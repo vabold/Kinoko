@@ -111,8 +111,15 @@ EGG::RamStream KartParamFileManager::getHitboxStream(Vehicle vehicle) const {
     size_t size;
 
     auto *file = resourceManager->getBsp(vehicle, &size);
-    ASSERT(file);
-    ASSERT(size == sizeof(BSP));
+    if (!file) {
+        PANIC("Could not find %s.bsp!", resourceManager->GetVehicleName(vehicle));
+    }
+
+    if (size != sizeof(BSP)) {
+        PANIC("Invalid size for %s.bsp - Got %zu bytes, expected %zu",
+                resourceManager->GetVehicleName(vehicle), size, sizeof(BSP));
+    }
+
     return EGG::RamStream(file, size);
 }
 
