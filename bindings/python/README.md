@@ -6,8 +6,8 @@ The `kinoko` Python package allows a user to run Kinoko from Python. You can do 
 
 - g++ 13.1 (C++23)
 - ninja 1.3
-- CMake 3.15 or newer, and Ninja
-- Python 3.10 or newer, with its development headers
+- CMake 3.21
+- Python 3.10, with its development headers
 - The game files Kinoko needs (see [Extracting Files](../../README.md#extracting-files))
 
 ### Linux

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.21)
 project(Kinoko CXX)
 
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13.1)
@@ -8,7 +8,8 @@ if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_VERSION VERSIO
         "Point CXX at GCC 13.1 or newer (e.g. CXX=g++-14), and use a fresh build directory.")
 endif()
 
-if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+# Default to Release, but leave the build type alone when another project includes Kinoko
+if(PROJECT_IS_TOP_LEVEL AND NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
@@ -89,6 +90,7 @@ file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/sou
 list(FILTER SOURCE_FILES EXCLUDE REGEX ".*/host/main\\.cc$")
 
 add_library(libkinoko ${SOURCE_FILES})
+set_target_properties(libkinoko PROPERTIES OUTPUT_NAME kinoko)
 target_include_directories(libkinoko SYSTEM
     PUBLIC ${RK_INCLUDE_DIRS}
 )
@@ -108,23 +110,29 @@ if(KINOKO_BUILD_PYTHON)
     set_target_properties(libkinoko PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endif()
 
-set(PYTHON_COMPONENTS Interpreter)
-if(KINOKO_BUILD_PYTHON)
-    list(APPEND PYTHON_COMPONENTS Development.Module)
+# Only the executable, test suite, and bindings rely on Python, so a project that just links the
+# library doesn't need it
+if(PROJECT_IS_TOP_LEVEL OR KINOKO_BUILD_PYTHON)
+    set(PYTHON_COMPONENTS Interpreter)
+    if(KINOKO_BUILD_PYTHON)
+        list(APPEND PYTHON_COMPONENTS Development.Module)
+    endif()
+    find_package(Python 3.10 REQUIRED COMPONENTS ${PYTHON_COMPONENTS})
 endif()
-find_package(Python 3.10 REQUIRED COMPONENTS ${PYTHON_COMPONENTS})
 
-set(VERSION_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
-set(VERSION_HEADER ${VERSION_DIR}/Version.hh)
-set(VERSION_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_version.py)
-add_custom_target(GenerateVersion
-    COMMAND ${Python_EXECUTABLE} ${VERSION_SCRIPT} ${VERSION_HEADER}
-    BYPRODUCTS ${VERSION_HEADER}
-    COMMENT "Generating Version.hh"
-    VERBATIM
-)
+# The executable and test suite are only built when Kinoko is the main project. A project using
+# add_subdirectory just needs the library and none of these target names
+if(PROJECT_IS_TOP_LEVEL AND NOT KINOKO_BUILD_PYTHON)
+    set(VERSION_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
+    set(VERSION_HEADER ${VERSION_DIR}/Version.hh)
+    set(VERSION_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/tools/generate_version.py)
+    add_custom_target(GenerateVersion
+        COMMAND ${Python_EXECUTABLE} ${VERSION_SCRIPT} ${VERSION_HEADER}
+        BYPRODUCTS ${VERSION_HEADER}
+        COMMENT "Generating Version.hh"
+        VERBATIM
+    )
 
-if(NOT KINOKO_BUILD_PYTHON)
     add_executable(kinoko source/host/main.cc)
     add_dependencies(kinoko GenerateVersion)
     target_include_directories(kinoko SYSTEM PRIVATE ${VERSION_DIR})
