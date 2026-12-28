@@ -92,7 +92,9 @@ bool KHostSystem::reset() {
 /// @param trick The trick input
 /// @return Whether the inputs were valid, or `false` if @ref init() hasn't been called
 /// @pre Requires that @ref init() has been called already.
-/// @details The inputs are used by every following frame until they are set again.
+/// @details The inputs are used by every following frame until they are set again. @ref
+/// System::eButton::Drift is ignored, since @ref System::KPadHostController::calcImpl() determines
+/// it every frame from @ref System::eButton::Accelerate and @ref System::eButton::Brake.
 bool KHostSystem::setInputs(u16 buttons, f32 stickX, f32 stickY, System::Trick trick) {
     auto *controller = hostController();
     return controller && controller->setInputs(buttons, stickX, stickY, trick);
@@ -105,10 +107,29 @@ bool KHostSystem::setInputs(u16 buttons, f32 stickX, f32 stickY, System::Trick t
 /// @param trick The trick input
 /// @return Whether the inputs were valid, or `false` if @ref init() hasn't been called
 /// @pre Requires that @ref init() has been called already.
-/// @details The inputs are used by every following frame until they are set again.
+/// @details The inputs are used by every following frame until they are set again. @ref
+/// System::eButton::Drift is ignored, since @ref System::KPadHostController::calcImpl() determines
+/// it every frame from @ref System::eButton::Accelerate and @ref System::eButton::Brake.
 bool KHostSystem::setInputsRawStick(u16 buttons, u8 stickXRaw, u8 stickYRaw, System::Trick trick) {
     auto *controller = hostController();
     return controller && controller->setInputsRawStick(buttons, stickXRaw, stickYRaw, trick);
+}
+
+/// @brief Sets the inputs of the host controller
+/// @param buttons The button inputs
+/// @param stickXRaw The 0-centered raw stick input on the X axis `[-7, 7]`
+/// @param stickYRaw The 0-centered raw stick input on the Y axis `[-7, 7]`
+/// @param trick The trick input
+/// @return Whether the inputs were valid, or `false` if @ref init() hasn't been called
+/// @pre Requires that @ref init() has been called already.
+/// @details The inputs are used by every following frame until they are set again. @ref
+/// System::eButton::Drift is ignored, since @ref System::KPadHostController::calcImpl() determines
+/// it every frame from @ref System::eButton::Accelerate and @ref System::eButton::Brake.
+bool KHostSystem::setInputsRawStickZeroCenter(u16 buttons, s8 stickXRaw, s8 stickYRaw,
+        System::Trick trick) {
+    auto *controller = hostController();
+    return controller &&
+            controller->setInputsRawStickZeroCenter(buttons, stickXRaw, stickYRaw, trick);
 }
 
 /// @brief Checks whether the countdown has started

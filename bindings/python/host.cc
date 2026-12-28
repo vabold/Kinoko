@@ -87,6 +87,12 @@ void BindHostSystem(nb::class_<KHostSystem> &hostSystem) {
         CheckInputs(CheckedInstance(sys).setInputsRawStick(buttons, stickXRaw, stickYRaw, trick));
     };
 
+    auto SetInputsRawStickZeroCenter = [](KHostSystem &sys, u16 buttons, s8 stickXRaw, s8 stickYRaw,
+                                               System::Trick trick) {
+        CheckInputs(CheckedInstance(sys).setInputsRawStickZeroCenter(buttons, stickXRaw, stickYRaw,
+                trick));
+    };
+
     auto LoadState = [](KHostSystem &sys, const Host::Context &context) {
         CheckedInstance(sys).loadState(context);
     };
@@ -119,6 +125,11 @@ void BindHostSystem(nb::class_<KHostSystem> &hostSystem) {
                     nb::arg("trick") = System::Trick::None,
                     "Sets controller inputs. Expects `stick_x_raw` and `stick_y_raw` to be "
                     "integers in the range `[0, 14]`")
+            .def("set_inputs_raw_stick_zero_center", SetInputsRawStickZeroCenter,
+                    nb::arg("buttons"), nb::arg("stick_x_raw"), nb::arg("stick_y_raw"),
+                    nb::arg("trick") = System::Trick::None,
+                    "Sets controller inputs. Expects `stick_x_raw` and `stick_y_raw` to be "
+                    "integers in the range `[-7, 7]`")
             .def("countdown_started", Checked<&KHostSystem::hasCountdownStarted>(),
                     "Checks whether the countdown has started and controller inputs will start "
                     "being processed")

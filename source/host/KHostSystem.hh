@@ -39,9 +39,9 @@ public:
     [[nodiscard]] bool configure(const Config &config);
     bool reset();
 
-    [[nodiscard]] bool setInputs(u16 buttons, f32 stickX, f32 stickY, System::Trick trick);
-    [[nodiscard]] bool setInputsRawStick(u16 buttons, u8 stickXRaw, u8 stickYRaw,
-            System::Trick trick);
+    bool setInputs(u16 buttons, f32 stickX, f32 stickY, System::Trick trick);
+    bool setInputsRawStick(u16 buttons, u8 stickXRaw, u8 stickYRaw, System::Trick trick);
+    bool setInputsRawStickZeroCenter(u16 buttons, s8 stickXRaw, s8 stickYRaw, System::Trick trick);
 
     [[nodiscard]] bool hasCountdownStarted() const;
     [[nodiscard]] bool hasRaceStarted() const;
