@@ -145,7 +145,7 @@ void KPadGhostController::calcImpl() {
 }
 
 /// @brief Default constructor
-KPadHostController::KPadHostController() = default;
+KPadHostController::KPadHostController() : m_prevBrake(false), m_isInDrift(false) {}
 
 /// @brief Default virtual destructor
 KPadHostController::~KPadHostController() = default;
@@ -158,6 +158,8 @@ void KPadHostController::reset(bool driftIsAuto) {
     m_driftIsAuto = driftIsAuto;
     m_raceInputState.reset();
     m_connected = true;
+    m_prevBrake = false;
+    m_isInDrift = false;
 }
 
 /// @copybrief KPadController::controlSource()
@@ -179,11 +181,7 @@ bool KPadHostController::setInputs(const RaceInputState &state) {
 /// @param trick The trick input
 /// @return `true` if the input state is valid, `false` otherwise
 bool KPadHostController::setInputs(u16 buttons, const EGG::Vector2f &stick, Trick trick) {
-    m_raceInputState.buttons.setDirect(buttons);
-    m_raceInputState.stick = stick;
-    m_raceInputState.trick = trick;
-
-    return m_raceInputState.isValid();
+    return setInputs(buttons, stick.x, stick.y, trick);
 }
 
 /// @brief Sets the inputs of the controller
@@ -194,6 +192,8 @@ bool KPadHostController::setInputs(u16 buttons, const EGG::Vector2f &stick, Tric
 /// @return `true` if the input state is valid, `false` otherwise
 bool KPadHostController::setInputs(u16 buttons, f32 stickX, f32 stickY, Trick trick) {
     m_raceInputState.buttons.setDirect(buttons);
+    // Drift is determined every frame in calcImpl(), so the host can't set it directly
+    m_raceInputState.buttons.resetBit(eButton::Drift);
     m_raceInputState.stick.x = stickX;
     m_raceInputState.stick.y = stickY;
     m_raceInputState.trick = trick;
@@ -222,6 +222,26 @@ bool KPadHostController::setInputsRawStick(u16 buttons, u8 stickXRaw, u8 stickYR
 bool KPadHostController::setInputsRawStickZeroCenter(u16 buttons, s8 stickXRaw, s8 stickYRaw,
         Trick trick) {
     return setInputsRawStick(buttons, stickXRaw + 7, stickYRaw + 7, trick);
+}
+
+/// @copybrief KPadController::calcImpl()
+/// @details Sets @ref eButton::Drift the same way the game does for non-ghost controllers. A drift
+/// starts on the frame @ref eButton::Brake is pressed while @ref eButton::Accelerate is held, and
+/// continues until either button is released. Pressing @ref eButton::Accelerate while
+/// @ref eButton::Brake is already held doesn't start a drift.
+void KPadHostController::calcImpl() {
+    auto &buttons = m_raceInputState.buttons;
+    bool accelerate = buttons.onBit(eButton::Accelerate);
+    bool brake = buttons.onBit(eButton::Brake);
+
+    if (!accelerate || !brake) {
+        m_isInDrift = false;
+    } else if (!m_prevBrake) {
+        m_isInDrift = true;
+    }
+
+    buttons.changeBit(m_isInDrift, eButton::Drift);
+    m_prevBrake = brake;
 }
 
 /// @addr{0x80520F64}

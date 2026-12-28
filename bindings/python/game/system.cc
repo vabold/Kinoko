@@ -270,10 +270,11 @@ void BindInputs(nb::module_ &system) {
             .KINOKO_VALUE(ButtonMask, Brake)
             .KINOKO_VALUE(ButtonMask, Item)
             .KINOKO_VALUE(ButtonMask, Drift,
-                    "A fake button that is normally set in a ghost `.rkg` file whenever a drift "
-                    "hop starts. Setting this button manually will cause the ghost to perform a "
-                    "drift hop, even if they are at a standstill. Such a scenario will desync the "
-                    "player and will only succeed in ghost replays.");
+                    "A fake button that is set from the start of a drift hop until `Accelerate` or "
+                    "`Brake` is released. Setting it manually can cause the ghost to perform a "
+                    "standstill hop, which isn't possible in a live race. To prevent this from "
+                    "occurring, the Drift input is ignored when setting inputs with "
+                    "`KHostSystem`.");
 
     KINOKO_ENUM(system, ControlSource, "The type of controller")
             .KINOKO_VALUE(ControlSource, Unknown)

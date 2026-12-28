@@ -123,6 +123,12 @@ public:
     bool setInputs(u16 buttons, f32 stickX, f32 stickY, Trick trick);
     bool setInputsRawStick(u16 buttons, u8 stickXRaw, u8 stickYRaw, Trick trick);
     bool setInputsRawStickZeroCenter(u16 buttons, s8 stickXRaw, s8 stickYRaw, Trick trick);
+
+private:
+    void calcImpl() override;
+
+    bool m_prevBrake; ///< `true` if @ref eButton::Brake was held on the previous frame
+    bool m_isInDrift; ///< `true` if a drift is in progress, which sets @ref eButton::Drift
 };
 
 /// @brief A wrapper class which holds a @ref KPadController and manages a player's input state
