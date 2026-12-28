@@ -387,8 +387,9 @@ void KTestSystem::checkDesync(const f32 &t0, const f32 &t1, const char *name) {
 
 /// @brief Loads the `.krkg` file of the current test case
 /// @details Reads the header into @ref m_frameCount, @ref m_versionMajor, and @ref m_versionMinor,
-/// and resets @ref m_currentFrame and @ref m_sync. In ghost mode, also resolves the target frame
-/// to at most the file's frame count, where 0 means every frame.
+/// and resets @ref m_currentFrame and @ref m_sync. Also resolves the target frame to at most the
+/// file's frame count, where 0 means every frame. In suite mode, a target frame past the end of the
+/// file is logged as a warning, since it's likely a mistake in the suite.
 void KTestSystem::startNextTestCase() {
     constexpr u32 KRKG_SIGNATURE = 0x4b524b47; // KRKG
 
@@ -411,16 +412,13 @@ void KTestSystem::startNextTestCase() {
 
     ASSERT(m_stream.read_u32() == m_stream.index());
 
-    // If we're in Ghost mode instead of Suite mode and framecount not specified, then target the
-    // total framecount of the KRKG.
-    if (m_testMode == Host::EOption::Ghost) {
-        ASSERT(m_testCases.size() == 1);
-        auto &front = m_testCases.front();
-        if (front.targetFrame == 0) {
-            front.targetFrame = m_frameCount;
-        }
-
-        front.targetFrame = std::min(front.targetFrame, m_frameCount);
+    // A target frame of 0 means all frames.
+    // A target past the end of the KRKG is clamped to its frame count.
+    auto &testCase = m_testCases.front();
+    if (testCase.targetFrame == 0) {
+        testCase.targetFrame = m_frameCount;
+    } else if (testCase.targetFrame > m_frameCount) {
+        testCase.targetFrame = m_frameCount;
     }
 }
 

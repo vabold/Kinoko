@@ -23,5 +23,7 @@ Test cases specify the target sync frame and which RKG and KRKG files to sync. P
 |0x0A + ***N***|String|***R***|RKG path|
 |0x0A + ***N*** + ***R***|u16|2|***K*** = KRKG path length|
 |0x0C + ***N*** + ***R***|String|***K***|KRKG path|
-|0x0C + ***N*** + ***R*** + ***K***|u16|2|Target frame|
+|0x0C + ***N*** + ***R*** + ***K***|u16|2|Target frame; the last frame to validate. 0 validates every frame in the KRKG, and a value past the KRKG's frame count is clamped to the total frame count.
 |0x0E + ***N*** + ***R*** + ***K***|u32|4|Case footer; `0x54535446` (TSTF)|
+
+The RKG and KRKG paths are absolute, so Kinoko can run a suite from any working directory. In `testCases.json`, these paths can be absolute, or relative to the JSON file's directory. The generator script resolves relative paths when it writes the suite. As a result, a suite file only works on the machine that generated it, and should be regenerated rather than copied elsewhere.

@@ -18,15 +18,19 @@ class TestCase:
     target_frame: int
 
     @classmethod
-    def from_json(cls, key, value):
+    def from_json(cls, key, value, json_dir):
+        rkg_path = os.path.abspath(os.path.join(json_dir, value['rkgPath']))
+        krkg_path = os.path.abspath(os.path.join(json_dir, value['krkgPath']))
         return cls(
             name=key.encode() + b'\x00',
-            rkg_path=f'../{value["rkgPath"]}'.encode() + b'\x00',
-            krkg_path=f'../{value["krkgPath"]}'.encode() + b'\x00',
+            rkg_path=rkg_path.encode() + b'\x00',
+            krkg_path=krkg_path.encode() + b'\x00',
             target_frame=value['targetFrame'],
         )
 
 def generate_tests(filename = 'testCases.json', out_filename = 'out/testCases.bin'):
+    json_dir = os.path.dirname(os.path.abspath(filename))
+
     # Parse test cases from JSON
     tests = []
 
@@ -34,10 +38,10 @@ def generate_tests(filename = 'testCases.json', out_filename = 'out/testCases.bi
         data = json.load(f)
 
         for key, value in data.items():
-            tests.append(TestCase.from_json(key, value))
+            tests.append(TestCase.from_json(key, value, json_dir))
 
     # Generate binary (enforce big-endian)
-    os.makedirs("out", exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(out_filename)), exist_ok=True)
     with open(out_filename, 'wb') as f:
         # Number of test cases
         f.write(struct.pack('>H', len(tests)))
