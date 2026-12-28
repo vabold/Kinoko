@@ -37,9 +37,16 @@ set(COMMON_CXX_FLAGS
 
 option(KINOKO_BUILD_PYTHON "Build the _kinoko Python module" OFF)
 
-# nanobind needs RTTI for polymorphic objects that are returned to Python
+# RTTI is on by default so projects linking libkinoko can use dynamic_cast and typeid on its types.
+# nanobind needs RTTI for polymorphic objects that are returned to Python.
+# The kinoko executable doesn't need it.
+if(PROJECT_IS_TOP_LEVEL AND NOT KINOKO_BUILD_PYTHON)
+    set(KINOKO_USE_RTTI_DEFAULT OFF)
+else()
+    set(KINOKO_USE_RTTI_DEFAULT ON)
+endif()
 include(CMakeDependentOption)
-cmake_dependent_option(KINOKO_USE_RTTI "Enable RTTI (disable -fno-rtti)" OFF
+cmake_dependent_option(KINOKO_USE_RTTI "Enable RTTI (disable -fno-rtti)" ${KINOKO_USE_RTTI_DEFAULT}
     "NOT KINOKO_BUILD_PYTHON" ON)
 if(NOT KINOKO_USE_RTTI)
     list(APPEND COMMON_CXX_FLAGS -fno-rtti)
