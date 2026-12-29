@@ -1,4 +1,4 @@
-# KRKG File Format
+# KRKG File Format {#krkg_file_format}
 KRKG files contain information required to sync Time Trial ghosts in Kinoko. Instructions on generating KRKG files can be found [here](https://github.com/vabold/Kinoko/blob/main/README.md#create-krkg), and the source code for the build can be found [here](https://github.com/vabold/mkw-sp/tree/krkg).
 KRKG files are big-endian.
 

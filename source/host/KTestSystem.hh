@@ -19,6 +19,7 @@ namespace Kinoko {
 /// is compared against the `.krkg` data, and the test fails on the first frame that doesn't match.
 /// The system runs either a single test case or a suite of test cases, and writes the results to
 /// `results.txt`.
+/// @see @ref krkg_file_format
 class KTestSystem final : public KSystem {
 public:
     void init() override;
@@ -59,6 +60,56 @@ public:
             "  kinoko test -g ghost.rkg -k ghost.krkg -f 1000\n";
 
 private:
+    /// @brief The minor versions of the `.krkg` format, each named after what it added
+    enum Changelog {
+        Initial = 1,          ///< Position and full rotation
+        AddedExtVel = 2,      ///< External velocity
+        AddedIntVel = 3,      ///< Internal velocity
+        AddedSpeed = 4,       ///< Speed, acceleration, and soft speed limit
+        AddedRotation = 5,    ///< Main rotation and second angular velocity
+        AddedCheckpoints = 6, ///< Race completion, checkpoint ID, and respawn ID
+
+        Latest = AddedCheckpoints, ///< Internal only, used to identify the current minor version
+    };
+
+    /// @brief The header of a test suite binary
+    struct TestSuiteHeader {
+        u16 numTestCases; ///< The number of test cases in the binary
+        u16 versionMajor; ///< The major version of the suite binary format
+        u16 versionMinor; ///< The minor version of the suite binary format
+
+        /// @brief Initializes the header object from the provided stream
+        /// @param stream The stream to read suite header data from
+        void read(EGG::RamStream &stream) {
+            numTestCases = stream.read_u16();
+            versionMajor = stream.read_u16();
+            versionMinor = stream.read_u16();
+        }
+    };
+
+    STATIC_ASSERT(sizeof(TestSuiteHeader) == 0x6);
+
+    /// @brief The header of a `.krkg` file
+    struct TestHeader {
+        u32 signature;     ///< Always `KRKG`
+        u16 byteOrderMark; ///< 0xFEFF if the file is big-endian (always the case)
+        u16 frameCount;    ///< The number of frames of test data
+        u16 versionMajor;  ///< The major version of the file
+        u16 versionMinor;  ///< The minor version of the file (see `Changelog`)
+        u32 dataOffset;    ///< The offset of the test data from the start of the file
+
+        /// @brief Initializes the header struct from the provided big-endian stream
+        /// @param stream The big-endian stream to read from
+        void read(EGG::RamStream &stream) {
+            signature = stream.read_u32();
+            byteOrderMark = stream.read_u16();
+            frameCount = stream.read_u16();
+            versionMajor = stream.read_u16();
+            versionMinor = stream.read_u16();
+            dataOffset = stream.read_u32();
+        }
+    };
+
     /// @brief A single test case
     struct TestCase {
         std::string name;     ///< The name of the test case, used in reports
@@ -89,6 +140,8 @@ private:
         u8 jugemId;         ///< Expected @ref System::RaceManager::Player::m_jugemId
     };
 
+    STATIC_ASSERT(sizeof(TestData) == 0x64);
+
     EGG_NEW_DELETE_FRIEND
 
     KTestSystem();
@@ -108,6 +161,7 @@ private:
     void initSuite();
 
     void startNextTestCase();
+    void validateHeader(const TestHeader &header, size_t fileSize);
     bool popTestCase();
 
     bool calcTest();
@@ -131,11 +185,22 @@ private:
     std::queue<TestCase, alloc_deque<TestCase>> m_testCases; ///< The test cases left to run
     Host::EOption m_testMode; ///< Differentiates between test suite and ghost+krkg
 
-    u16 m_versionMajor; ///< The major version of the current `.krkg` file
     u16 m_versionMinor; ///< The minor version of the current `.krkg` file
     u16 m_frameCount;   ///< The number of frames in the current `.krkg` file
-    u16 m_currentFrame; ///< The frame currently being tested
+    u32 m_currentFrame; ///< The frame currently being tested
     bool m_sync;        ///< Whether the current test case has matched on every frame so far
+
+    /// @brief The major version of the `.krkg` file expected by Kinoko
+    /// @details If we ever bump KRKGs to a new version that breaks the current incremental parsing
+    /// logic, then this version should be incremented in the same commit as the new parsing
+    /// changes. This will prevent older versions of Kinoko from attempting to parse newer
+    /// incompatible KRKG formats.
+    static constexpr u16 CURRENT_MAJOR_VERSION = 0;
+
+    /// @brief Expected @ref TestData size for previous and current minor revisions
+    /// @details Used to check header validity while still supporting older minor versions.
+    static constexpr std::array<size_t, Latest> MINOR_VERSION_DATA_SIZE = {0x1C, 0x28, 0x34, 0x40,
+            0x5C, 0x64};
 };
 
 } // namespace Kinoko

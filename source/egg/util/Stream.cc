@@ -233,7 +233,10 @@ const char *RamStream::read_string() {
     const char *ret = reinterpret_cast<char *>(m_buffer + m_index);
     size_t remaining = m_size - m_index;
     size_t len = strnlen(ret, remaining);
-    ASSERT(len < remaining);
+
+    if (len == remaining) {
+        PANIC("String is not null-terminated within the stream!");
+    }
 
     m_index += len + 1;
     return ret;

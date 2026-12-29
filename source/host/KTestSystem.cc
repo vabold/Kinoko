@@ -14,31 +14,6 @@
 
 namespace Kinoko {
 
-/// @brief The minor versions of the `.krkg` format, each named after what it added
-/// @details We use an unscoped enum to avoid static_casting in all usecases. This is defined in
-/// the source due to its lack of scoping.
-/// @relates KTestSystem
-enum Changelog {
-    Initial = 1,          ///< Position and full rotation
-    AddedExtVel = 2,      ///< External velocity
-    AddedIntVel = 3,      ///< Internal velocity
-    AddedSpeed = 4,       ///< Speed, acceleration, and soft speed limit
-    AddedRotation = 5,    ///< Main rotation and second angular velocity
-    AddedCheckpoints = 6, ///< Race completion, checkpoint ID, and respawn ID
-};
-
-/// @brief The header of a `.krkg` file
-/// @details Only @ref byteOrderMark is read through this struct. The other fields are read through
-/// @ref KTestSystem::m_stream.
-struct TestHeader {
-    u32 signature;     ///< Always `KRKG`
-    u16 byteOrderMark; ///< 0xFEFF if the file is big-endian, or 0xFFFE if it is little-endian
-    u16 frameCount;    ///< The number of frames of test data
-    u16 versionMajor;  ///< The major version of the file
-    u16 versionMinor;  ///< The minor version of the file (see `Changelog`)
-    u32 dataOffset;    ///< The offset of the test data from the start of the file
-};
-
 /// @brief Initializes the system
 /// @details Creates the scene manager, registers @ref OnInit() as the race config's init callback,
 /// and clears `results.txt`. In suite mode, reads the test cases with @ref initSuite(). Then starts
@@ -59,27 +34,45 @@ void KTestSystem::init() {
 }
 
 /// @brief Reads the list of test cases from the suite file
-/// @details Panics if the suite's version isn't supported, or if a test case's signatures or
-/// lengths don't match its data.
+/// @details Panics in the following scenarios:
+/// - If the suite's version isn't supported
+/// - If a test case's signatures or lengths don't match its data
+/// - If the file is truncated
+/// - If the suite has no test cases
 void KTestSystem::initSuite() {
+    constexpr size_t SUITE_HEADER_SIZE = 3 * sizeof(u16);
     constexpr u32 TEST_HEADER_SIGNATURE = 0x54535448; // TSTH
     constexpr u32 TEST_FOOTER_SIGNATURE = 0x54535446; // TSTF
     constexpr u16 SUITE_MAJOR_VER = 1;
     constexpr u16 SUITE_MAX_MINOR_VER = 0;
 
-    u16 numTestCases = m_stream.read_u16();
-    u16 testMajorVer = m_stream.read_u16();
-    u16 testMinorVer = m_stream.read_u16();
-
-    if (testMajorVer != SUITE_MAJOR_VER || testMinorVer > SUITE_MAX_MINOR_VER) {
-        PANIC("Version not supported! Provided file is %d.%d while Kinoko supports up to %d.%d",
-                testMajorVer, testMinorVer, SUITE_MAJOR_VER, SUITE_MAX_MINOR_VER);
+    if (!m_stream.safe(SUITE_HEADER_SIZE)) {
+        PANIC("The suite file is too short to read its header!");
     }
 
-    for (u16 i = 0; i < numTestCases; ++i) {
+    TestSuiteHeader header;
+    header.read(m_stream);
+
+    if (header.versionMajor != SUITE_MAJOR_VER || header.versionMinor > SUITE_MAX_MINOR_VER) {
+        PANIC("Version not supported! Provided file is %d.%d while Kinoko supports up to %d.%d",
+                header.versionMajor, header.versionMinor, SUITE_MAJOR_VER, SUITE_MAX_MINOR_VER);
+    }
+
+    if (header.numTestCases == 0) {
+        PANIC("The suite file has no test cases!");
+    }
+
+    for (u16 i = 0; i < header.numTestCases; ++i) {
+        // Check it's safe to read the signature, totalSize, and nameLen
+        if (!m_stream.safe(sizeof(u32) + 2 * sizeof(u16))) {
+            PANIC("Prematurely reached suite EOF!");
+        }
+
         // Validate alignment
-        if (m_stream.read_u32() != TEST_HEADER_SIGNATURE) {
-            PANIC("Invalid binary data for test case!");
+        u32 sig = m_stream.read_u32();
+        if (sig != TEST_HEADER_SIGNATURE) {
+            PANIC("Invalid suite test case signature! Got 0x%X, expected 0x%X", sig,
+                    TEST_HEADER_SIGNATURE);
         }
 
         u16 totalSize = m_stream.read_u16();
@@ -91,16 +84,28 @@ void KTestSystem::initSuite() {
             PANIC("Test case name length mismatch!");
         }
 
+        if (!m_stream.safe(sizeof(u16))) {
+            PANIC("Prematurely reached suite EOF!");
+        }
+
         u16 rkgPathLen = m_stream.read_u16();
         testCase.rkgPath = m_stream.read_string();
         if (rkgPathLen != testCase.rkgPath.size() + 1) {
             PANIC("Test case RKG Path length mismatch!");
         }
 
+        if (!m_stream.safe(sizeof(u16))) {
+            PANIC("Prematurely reached suite EOF!");
+        }
+
         u16 krkgPathLen = m_stream.read_u16();
         testCase.krkgPath = m_stream.read_string();
         if (krkgPathLen != testCase.krkgPath.size() + 1) {
             PANIC("Test case KRKG Path length mismatch!");
+        }
+
+        if (!m_stream.safe(sizeof(u16) + sizeof(u32))) {
+            PANIC("Prematurely reached suite EOF!");
         }
 
         testCase.targetFrame = m_stream.read_u16();
@@ -333,7 +338,7 @@ void KTestSystem::checkDesync(const T &t0, const T &t1, const char *name) {
     }
 
     if (m_sync) {
-        REPORT("Test Case Failed: %s [%d / %d]", getCurrentTestCase().name.c_str(), m_currentFrame,
+        REPORT("Test Case Failed: %s [%u / %hu]", getCurrentTestCase().name.c_str(), m_currentFrame,
                 m_frameCount);
     }
 
@@ -370,7 +375,7 @@ void KTestSystem::checkDesync(const f32 &t0, const f32 &t1, const char *name) {
     m_sceneMgr->currentScene()->heap()->enableAllocation();
 
     if (m_sync) {
-        REPORT("Test Case Failed: %s [%d / %d]", getCurrentTestCase().name.c_str(), m_currentFrame,
+        REPORT("Test Case Failed: %s [%u / %hu]", getCurrentTestCase().name.c_str(), m_currentFrame,
                 m_frameCount);
     }
 
@@ -386,31 +391,32 @@ void KTestSystem::checkDesync(const f32 &t0, const f32 &t1, const char *name) {
 }
 
 /// @brief Loads the `.krkg` file of the current test case
-/// @details Reads the header into @ref m_frameCount, @ref m_versionMajor, and @ref m_versionMinor,
-/// and resets @ref m_currentFrame and @ref m_sync. Also resolves the target frame to at most the
-/// file's frame count, where 0 means every frame. In suite mode, a target frame past the end of the
-/// file is logged as a warning, since it's likely a mistake in the suite.
+/// @details Checks that the size of the KRKG file is at least the size of the header. Reads the
+/// header and calls @ref validateHeader() to check header validity. Resets @ref m_currentFrame and
+/// @ref m_sync. Also resolves the target frame to at most the file's frame count, where 0 means
+/// every frame. In suite mode, a target frame past the end of the file is logged as a warning,
+/// since it's likely a mistake in the suite.
+/// @see @ref krkg_file_format
 void KTestSystem::startNextTestCase() {
-    constexpr u32 KRKG_SIGNATURE = 0x4b524b47; // KRKG
-
     size_t size;
     u8 *krkg = Abstract::File::LoadHost(getCurrentTestCase().krkgPath.data(), size);
+
+    if (size < sizeof(TestHeader)) {
+        PANIC("The specified KRKG file was too short to read the header! %s",
+                getCurrentTestCase().krkgPath.c_str());
+    }
+
     m_stream = EGG::RamStream(krkg, static_cast<u32>(size));
+
+    TestHeader header;
+    header.read(m_stream);
+    validateHeader(header, size);
+
+    m_frameCount = header.frameCount;
+    m_versionMinor = header.versionMinor;
     m_currentFrame = -1;
     m_sync = true;
-
-    // Initialize endianness for the RAM stream
-    u16 mark = reinterpret_cast<TestHeader *>(krkg)->byteOrderMark;
-    std::endian endian = parse<u16>(mark) == 0xfeff ? std::endian::big : std::endian::little;
-    m_stream.setEndian(endian);
-
-    ASSERT(m_stream.read_u32() == KRKG_SIGNATURE);
-    m_stream.skip(2);
-    m_frameCount = m_stream.read_u16();
-    m_versionMajor = m_stream.read_u16();
-    m_versionMinor = m_stream.read_u16();
-
-    ASSERT(m_stream.read_u32() == m_stream.index());
+    m_stream.jump(header.dataOffset);
 
     // A target frame of 0 means all frames.
     // A target past the end of the KRKG is clamped to its frame count.
@@ -419,6 +425,57 @@ void KTestSystem::startNextTestCase() {
         testCase.targetFrame = m_frameCount;
     } else if (testCase.targetFrame > m_frameCount) {
         testCase.targetFrame = m_frameCount;
+    }
+}
+
+/// @brief Checks that the KRKG header is valid
+/// @param header The header of the KRKG file
+/// @param fileSize The total size in bytes of the KRKG file
+/// @details Checks that the header begins with the `KRKG` signature and that the file is
+/// big-endian. Checks that the major and minor versions are supported by this version of Kinoko.
+/// Lastly, checks that @ref TestHeader::dataOffset points after the header, and that @ref
+/// TestHeader::frameCount corresponds with all the packet data contained in the file.
+void KTestSystem::validateHeader(const TestHeader &header, size_t fileSize) {
+    constexpr u16 BOM_BIG = 0xFEFF;
+    constexpr u32 KRKG_SIGNATURE = 0x4B524B47; // KRKG
+
+    // Validate header
+    if (header.signature != KRKG_SIGNATURE) {
+        PANIC("Invalid KRKG signature in header! Expected 0x%X, got 0x%X", KRKG_SIGNATURE,
+                header.signature);
+    }
+
+    if (header.byteOrderMark != BOM_BIG) {
+        PANIC("Invalid byte order mark! KRKG files must be big-endian (0x%04X), got 0x%04X.",
+                BOM_BIG, header.byteOrderMark);
+    }
+
+    if (header.versionMajor != CURRENT_MAJOR_VERSION) {
+        PANIC("Attempted to read %s KRKG version (%hu)! This version of Kinoko only "
+              "supports KRKG versions %hu.x.",
+                header.versionMajor > CURRENT_MAJOR_VERSION ? "a newer" : "an older",
+                header.versionMajor, CURRENT_MAJOR_VERSION);
+    }
+
+    if (header.versionMinor < 1 || header.versionMinor > Latest) {
+        PANIC("This version of Kinoko only supports minor versions between 1 and %d, got %d",
+                Latest, header.versionMinor);
+    }
+
+    if (header.dataOffset < sizeof(TestHeader)) {
+        PANIC("KRKG header's data offset points to within the header!");
+    }
+
+    if (header.dataOffset > fileSize) {
+        PANIC("KRKG header's data offset points beyond the KRKG file's size!");
+    }
+
+    // The size of a frame's packet data varies based on the minor version
+    size_t headerDataSize = fileSize - header.dataOffset;
+    size_t frameDataSize = MINOR_VERSION_DATA_SIZE[header.versionMinor - 1];
+    if (headerDataSize != (header.frameCount + 1) * frameDataSize) {
+        PANIC("KRKG framecount (%hu) does not match the size of its frame data!",
+                header.frameCount);
     }
 }
 
