@@ -86,7 +86,7 @@ public:
     void reset(bool driftIsAuto) override;
     [[nodiscard]] ControlSource controlSource() const override;
 
-    void readGhostBuffer(const u8 *buffer, bool driftIsAuto);
+    void readGhostBuffer(std::span<const u8> buffer, bool driftIsAuto);
 
     /// @beginSetters
 
@@ -103,7 +103,6 @@ public:
 private:
     void calcImpl() override;
 
-    const u8 *m_ghostBuffer; ///< Pointer to the uncompressed ghost input data buffer
     std::array<KPadGhostButtonsStream *, 3> m_buttonsStreams; ///< Array of ghost input data streams
     bool m_acceptingInputs; ///< Whether the controller is currently accepting inputs
 };

@@ -77,8 +77,7 @@ private:
 
     const char *m_currentGhostFileName;      ///< The path of the ghost file, as passed in
     const System::GhostFile *m_currentGhost; ///< The parsed ghost, used to check the timers
-    const u8 *m_currentRawGhost;             ///< The raw ghost data, passed to the race config
-    size_t m_currentRawGhostSize;            ///< The size of @ref m_currentRawGhost in bytes
+    System::RawGhostFile m_currentRawGhost;  ///< The raw ghost file, passed to the race config
 };
 
 } // namespace Kinoko

@@ -69,7 +69,6 @@ struct ControllerInput {
 
 std::vector<ControllerInput> DecodeGhostInputs(const u8 *inputs) {
     constexpr u32 SEQUENCE_SIZE = 0x2;
-    constexpr u32 COUNTS_SIZE = 0x8;
 
     auto RawToTrick = [](u8 trickRaw) {
         switch (trickRaw >> 4) {
@@ -92,13 +91,6 @@ std::vector<ControllerInput> DecodeGhostInputs(const u8 *inputs) {
     u16 trickCount = stream.read_u16();
     stream.skip(2);
 
-    // RamStream::split() only ASSERTs that the stream is long enough, and ASSERT does nothing in
-    // release builds
-    if (COUNTS_SIZE + SEQUENCE_SIZE * (faceCount + directionCount + trickCount) >
-            RKG_UNCOMPRESSED_INPUT_DATA_SECTION_SIZE) {
-        throw std::invalid_argument("The ghost's input data is longer than the input data section");
-    }
-
     KPadGhostFaceButtonsStream face;
     KPadGhostDirectionButtonsStream direction;
     KPadGhostTrickButtonsStream trick;
@@ -113,7 +105,7 @@ std::vector<ControllerInput> DecodeGhostInputs(const u8 *inputs) {
         buttonsStream->buffer = stream.split(count * SEQUENCE_SIZE);
         buttonsStream->currentSequence = 0;
         buttonsStream->readSequenceFrames = 0;
-        buttonsStream->state = count > 0 ? 1 : 2;
+        buttonsStream->state = 1;
     }
 
     std::vector<ControllerInput> frames;
@@ -130,7 +122,7 @@ std::vector<ControllerInput> DecodeGhostInputs(const u8 *inputs) {
 
 // Inherits from RawGhostFile and GhostFile to avoid needing to define lambdas to access getters
 struct LoadedGhost : private RawGhostFile, public GhostFile {
-    LoadedGhost(const u8 *rkg)
+    LoadedGhost(std::span<const u8> rkg)
         : RawGhostFile(rkg),
           GhostFile(static_cast<const RawGhostFile &>(*this)),
           inputs(DecodeGhostInputs(GhostFile::inputs())) {}
@@ -188,20 +180,24 @@ void CheckRkg(nb::bytes data) {
         throw std::invalid_argument("The data is too long to be an RKG file");
     }
 
-    if (!RawGhostFile::IsValid(src)) {
+    if (!RawGhostFile::IsValid({src, size})) {
         throw std::invalid_argument("Invalid RKG header");
     }
 
-    u32 course = parse<u32>(*reinterpret_cast<const u32 *>(src + 0x4)) >> 0x2 & 0x3F;
-    if (course > static_cast<u32>(Course::GBA_Shy_Guy_Beach)) {
-        throw std::invalid_argument("The ghost's course is not a race course");
-    }
+    std::array<u8, RKG_UNCOMPRESSED_INPUT_DATA_SECTION_SIZE> decoded{};
+    std::span<const u8> inputs;
 
-    if (RawGhostFile::IsCompressed(src)) {
+    if (RawGhostFile::IsCompressed({src, size})) {
         // The header is followed by the compressed size (4 bytes), then the Yaz data
         constexpr size_t YAZ_OFFSET = RKG_HEADER_SIZE + 0x4;
         if (size < YAZ_OFFSET + 0x10) {
             throw std::invalid_argument("The ghost's compressed input data is truncated");
+        }
+
+        // RawGhostFile::decompress() panics if the compressed size runs past the end of the file
+        u32 compressedSize = form<u32>(src + RKG_HEADER_SIZE);
+        if (compressedSize > size - YAZ_OFFSET) {
+            throw std::invalid_argument("The ghost's compressed size is larger than the file");
         }
 
         const u8 *yaz = src + YAZ_OFFSET;
@@ -210,10 +206,23 @@ void CheckRkg(nb::bytes data) {
                 static_cast<u32>(expandSize) > RKG_UNCOMPRESSED_INPUT_DATA_SECTION_SIZE) {
             throw std::invalid_argument("The ghost's compressed input data has an invalid size");
         }
-        CheckYaz(yaz, size - YAZ_OFFSET, expandSize);
-    } else if (size != RKG_MAX_FILE_SIZE) {
-        // RawGhostFile copies RKG_MAX_FILE_SIZE bytes from an uncompressed file
-        throw std::invalid_argument("The ghost's uncompressed input data is truncated");
+
+        // RawGhostFile::decompress() only lets DecodeSZS() read compressedSize bytes
+        CheckYaz(yaz, compressedSize, expandSize);
+
+        // CheckYaz() guarantees that this doesn't panic
+        EGG::Decomp::DecodeSZS({yaz, compressedSize}, decoded.data());
+        inputs = {decoded.data(), static_cast<size_t>(expandSize)};
+    } else {
+        // A full-size file ends with a CRC-32, which isn't part of the input data
+        inputs = {src + RKG_HEADER_SIZE,
+                std::min(size - RKG_HEADER_SIZE, RKG_UNCOMPRESSED_INPUT_DATA_SECTION_SIZE)};
+    }
+
+    // RawGhostFile::init() panics if a stream is empty or the sequences don't fit in the input data
+    if (!RawGhostFile::IsInputDataValid(inputs)) {
+        throw std::invalid_argument(
+                "The ghost has an empty input stream or more sequences than input data");
     }
 }
 
@@ -328,7 +337,7 @@ void BindInputs(nb::module_ &system) {
 void BindGhost(nb::module_ &system) {
     auto InitGhost = [](LoadedGhost *self, nb::bytes data) {
         CheckRkg(data);
-        new (self) LoadedGhost(static_cast<const u8 *>(data.data()));
+        new (self) LoadedGhost({static_cast<const u8 *>(data.data()), data.size()});
     };
 
     KINOKO_CLASS(system, ControllerInput,

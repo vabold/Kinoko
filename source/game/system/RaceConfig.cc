@@ -83,10 +83,14 @@ void RaceConfig::initControllers() {
 /// @addr{0x8052EEF0}
 /// @brief Initializes the ghost
 /// @details Sets the race scenario's course and the first player's character, vehicle, and drift
-/// type from the ghost data. Finally, assigns the ghost controller via
-/// @ref KPadDirector::setGhostPad().
+/// type from the ghost data. Finally, assigns the ghost controller via @ref
+/// KPadDirector::setGhostPad().
 /// @note This is normally scoped within RaceConfig::Scenario, but Kinoko doesn't support menus.
 void RaceConfig::initGhost() {
+    if (!RawGhostFile::IsValid({m_ghost.buffer(), RKG_MAX_FILE_SIZE})) {
+        PANIC("RaceConfig ghost failed validation!");
+    }
+
     GhostFile ghost(m_ghost);
 
     m_raceScenario.course = ghost.course();
