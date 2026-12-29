@@ -38,7 +38,7 @@ void KPadController::calcImpl() {}
 /// @brief Default constructor that creates streams for the buttons, trick buttons, and analog
 /// stick
 /// @details Initializes @ref m_acceptingInputs to `false`.
-KPadGhostController::KPadGhostController() : m_ghostBuffer(nullptr), m_acceptingInputs(false) {
+KPadGhostController::KPadGhostController() : m_acceptingInputs(false) {
     m_buttonsStreams[0] = EGG::egg_new<KPadGhostFaceButtonsStream>();
     m_buttonsStreams[1] = EGG::egg_new<KPadGhostDirectionButtonsStream>();
     m_buttonsStreams[2] = EGG::egg_new<KPadGhostTrickButtonsStream>();
@@ -83,18 +83,18 @@ ControlSource KPadGhostController::controlSource() const {
 /// @brief Splits the ghost input data sections into their associated button streams
 /// @param buffer The uncompressed input data buffer from the ghost RKG file
 /// @param driftIsAuto `true` for auto transmission, `false` for manual
-/// @details Sets @ref m_ghostBuffer to the provided `buffer` and @ref m_driftIsAuto to the provided
-/// boolean. Creates a @ref EGG::Stream for the entire ghost input data section. Reads the number of
-/// face, direction, and trick tuples. Splits the @ref EGG::Stream into separate streams for face,
-/// direction, and trick inputs, with each stream's length corresponding to the number of tuples
-/// read earlier.
-void KPadGhostController::readGhostBuffer(const u8 *buffer, bool driftIsAuto) {
+/// @pre The sequence counts in `buffer` must have been validated by
+/// @ref RawGhostFile::IsInputDataValid(), which @ref RawGhostFile does when it is created.
+/// @details Sets @ref m_driftIsAuto to the provided boolean. Creates a @ref EGG::Stream for the
+/// entire ghost input data section. Reads the number of face, direction, and trick tuples. Splits
+/// the @ref EGG::Stream into separate streams for face, direction, and trick inputs, with each
+/// stream's length corresponding to the number of tuples read earlier.
+void KPadGhostController::readGhostBuffer(std::span<const u8> buffer, bool driftIsAuto) {
     constexpr u32 SEQUENCE_SIZE = 0x2;
 
-    m_ghostBuffer = buffer;
     m_driftIsAuto = driftIsAuto;
 
-    EGG::RamStream stream = EGG::RamStream(buffer, RKG_UNCOMPRESSED_INPUT_DATA_SECTION_SIZE);
+    EGG::RamStream stream = EGG::RamStream(buffer.data(), buffer.size());
 
     u16 faceCount = stream.read_u16();
     u16 directionCount = stream.read_u16();
@@ -109,11 +109,11 @@ void KPadGhostController::readGhostBuffer(const u8 *buffer, bool driftIsAuto) {
 
 /// @addr{0x80520B9C}
 /// @brief Fetches all input data from the ghost buffer streams and updates the race input state
-/// @details This function early returns if @ref m_ghostBuffer has not been set or if @ref
-/// m_acceptingInputs is `false`. Reads the current frame's input from the face, direction, and
-/// trick streams and updates @ref m_raceInputState accordingly.
+/// @details This function early returns if @ref m_acceptingInputs is `false`. Reads the current
+/// frame's input from the face, direction, and trick streams and updates @ref m_raceInputState
+/// accordingly.
 void KPadGhostController::calcImpl() {
-    if (!m_ghostBuffer || !m_acceptingInputs) {
+    if (!m_acceptingInputs) {
         return;
     }
 
@@ -289,7 +289,7 @@ void KPadPlayer::setGhostController(KPadGhostController *controller, const u8 *i
     m_controller = controller;
 
     if (inputs) {
-        memcpy(m_ghostBuffer, inputs, RKG_UNCOMPRESSED_INPUT_DATA_SECTION_SIZE);
+        memcpy(m_ghostBuffer, inputs, sizeof(m_ghostBuffer));
     }
 
     controller->readGhostBuffer(m_ghostBuffer, driftIsAuto);

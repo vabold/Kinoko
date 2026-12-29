@@ -59,8 +59,8 @@ public:
     /// @beginSetters
 
     /// @brief Sets the ghost data for the race
-    /// @param rkg Pointer to the ghost `.rkg` file buffer, which is decompressed if necessary
-    void setGhost(const u8 *rkg) {
+    /// @param rkg Span of the ghost `.rkg` file buffer, which is decompressed if necessary
+    void setGhost(std::span<const u8> rkg) {
         m_ghost = rkg;
     }
 

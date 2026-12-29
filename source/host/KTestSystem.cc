@@ -605,7 +605,7 @@ const KTestSystem::TestCase &KTestSystem::getCurrentTestCase() const {
 void KTestSystem::OnInit(System::RaceConfig *config, void * /* arg */) {
     size_t size;
     u8 *rkg = Abstract::File::LoadHost(Instance()->getCurrentTestCase().rkgPath.data(), size);
-    config->setGhost(rkg);
+    config->setGhost({rkg, size});
     delete[] rkg;
 
     config->raceScenario().players[0].type = System::RaceConfig::Player::Type::Ghost;

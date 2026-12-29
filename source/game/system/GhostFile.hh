@@ -60,13 +60,14 @@ static constexpr size_t RKG_MAX_FILE_SIZE =
 class RawGhostFile {
 public:
     RawGhostFile();
-    RawGhostFile(const u8 *rkg);
+    RawGhostFile(std::span<const u8> rkg);
     ~RawGhostFile();
 
-    RawGhostFile &operator=(const u8 *rkg);
+    RawGhostFile &operator=(std::span<const u8> rkg);
 
-    [[nodiscard]] static bool IsValid(const u8 *rkg);
-    [[nodiscard]] static bool IsCompressed(const u8 *rkg);
+    [[nodiscard]] static bool IsValid(std::span<const u8> rkg);
+    [[nodiscard]] static bool IsCompressed(std::span<const u8> rkg);
+    [[nodiscard]] static bool IsInputDataValid(std::span<const u8> inputs);
 
     /// @beginGetters
 
@@ -78,19 +79,9 @@ public:
 
     /// @endGetters
 
-    /// @brief Parses a value of type `T` from the raw ghost file buffer at the specified offset,
-    /// keeping in mind endianness byte-swapping
-    /// @tparam T The type of data to parse from the raw ghost file buffer
-    /// @param offset The offset from the start of the buffer to read the value of type `T`
-    /// @return The value of type `T` parsed from the raw ghost file buffer at the specified offset
-    template <ParseableType T>
-    [[nodiscard]] T parseAt(size_t offset) const {
-        return parse<T>(*reinterpret_cast<const T *>(m_buffer + offset));
-    }
-
 private:
-    void init(const u8 *rkg);
-    [[nodiscard]] bool decompress(const u8 *rkg);
+    void init(std::span<const u8> rkg);
+    [[nodiscard]] bool decompress(std::span<const u8> rkg);
 
     u8 m_buffer[RKG_MAX_FILE_SIZE]; ///< Buffer containing the binary data of the ghost file
 };

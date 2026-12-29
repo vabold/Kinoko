@@ -155,7 +155,7 @@ void DvdArchive::move() {
 void DvdArchive::decompress() {
     m_archiveSize = EGG::Decomp::GetExpandSize(reinterpret_cast<u8 *>(m_fileStart));
     m_archiveStart = static_cast<u8 *>(EGG::egg_alloc(m_archiveSize));
-    EGG::Decomp::DecodeSZS(reinterpret_cast<u8 *>(m_fileStart),
+    EGG::Decomp::DecodeSZS({reinterpret_cast<u8 *>(m_fileStart), m_fileSize},
             reinterpret_cast<u8 *>(m_archiveStart));
     m_state = State::Decompressed;
 }

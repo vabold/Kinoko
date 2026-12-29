@@ -18,7 +18,6 @@ namespace Kinoko {
 /// clears `results.txt`, and changes to the root scene.
 void KReplaySystem::init() {
     ASSERT(m_currentGhostFileName);
-    ASSERT(m_currentRawGhost);
     ASSERT(m_currentGhost);
 
     auto *sceneCreator = EGG::egg_new<Host::SceneCreatorDynamic>();
@@ -72,18 +71,15 @@ bool KReplaySystem::parseOptions(int argc, char **argv) {
             }
 
             m_currentGhostFileName = argv[++i];
-            m_currentRawGhost =
-                    Abstract::File::LoadHost(m_currentGhostFileName, m_currentRawGhostSize);
 
-            if (m_currentRawGhostSize < System::RKG_HEADER_SIZE ||
-                    m_currentRawGhostSize > sizeof(System::RawGhostFile)) {
-                PANIC("File cannot be a ghost! Check the file size.");
-            }
+            size_t size;
+            u8 *rkg = Abstract::File::LoadHost(m_currentGhostFileName, size);
 
             // Creating the raw ghost file validates it
-            System::RawGhostFile file = System::RawGhostFile(m_currentRawGhost);
+            m_currentRawGhost = std::span<const u8>(rkg, size);
+            delete[] rkg;
 
-            m_currentGhost = EGG::egg_new<System::GhostFile>(file);
+            m_currentGhost = EGG::egg_new<System::GhostFile>(m_currentRawGhost);
             ASSERT(m_currentGhost);
         } break;
         case Host::EOption::Help:
@@ -122,16 +118,13 @@ void KReplaySystem::DestroyInstance() {
 }
 
 /// @brief Private constructor
-/// @details Sets the scene manager and ghost pointers to `nullptr` and the ghost size to zero.
+/// @details Sets @ref m_sceneMgr, @ref m_currentGhostFileName, and @ref m_currentGhost to
+/// `nullptr`.
 KReplaySystem::KReplaySystem()
-    : m_sceneMgr(nullptr),
-      m_currentGhostFileName(nullptr),
-      m_currentGhost(nullptr),
-      m_currentRawGhost(nullptr),
-      m_currentRawGhostSize(0) {}
+    : m_sceneMgr(nullptr), m_currentGhostFileName(nullptr), m_currentGhost(nullptr) {}
 
 /// @brief Private virtual destructor
-/// @details Destroys the scene manager and the ghost, and frees the raw ghost data.
+/// @details Destroys the scene manager and the ghost.
 KReplaySystem::~KReplaySystem() {
     if (s_instance) {
         s_instance = nullptr;
@@ -140,7 +133,6 @@ KReplaySystem::~KReplaySystem() {
 
     EGG::egg_delete(m_sceneMgr);
     EGG::egg_delete(m_currentGhost);
-    delete[] m_currentRawGhost;
 }
 
 /// @brief Determines whether the replay should end
@@ -258,7 +250,7 @@ KReplaySystem::DesyncingTimerPair KReplaySystem::getDesyncingTimer(s32 i) const 
 /// @param arg Unused optional argument
 /// @details Passes the raw ghost to the race config and makes the first player a ghost player.
 void KReplaySystem::OnInit(System::RaceConfig *config, void * /* arg */) {
-    config->setGhost(Instance()->m_currentRawGhost);
+    config->setGhost({Instance()->m_currentRawGhost.buffer(), System::RKG_MAX_FILE_SIZE});
     config->raceScenario().players[0].type = System::RaceConfig::Player::Type::Ghost;
 }
 
