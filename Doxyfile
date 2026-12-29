@@ -258,6 +258,7 @@ WARN_LOGFILE           = docs/warnlogfile.txt
 INPUT                  = README.md \
                          STATUS.md \
                          bindings/python/README.md \
+                         docs/KRKG.md \
                          docs/Objects.md \
                          docs/Optimizations.md \
                          docs/DocModifications.dox \
