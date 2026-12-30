@@ -47,6 +47,10 @@ u8 *Load(const char *path, size_t &size) {
     }
 
     u8 *buffer = static_cast<u8 *>(EGG::egg_alloc(size, 4));
+    if (!buffer) {
+        PANIC("Could not allocate %zu bytes when loading file %s", size, path);
+    }
+
     file.read(reinterpret_cast<char *>(buffer), size);
 
     if (!file) {

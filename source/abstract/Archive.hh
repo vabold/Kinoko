@@ -76,7 +76,7 @@ public:
         u32 length;      ///< The size of the file's data in bytes
     };
 
-    ArchiveHandle(void *archiveStart);
+    ArchiveHandle(std::span<u8> archiveData);
 
     [[nodiscard]] s32 convertPathToEntryId(const char *path) const;
     bool open(s32 entryId, FileInfo &info) const;
@@ -108,6 +108,8 @@ public:
 
 private:
     [[nodiscard]] Node *initNodes() const;
+
+    [[nodiscard]] static void *Validate(std::span<u8> archive);
 
     void *const m_startAddress;  ///< The start of the archive in memory
     Node *const m_nodes;         ///< The archive's nodes, starting with the root directory

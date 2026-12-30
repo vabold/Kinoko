@@ -34,14 +34,14 @@ void *Archive::getFileFast(s32 entryId, Abstract::ArchiveHandle::FileInfo &info)
 
 /// @addr{0x8020F768}
 /// @brief Mounts an archive, or increments its reference count if it's already mounted
-/// @param archiveStart The address of the archive's data
+/// @param archiveData A span of the archive's data
 /// @return The archive, whether it's new or already existed
-Archive *Archive::Mount(void *archiveStart) {
-    Archive *archive = FindArchive(archiveStart);
+Archive *Archive::Mount(std::span<u8> archiveData) {
+    Archive *archive = FindArchive(archiveData.data());
 
     if (!archive) {
         // Create a new archive and add it to the list
-        archive = EGG::egg_new<Archive>(archiveStart);
+        archive = EGG::egg_new<Archive>(archiveData);
         s_archiveList.append(archive);
     } else {
         // It already exists, increase the reference count
@@ -53,8 +53,8 @@ Archive *Archive::Mount(void *archiveStart) {
 
 /// @addr{Inlined in 0x8020F768}
 /// @brief Constructor
-/// @param archiveStart The address of the archive's data
-Archive::Archive(void *archiveStart) : m_handle(archiveStart) {}
+/// @param archiveData A span of the archive's raw data
+Archive::Archive(std::span<u8> archiveData) : m_handle(archiveData) {}
 
 /// @addr{0x8020F6EC}
 /// @brief Destructor

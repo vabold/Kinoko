@@ -201,7 +201,7 @@ void CheckRkg(nb::bytes data) {
         }
 
         const u8 *yaz = src + YAZ_OFFSET;
-        s32 expandSize = EGG::Decomp::GetExpandSize(yaz);
+        s32 expandSize = EGG::Decomp::GetExpandSize({yaz, size - YAZ_OFFSET});
         if (expandSize <= 0 ||
                 static_cast<u32>(expandSize) > RKG_UNCOMPRESSED_INPUT_DATA_SECTION_SIZE) {
             throw std::invalid_argument("The ghost's compressed input data has an invalid size");
@@ -211,7 +211,7 @@ void CheckRkg(nb::bytes data) {
         CheckYaz(yaz, compressedSize, expandSize);
 
         // CheckYaz() guarantees that this doesn't panic
-        EGG::Decomp::DecodeSZS({yaz, compressedSize}, decoded.data());
+        EGG::Decomp::DecodeSZS({yaz, compressedSize}, decoded);
         inputs = {decoded.data(), static_cast<size_t>(expandSize)};
     } else {
         // A full-size file ends with a CRC-32, which isn't part of the input data
