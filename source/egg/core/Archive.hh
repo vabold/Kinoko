@@ -28,12 +28,12 @@ public:
     [[nodiscard]] s32 convertPathToEntryId(const char *path) const;
     [[nodiscard]] void *getFileFast(s32 entryId, Abstract::ArchiveHandle::FileInfo &info) const;
 
-    [[nodiscard]] static Archive *Mount(void *archiveStart);
+    [[nodiscard]] static Archive *Mount(std::span<u8> archiveData);
 
 private:
     EGG_NEW_DELETE_FRIEND
 
-    Archive(void *archiveStart);
+    Archive(std::span<u8> archiveData);
     ~Archive() override;
 
     [[nodiscard]] static Archive *FindArchive(void *archiveStart);

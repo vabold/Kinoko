@@ -89,13 +89,14 @@ bool RawGhostFile::decompress(std::span<const u8> rkg) {
     // Unset compressed flag
     *(m_buffer + 0xC) &= 0xF7;
 
-    s32 uncompressedSize = EGG::Decomp::GetExpandSize(rkg.data() + YAZ_OFFSET);
+    s32 uncompressedSize = EGG::Decomp::GetExpandSize(rkg.subspan(YAZ_OFFSET));
     if (uncompressedSize <= 0 ||
             static_cast<u32>(uncompressedSize) > RKG_UNCOMPRESSED_INPUT_DATA_SECTION_SIZE) {
         return false;
     }
 
-    EGG::Decomp::DecodeSZS(rkg.subspan(YAZ_OFFSET, compressedSize), m_buffer + RKG_HEADER_SIZE);
+    EGG::Decomp::DecodeSZS(rkg.subspan(YAZ_OFFSET, compressedSize),
+            std::span<u8>(m_buffer + RKG_HEADER_SIZE, sizeof(m_buffer) - RKG_HEADER_SIZE));
 
     // Set input data section length (big-endian, like the rest of the header)
     m_buffer[0xE] = static_cast<u8>(uncompressedSize >> 8);

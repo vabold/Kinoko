@@ -8,16 +8,9 @@ namespace Kinoko::System {
 
 /// @addr{0x80518CC0}
 /// @brief Constructor
-/// @details Initializes @ref m_archive, @ref m_archiveStart, and @ref m_fileStart to `nullptr`.
-/// Initializes @ref m_archiveSize and @ref m_fileSize to zero. Initializes @ref m_state to
-/// @ref State::Cleared.
-DvdArchive::DvdArchive()
-    : m_archive(nullptr),
-      m_archiveStart(nullptr),
-      m_archiveSize(0),
-      m_fileStart(nullptr),
-      m_fileSize(0),
-      m_state(State::Cleared) {}
+/// @details Initializes @ref m_archive to `nullptr`. Initializes @ref m_state to @ref
+/// State::Cleared.
+DvdArchive::DvdArchive() : m_archive(nullptr), m_state(State::Cleared) {}
 
 /// @addr{0x80518CF4}
 /// @brief Destructor that unmounts the archive and clears all associated data from memory
@@ -71,7 +64,7 @@ void DvdArchive::load(const char *path) {
     }
 
     if (m_state == State::Ripped) {
-        if (EGG::Decomp::CheckCompressed(static_cast<u8 *>(m_fileStart))) {
+        if (EGG::Decomp::CheckCompressed(m_fileData)) {
             decompress();
             clearFile();
         } else {
@@ -85,17 +78,14 @@ void DvdArchive::load(const char *path) {
 /// @brief Loads the archive from the provided memory buffer
 /// @param fileStart Pointer to the start of the file data in memory
 /// @param fileSize Size of the file data in memory
-/// @details Updates @ref m_fileStart to point to the provided `fileStart` and @ref m_fileSize to
-/// the provided `fileSize`. If the file is compressed, decompresses it via @ref decompress() and
-/// resets @ref m_fileStart and @ref m_fileSize without freeing the buffer. Otherwise, moves it via
-/// @ref move(). Finally, mounts the archive via @ref mount().
+/// @details Updates @ref m_fileData to capture the provided `fileStart` buffer of size `fileSize`.
+/// If the file is compressed, decompresses it via @ref decompress() and resets @ref m_fileData.
+/// Otherwise, moves it via @ref move(). Finally, mounts the archive via @ref mount().
 void DvdArchive::load(void *fileStart, size_t fileSize) {
-    m_fileStart = fileStart;
-    m_fileSize = fileSize;
-    if (EGG::Decomp::CheckCompressed(static_cast<u8 *>(m_fileStart))) {
+    m_fileData = std::span<u8>(static_cast<u8 *>(fileStart), fileSize);
+    if (EGG::Decomp::CheckCompressed(m_fileData)) {
         decompress();
-        m_fileStart = nullptr;
-        m_fileSize = 0;
+        m_fileData = {};
     } else {
         move();
     }
@@ -105,11 +95,13 @@ void DvdArchive::load(void *fileStart, size_t fileSize) {
 /// @addr{0x805190F0}
 /// @brief Loads the file from the specified path into memory
 /// @param path The path to the file to load from the game disc
-/// @details Loads the file into memory and updates @ref m_fileStart and @ref m_fileSize to
-/// reflect the loaded file. If successful, sets @ref m_state to @ref State::Ripped.
+/// @details Loads the file into memory and updates @ref m_fileData to reflect the loaded file. If
+/// successful, sets @ref m_state to @ref State::Ripped.
 void DvdArchive::rip(const char *path) {
-    m_fileStart = Abstract::File::Load(path, m_fileSize);
-    if (m_fileSize != 0 && m_fileStart) {
+    size_t fileSize;
+    u8 *file = Abstract::File::Load(path, fileSize);
+    m_fileData = std::span<u8>(file, fileSize);
+    if (file && fileSize != 0) {
         m_state = State::Ripped;
     }
 }
@@ -136,14 +128,11 @@ void DvdArchive::unmount() {
 /// @addr{0x805195A4}
 /// @brief Sets the archive pointer to the file pointer
 /// @pre Requires that the raw file is uncompressed.
-/// @details Sets @ref m_archiveStart to @ref m_fileStart and @ref m_archiveSize to
-/// @ref m_fileSize. Clears @ref m_fileStart and @ref m_fileSize. Updates @ref m_state to
-/// @ref State::Decompressed.
+/// @details Sets @ref m_archiveData to @ref m_fileData and resets @ref m_fileData. Updates @ref
+/// m_state to @ref State::Decompressed.
 void DvdArchive::move() {
-    m_archiveStart = m_fileStart;
-    m_archiveSize = m_fileSize;
-    m_fileStart = nullptr;
-    m_fileSize = 0;
+    m_archiveData = m_fileData;
+    m_fileData = {};
     m_state = State::Decompressed;
 }
 
@@ -153,49 +142,46 @@ void DvdArchive::move() {
 /// @details Allocates memory for the decompressed file and decodes the compressed data into it.
 /// Updates @ref m_state to @ref State::Decompressed.
 void DvdArchive::decompress() {
-    m_archiveSize = EGG::Decomp::GetExpandSize(reinterpret_cast<u8 *>(m_fileStart));
-    m_archiveStart = static_cast<u8 *>(EGG::egg_alloc(m_archiveSize));
-    EGG::Decomp::DecodeSZS({reinterpret_cast<u8 *>(m_fileStart), m_fileSize},
-            reinterpret_cast<u8 *>(m_archiveStart));
+    s32 expandSize = EGG::Decomp::GetExpandSize(m_fileData);
+    if (expandSize <= 0) {
+        PANIC("Invalid decompressed archive size: %d", expandSize);
+    }
+
+    u8 *archive = static_cast<u8 *>(EGG::egg_alloc(expandSize));
+    if (!archive) {
+        PANIC("Failed to allocate %d bytes for the decompressed archive!", expandSize);
+    }
+
+    m_archiveData = std::span<u8>(archive, static_cast<size_t>(expandSize));
+    EGG::Decomp::DecodeSZS(m_fileData, m_archiveData);
     m_state = State::Decompressed;
 }
 
 /// @addr{0x80518DCC}
 /// @brief Mounts the decompressed file as an @ref EGG::Archive
-/// @pre Requires that the file has been decompressed or moved into @ref m_archiveStart.
+/// @pre Requires that the file has been decompressed or moved into @ref m_archiveData.
 /// @details Mounts the decompressed file to @ref m_archive and sets @ref m_state to
 /// @ref State::Mounted.
 void DvdArchive::mount() {
-    m_archive = EGG::Archive::Mount(m_archiveStart);
+    m_archive = EGG::Archive::Mount(m_archiveData);
     m_state = State::Mounted;
 }
 
 /// @addr{0x80519370}
 /// @brief Clears the archive data from memory
 /// @details Frees the memory allocated for the decompressed archive data and resets
-/// @ref m_archiveStart to `nullptr` and @ref m_archiveSize to zero.
+/// @ref m_archiveData.
 void DvdArchive::clearArchive() {
-    if (!m_archiveStart) {
-        return;
-    }
-
-    EGG::egg_free(static_cast<u8 *>(m_archiveStart));
-    m_archiveStart = nullptr;
-    m_archiveSize = 0;
+    EGG::egg_free(m_archiveData.data());
+    m_archiveData = {};
 }
 
 /// @addr{0x805193C8}
 /// @brief Clears the file data from memory
-/// @details Frees the memory allocated for the raw file data and resets @ref m_fileStart to
-/// `nullptr` and @ref m_fileSize to zero.
+/// @details Frees the memory allocated for the raw file data and resets @ref m_fileData.
 void DvdArchive::clearFile() {
-    if (!m_fileStart) {
-        return;
-    }
-
-    EGG::egg_free(static_cast<u8 *>(m_fileStart));
-    m_fileStart = nullptr;
-    m_fileSize = 0;
+    EGG::egg_free(m_fileData.data());
+    m_fileData = {};
 }
 
 } // namespace Kinoko::System

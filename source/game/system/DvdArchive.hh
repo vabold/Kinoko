@@ -44,12 +44,10 @@ private:
     void clearArchive();
     void clearFile();
 
-    EGG::Archive *m_archive; ///< Pointer to the mounted archive
-    void *m_archiveStart;    ///< Pointer to the decompressed archive data in memory
-    size_t m_archiveSize;    ///< Size of the decompressed archive data in memory
-    void *m_fileStart;       ///< Pointer to the raw file data
-    size_t m_fileSize;       ///< Size of the raw file data
-    State m_state;           ///< Current state of the archive and file data
+    EGG::Archive *m_archive;     ///< Pointer to the mounted archive
+    std::span<u8> m_archiveData; ///< Span of the decompressed archive data in memory
+    std::span<u8> m_fileData;    ///< Span of the raw file data
+    State m_state;               ///< Current state of the archive and file data
 };
 
 } // namespace Kinoko::System
